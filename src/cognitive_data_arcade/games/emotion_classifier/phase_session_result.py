@@ -28,6 +28,7 @@ from cognitive_data_arcade.engine.scene import Scene
 
 _W, _H = 1024, 768
 _PANEL = (18, 18, 42)
+_BUTTON_FILL = (146, 84, 171)  # darker than PURPLE so the white label passes AA
 _AMBER = (240, 165, 0)
 _GREY = (80, 80, 100)
 
@@ -152,7 +153,7 @@ class PhaseSessionResultScene(Scene):
         surface.blit(insight_lbl, (_W // 2 - insight_lbl.get_width() // 2, 560))
 
         play_btn = pygame.Rect(_W // 2 - 160, _H - 80, 320, 50)
-        pygame.draw.rect(surface, _PURPLE, play_btn, border_radius=8)
+        pygame.draw.rect(surface, _BUTTON_FILL, play_btn, border_radius=8)
         play_lbl = get_font(16).render("GRAJ PONOWNIE (SPACJA)", True, _WHITE)
         surface.blit(
             play_lbl,

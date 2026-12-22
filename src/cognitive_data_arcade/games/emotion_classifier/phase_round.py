@@ -37,6 +37,7 @@ from cognitive_data_arcade.engine.colors import (
 )
 
 _TOP_BG = (12, 12, 30)
+_BUTTON_FILL = (146, 84, 171)  # darker than PURPLE so the white label passes AA
 _PANEL_BG = (12, 12, 30)
 _AMBER = (240, 165, 0)
 _GREY = (80, 80, 100)
@@ -200,7 +201,7 @@ class PhaseRoundScene(Scene):
             self._draw_hint_box(surface, hint_text, legend_y + 36)
 
         # SUBMIT button
-        pygame.draw.rect(surface, _PURPLE, _SUBMIT_RECT, border_radius=8)
+        pygame.draw.rect(surface, _BUTTON_FILL, _SUBMIT_RECT, border_radius=8)
         btn_lbl = get_font(15).render("ZATWIERDŹ (SPACJA)", True, _WHITE)
         surface.blit(
             btn_lbl,
