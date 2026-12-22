@@ -253,3 +253,21 @@ def test_record_quiz_result_idempotent(tmp_path: Path) -> None:
     pm.record_quiz_result(7, correct=True)
     pm.record_quiz_result(7, correct=False)  # second call ignored
     assert pm.load().quiz_results["L7"] is True
+
+
+def test_last_lesson_defaults_to_none(tmp_path: Path) -> None:
+    assert ProfileManager(tmp_path / "profile.json").load().last_lesson_num is None
+
+
+def test_set_last_lesson_persists(tmp_path: Path) -> None:
+    pm = ProfileManager(tmp_path / "profile.json")
+    pm.set_last_lesson(17)
+    assert ProfileManager(tmp_path / "profile.json").load().last_lesson_num == 17
+
+
+def test_legacy_profile_without_last_lesson_loads(tmp_path: Path) -> None:
+    path = tmp_path / "profile.json"
+    path.write_text('{"alias": "old", "completed_lessons": [1]}', encoding="utf-8")
+    profile = ProfileManager(path).load()
+    assert profile.alias == "old"
+    assert profile.last_lesson_num is None

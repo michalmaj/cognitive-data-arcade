@@ -557,12 +557,23 @@ _LESSONS = [(d["num"], d["name"]) for d in _LESSON_DATA]
 _ITEM_COLOR = (160, 160, 160)
 
 
+def _row_for_lesson(lesson_num: object) -> int:
+    """Return the menu row showing *lesson_num*, or 0 when it is not in the menu."""
+    for row, data in enumerate(_LESSON_DATA):
+        if data["num"] == lesson_num:
+            return row
+    return 0
+
+
 class LessonMenuScene(Scene):
     def __init__(
-        self, profile_manager: ProfileManager, strings: Strings, selected: int = 0
+        self, profile_manager: ProfileManager, strings: Strings, selected: int | None = None
     ) -> None:
         self._pm = profile_manager
         self._strings = strings
+        profile = self._pm.load()
+        if selected is None:
+            selected = _row_for_lesson(profile.last_lesson_num)
         self._selected = selected
         self._hovered: int | None = None
         self._next: Scene | None = None
@@ -586,7 +597,6 @@ class LessonMenuScene(Scene):
                 self._scrollbar.scroll_to(max(0, min(max_s, center)))
                 break
 
-        profile = self._pm.load()
         self._completed: set[int] = set(profile.completed_lessons)
 
         audio.play_music("menu")

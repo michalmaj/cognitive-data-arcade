@@ -19,6 +19,7 @@ class _FakePM:
         current_module_idx = None
         streak_days = 0
         seen_intro = True
+        last_lesson_num = None
 
     def __init__(self):
         self._completed: list[int] = []
@@ -31,6 +32,9 @@ class _FakePM:
     def complete_lesson(self, lesson_num: int) -> None:
         if lesson_num not in self._completed:
             self._completed.append(lesson_num)
+
+    def set_last_lesson(self, lesson_num: int) -> None:
+        pass
 
 
 @pytest.fixture(autouse=True)
