@@ -191,7 +191,7 @@ class PhasePrerequisiteScene(Scene):
             else:
                 btn_rect = pygame.Rect(list_x + list_w - _BTN_W - 8, row_y + 9, _BTN_W, _BTN_H)
                 pygame.draw.rect(surface, _RED, btn_rect, border_radius=5)
-                btn_txt = get_font(14).render("Zagraj teraz ->", True, _WHITE)
+                btn_txt = get_font(14).render("Zagraj teraz →", True, _WHITE)
                 surface.blit(
                     btn_txt,
                     (

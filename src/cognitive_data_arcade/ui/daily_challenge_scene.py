@@ -154,7 +154,7 @@ class DailyChallengeScene(Scene):
         surface.blit(title, (w // 2 - title.get_width() // 2, 120))
         streak = self._profile.streak_days
         if streak > 0:
-            chip = get_font(28).render(f"🔥 {streak}", True, _ACCENT)
+            chip = get_font(28).render(f"★ {streak}", True, _ACCENT)
             surface.blit(chip, (w // 2 - chip.get_width() // 2, 185))
         sub = get_font(22).render(self._strings.daily_subtitle, True, _DIM)
         surface.blit(sub, (w // 2 - sub.get_width() // 2, 240))
@@ -287,7 +287,7 @@ class DailyChallengeScene(Scene):
         streak = self._profile.streak_days
         if streak > 0:
             label = self._strings.daily_streak_label
-            streak_text = f"🔥 {streak} {label}"
+            streak_text = f"★ {streak} {label}"
             streak_surf = get_font(26).render(streak_text, True, _ACCENT)
             surface.blit(streak_surf, (w // 2 - streak_surf.get_width() // 2, 195))
 
@@ -303,10 +303,10 @@ class DailyChallengeScene(Scene):
                 if badge is None:
                     continue
                 name = badge.label_pl if is_pl else badge.label_en
-                name_surf = get_font(20).render(f"* {name}", True, _TEXT)
+                name_surf = get_font(20).render(f"• {name}", True, _TEXT)
                 surface.blit(name_surf, (w // 2 - name_surf.get_width() // 2, badge_y))
                 badge_y += name_surf.get_height() + 4
 
-        hint_text = "SPACJA - wróć do menu" if is_pl else "SPACE - back to menu"
+        hint_text = "Spacja - wróć do menu" if is_pl else "Space - back to menu"
         hint = get_font(16).render(hint_text, True, _DIM)
         surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 44))

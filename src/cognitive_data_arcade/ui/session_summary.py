@@ -256,7 +256,7 @@ class SessionSummaryScene(Scene):
             pill_x = box_x0
             for bid in self._new_badge_ids:
                 name = self._strings.badge_names.get(bid, bid)
-                pill_surf = self._font_sm.render(f"✦ {name}", True, _HIGHLIGHT_COLOR)
+                pill_surf = self._font_sm.render(f"★ {name}", True, _HIGHLIGHT_COLOR)
                 pill_w = pill_surf.get_width() + 20
                 pill_h = 28
                 pygame.draw.rect(
@@ -289,7 +289,7 @@ class SessionSummaryScene(Scene):
             banner_rect = pygame.Rect(100, banner_y, w - 200, 44)
             pygame.draw.rect(surface, _BANNER_BG, banner_rect, border_radius=6)
             pygame.draw.rect(surface, _LEVEL_COLOR, banner_rect, 1, border_radius=6)
-            lvl_text = f">>  {self._strings.label_level_up}  {before_lvl}  ->  {after_lvl}"
+            lvl_text = f"★  {self._strings.label_level_up}  {before_lvl}  →  {after_lvl}"
             lvl_surf = self._font_sm.render(lvl_text, True, _LEVEL_COLOR)
             surface.blit(lvl_surf, (w // 2 - lvl_surf.get_width() // 2, banner_y + 13))
 

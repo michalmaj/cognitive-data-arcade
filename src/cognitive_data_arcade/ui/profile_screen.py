@@ -196,7 +196,7 @@ class ProfileScene(Scene):
         streak_days = self._profile.streak_days
         if streak_days > 0:
             streak_lbl = self._font_sm.render(
-                f"* {streak_days} {self._strings.daily_streak_label}",
+                f"★ {streak_days} {self._strings.daily_streak_label}",
                 True,
                 (99, 102, 241),
             )

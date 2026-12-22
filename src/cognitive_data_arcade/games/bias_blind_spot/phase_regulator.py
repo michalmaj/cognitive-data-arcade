@@ -135,7 +135,7 @@ class PhaseRegulatorScene(Scene):
             title_s = f13.render(p["title"], True, p["color"])
             surface.blit(title_s, (r.x + 10, r.y + 10))
 
-            crit_s = f11.render(f">> {p['criterion']}", True, p["color"])
+            crit_s = f11.render(f"▶ {p['criterion']}", True, p["color"])
             surface.blit(crit_s, (r.x + 10, r.y + 32))
 
             y = r.y + 58

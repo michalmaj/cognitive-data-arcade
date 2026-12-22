@@ -28,7 +28,7 @@ _CARDS = [
             "Skad pochodzi ta wiedza?",
             "",
             "Kazde klikniecie SPACJI",
-            "-> plik CSV -> obliczenie -> ten wynik.",
+            "→ plik CSV → obliczenie → ten wynik.",
         ],
         0,
     ),

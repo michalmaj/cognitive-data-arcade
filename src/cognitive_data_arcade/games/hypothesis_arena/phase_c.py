@@ -74,7 +74,7 @@ _POPUPS_C: dict[str, ContextInfo] = {
     ),
     "power_curve": ContextInfo(
         title="Krzywa mocy",
-        body="Pokazuje jak rośnie moc testu wraz z N przy ustalonym d i alfa. Cel: moc >= 80% (zielona linia).",
+        body="Pokazuje jak rośnie moc testu wraz z N przy ustalonym d i alfa. Cel: moc ≥ 80% (zielona linia).",
         impact="Pomarańczowy marker = Twoje aktualne N. Przesuwaj suwak N wzdłuż krzywej.",
     ),
 }
@@ -301,7 +301,7 @@ class PhaseCScene(Scene):
 
         # row labels
         rl1 = font_row.render("p < alfa", True, _WHITE)
-        rl2 = font_row.render("p >= alfa", True, _WHITE)
+        rl2 = font_row.render("p ≥ alfa", True, _WHITE)
         right_surf.blit(rl1, (4, row_y[0] + cell_h // 2 - 8))
         right_surf.blit(rl2, (4, row_y[1] + cell_h // 2 - 8))
 

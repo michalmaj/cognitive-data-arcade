@@ -61,8 +61,8 @@ class PhaseTokenizerScene(Scene):
         self._done = False
 
         self._toggles = [
-            _Toggle("Male litery", '"CZAS" -> "czas"', 8, 60, default=True),
-            _Toggle("Usun interpunkcje", '"reakcji," -> "reakcji"', 8, 112, default=True),
+            _Toggle("Male litery", '"CZAS" → "czas"', 8, 60, default=True),
+            _Toggle("Usun interpunkcje", '"reakcji," → "reakcji"', 8, 112, default=True),
             _Toggle("Usun stop words", "ze, się, i, w...", 8, 164, default=False),
         ]
         self._chip_rects: list[pygame.Rect] = []

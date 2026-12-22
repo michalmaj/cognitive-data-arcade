@@ -178,7 +178,7 @@ class WordWeightFactoryScene(Scene):
             tx += tw
             # Arrow between steps
             if i < _N_STEPS - 1:
-                arr = get_font(11).render("->", True, (50, 50, 80))
+                arr = get_font(11).render("→", True, (50, 50, 80))
                 pipe_surf.blit(arr, (tx + 2, rect.y + (rect.h - arr.get_height()) // 2))
                 tx += 18
 

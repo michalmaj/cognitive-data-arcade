@@ -65,7 +65,7 @@ _POPUPS_B: dict[str, ContextInfo] = {
     "btn_yes": ContextInfo(
         title="Przyczynowość (causation)",
         body=(
-            "A -> B gdy manipulacja A (eksperyment) zmienia B.\n"
+            "A → B gdy manipulacja A (eksperyment) zmienia B.\n"
             "Wymaga: temporalność, siłę, specyficzność, koherencję."
         ),
         impact="Tylko eksperymenty z randomizacją (RCT) pozwalają wnioskować o przyczynowości.",
@@ -82,7 +82,7 @@ _POPUPS_B: dict[str, ContextInfo] = {
         title="Zmienna ukryta (confounding variable)",
         body=(
             "Trzecia zmienna Z wpływa zarówno na X jak i Y.\n"
-            "Powoduje pozorną korelację X<->Y bez związku przyczynowego."
+            "Powoduje pozorną korelację X↔Y bez związku przyczynowego."
         ),
         impact="Kontroluj zmienne ukryte przez randomizację lub dopasowywanie.",
     ),
@@ -246,7 +246,7 @@ class PhaseBScene(Scene):
         _draw_button(
             area,
             font_btn,
-            "Dalej ->",
+            "Dalej →",
             self._btn_rects[2],
             (18, 18, 60),
             (52, 152, 219),

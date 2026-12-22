@@ -861,7 +861,7 @@ class LessonMenuScene(Scene):
 
         # Streak chip — left of lang badge area
         if profile.streak_days > 0:
-            streak_surf = self._font_topbar_sub.render(f"* {profile.streak_days}d", True, _C_ACCENT)
+            streak_surf = self._font_topbar_sub.render(f"★ {profile.streak_days}d", True, _C_ACCENT)
             surface.blit(streak_surf, (_W - 200, (_TOPBAR_H - streak_surf.get_height()) // 2))
 
     def _draw_sidebar(self, surface: pygame.Surface) -> None:
@@ -899,7 +899,7 @@ class LessonMenuScene(Scene):
                         ix = 20 + txt.get_width() + 6
                         surface.blit(icon, (ix, sy + (vh - 20) // 2))
                 # Pill button signalling interactivity
-                pill_lbl = "> Start" if self._strings.language == "pl" else "> Start"
+                pill_lbl = "▶ Start"
                 pill_surf = self._font_mod_header.render(pill_lbl, True, _C_TEXT)
                 pill_px, pill_py = 10, 4
                 pill_w = pill_surf.get_width() + pill_px * 2

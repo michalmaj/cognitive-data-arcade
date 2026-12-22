@@ -45,13 +45,12 @@ _POPUPS_A: dict[str, ContextInfo] = {
             "r mierzy liniowy związek między zmiennymi. Zakres: -1 do +1.\n"
             "r=0 to brak związku liniowego."
         ),
-        impact="Wyższe |r| -> punkty bliżej linii trendu.",
+        impact="Wyższe |r| → punkty bliżej linii trendu.",
     ),
     "slider_n": ContextInfo(
         title="Liczba obserwacji (N)",
         body=(
-            "Większe N -> stabilniejsze szacunki r.\n"
-            "Przy małym N nawet duże r może być przypadkowe."
+            "Większe N → stabilniejsze szacunki r.\nPrzy małym N nawet duże r może być przypadkowe."
         ),
         impact="N < 30 to za mało by ufać r bez testu istotności.",
     ),
@@ -82,7 +81,7 @@ _POPUPS_A: dict[str, ContextInfo] = {
     "stat_r2": ContextInfo(
         title="R2 — współczynnik determinacji",
         body=(
-            "R2 = r^2 mówi jaki % wariancji Y wyjaśniają X.\nR2=0.49 -> X wyjaśnia 49% wariancji Y."
+            "R2 = r^2 mówi jaki % wariancji Y wyjaśniają X.\nR2=0.49 → X wyjaśnia 49% wariancji Y."
         ),
         impact="Pozostałe 1-R2 to wariancja niewyjaśniona modelem.",
     ),

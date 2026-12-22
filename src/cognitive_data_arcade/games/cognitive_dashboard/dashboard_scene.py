@@ -452,7 +452,7 @@ class CognitiveDashboardScene(Scene):
         # What-if button below profile
         btn = self._wi_btn_rect()
         pygame.draw.rect(surface, _DIM, btn, 1, border_radius=4)
-        lbl = get_font(20).render("Co by było gdyby? ->", True, _ORANGE)
+        lbl = get_font(20).render("Co by było gdyby? →", True, _ORANGE)
         surface.blit(lbl, (btn.x + 8, btn.y + 5))
 
         # Finish button

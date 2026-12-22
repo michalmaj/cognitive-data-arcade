@@ -29,11 +29,11 @@ _LINES = [
     ("", _DIM),
     ("AKT 1 -- SPREADER", _RED),
     ("Klikaj szare wezly, zeby je zarazic dezinformacja.", _DIM),
-    ("Auto-SIR rozchodzi infekcje co 0.5s.  Cel: zarazic >=60%.", _DIM),
+    ("Auto-SIR rozchodzi infekcje co 0.5s.  Cel: zarazic ≥60%.", _DIM),
     ("", _DIM),
     ("AKT 2 -- FACT-CHECKER", _BLUE),
     ("Klikaj czerwone wezly, zeby je wyleczyc.", _DIM),
-    ("SIR nie zatrzymuje się!  Cel: zdrowych pozostac >=80%.", _DIM),
+    ("SIR nie zatrzymuje się!  Cel: zdrowych pozostac ≥80%.", _DIM),
     ("", _DIM),
     ("3 rundy -- coraz wieksza, bardziej bezskalowa siec.", _DIM),
 ]

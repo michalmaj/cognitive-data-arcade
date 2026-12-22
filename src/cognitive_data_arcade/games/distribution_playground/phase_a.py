@@ -65,15 +65,15 @@ _POPUP_CONTENT: dict[str, ContextInfo] = {
     "sigma": ContextInfo(
         "Odch. std (sigma)",
         "Przeciętne odchylenie od średniej.",
-        "Większe sigma -> szerszy, niższy rozkład",
+        "Większe sigma → szerszy, niższy rozkład",
     ),
     "tau": ContextInfo(
         "Ogon exp. (tau)",
         "Średnia składowej wykładniczej w Ex-Gaussian",
-        "Większe tau -> dłuższy ogon prawostronny",
+        "Większe tau → dłuższy ogon prawostronny",
     ),
     "N": ContextInfo(
-        "Próbka (N)", "Liczba losowanych obserwacji", "Większe N -> bardziej stabilny histogram"
+        "Próbka (N)", "Liczba losowanych obserwacji", "Większe N → bardziej stabilny histogram"
     ),
     "min": ContextInfo(
         "Minimum", "Dolna granica rozkładu jednostajnego", "Przesuwa lewy kraniec rozkładu"

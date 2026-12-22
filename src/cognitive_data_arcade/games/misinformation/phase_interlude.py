@@ -69,7 +69,7 @@ class PhaseInterludeScene(Scene):
             met_txt = "CEL OSIAGNIETY!" if cel_met else "cel nie osiagniety"
             lines = [
                 (f"Zaraziles {self._act_score}% sieci!", (231, 76, 60)),
-                (f"[cel >=60%:  {met_txt}]", (180, 180, 180)),
+                (f"[cel ≥60%:  {met_txt}]", (180, 180, 180)),
                 ("", (0, 0, 0)),
                 ("Teraz sprobuj to zatrzymac...", (52, 152, 219)),
             ]

@@ -181,9 +181,9 @@ class PhaseProfileScene(Scene):
         _DRAW_FUNCS[self._state.current_card](surface, self._state.profile)
         # Footer hint
         if self._state.current_card < len(_DRAW_FUNCS) - 1:
-            hint_txt = "SPACJA -> nastepna karta"
+            hint_txt = "Spacja → nastepna karta"
         else:
-            hint_txt = "SPACJA -> dalej"
+            hint_txt = "Spacja → dalej"
         hint = get_font(13).render(hint_txt, True, _DIM)
         surface.blit(hint, (_W // 2 - hint.get_width() // 2, _CARD_Y + _CARD_H + 16))
 

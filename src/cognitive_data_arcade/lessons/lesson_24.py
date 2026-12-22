@@ -55,7 +55,7 @@ REFLECTION = {
             {
                 "label": "Podobieństwo kosinusowe",
                 "color": "orange",
-                "text": "cos(θ) = A·B / (|A||B|). Wynik ∈ [−1, 1]. Mierzy kąt między wektorami, nie ich długość — 'pies' i 'psy' mogą być bliskie nawet przy różnych częstościach w korpusie.",
+                "text": "cos(θ) = A·B / (|A||B|). Wynik leży w przedziale [−1, 1]. Mierzy kąt między wektorami, nie ich długość — 'pies' i 'psy' mogą być bliskie nawet przy różnych częstościach w korpusie.",
             },
             {
                 "label": "Bias w embeddingach",
@@ -76,7 +76,7 @@ REFLECTION = {
             {
                 "label": "Cosine similarity",
                 "color": "orange",
-                "text": "cos(θ) = A·B / (|A||B|). Result ∈ [−1, 1]. Measures the angle between vectors, not their length — 'dog' and 'dogs' can be close even at different corpus frequencies.",
+                "text": "cos(θ) = A·B / (|A||B|). The result lies in [−1, 1]. Measures the angle between vectors, not their length — 'dog' and 'dogs' can be close even at different corpus frequencies.",
             },
             {
                 "label": "Embedding bias",

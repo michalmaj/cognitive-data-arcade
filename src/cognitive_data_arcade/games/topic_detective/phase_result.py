@@ -57,10 +57,10 @@ def _calc_stats(round_results: list[dict]) -> dict[str, tuple[int, int]]:
 
 def _stars(score: int) -> str:
     if score >= 120:
-        return "* * *"
+        return "★★★"
     if score >= 80:
-        return "* *  "
-    return "*    "
+        return "★★☆"
+    return "★☆☆"
 
 
 class PhaseResultScene(Scene):
