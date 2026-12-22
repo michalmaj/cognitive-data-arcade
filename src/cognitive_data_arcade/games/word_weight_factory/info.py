@@ -12,10 +12,10 @@ def get_game_info(strings: Strings) -> GameInfo:
             description_lines=[
                 "Obserwuj jak tekst staje się wektorem liczb.",
                 "Pipeline: Korpus → BoW → TF → IDF → TF-IDF.",
-                "Zmien preprocessing i obserwuj zmiany w macierzy.",
+                "Zmień preprocessing i obserwuj zmiany w macierzy.",
             ],
             key_bindings=[
-                ("LEWO / PRAWO", "zmien krok"),
+                ("LEWO / PRAWO", "zmień krok"),
                 ("ESC", "pauza"),
             ],
         )

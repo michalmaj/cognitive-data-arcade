@@ -10,14 +10,14 @@ def get_game_info(strings: Strings) -> GameInfo:
         return GameInfo(
             title="Anomaly Alert",
             description_lines=[
-                "Kliknij na podejrzane punkty danych w 6 typach wykresow.",
-                "Za trafienie +20 pkt, za falszywy alarm -5 pkt.",
-                "6 rund -- od prostych skokow po subtelne anomalie w macierzy EEG.",
+                "Kliknij na podejrzane punkty danych w 6 typach wykresów.",
+                "Za trafienie +20 pkt, za fałszywy alarm -5 pkt.",
+                "6 rund -- od prostych skoków po subtelne anomalie w macierzy EEG.",
             ],
             key_bindings=[
                 ("LPM na wykresie", "zaznacz / odznacz punkt"),
-                ("PPM na wykresie", "podpowiedz o typie wykresu"),
-                ("Enter / Zatwierdz", "potwierdz wybor"),
+                ("PPM na wykresie", "podpowiedź o typie wykresu"),
+                ("Enter / Zatwierdź", "potwierdź wybór"),
             ],
         )
     return GameInfo(

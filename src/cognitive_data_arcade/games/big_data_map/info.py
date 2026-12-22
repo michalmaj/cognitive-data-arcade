@@ -7,15 +7,15 @@ from cognitive_data_arcade.engine.pause import GameInfo
 def get_game_info(strings: Strings) -> GameInfo:
     if strings.language == "pl":
         return GameInfo(
-            title="Siec Pojec",
+            title="Sieć Pojęć",
             description_lines=[
-                "Interaktywna siec pojec laczaca wszystkie 31 lekcji kursu.",
-                "Nawiguj strzalkami lub mysza. ENTER otwiera wybrana lekcje.",
-                "Krawedzie lacza lekcje dzielace wspolne pojecia.",
+                "Interaktywna sieć pojęć łącząca wszystkie 31 lekcji kursu.",
+                "Nawiguj strzałkami lub myszą. ENTER otwiera wybraną lekcję.",
+                "Krawędzie łączą lekcje dzielące wspólne pojęcia.",
             ],
             key_bindings=[
-                ("LEWO / PRAWO", "poprzednia / nastepna lekcja"),
-                ("ENTER", "otworz lekcje w czytniku"),
+                ("LEWO / PRAWO", "poprzednia / następna lekcja"),
+                ("ENTER", "otwórz lekcję w czytniku"),
                 ("ESC", "pauza"),
             ],
         )

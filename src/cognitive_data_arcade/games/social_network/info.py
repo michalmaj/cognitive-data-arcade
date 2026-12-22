@@ -9,13 +9,13 @@ def get_game_info(strings: Strings) -> GameInfo:
         return GameInfo(
             title="Social Network Simulator",
             description_lines=[
-                "Zbuduj siec wezlow i krawedzi, uruchom epidemie SIR.",
-                "Porownaj swoja siec z auto-generowana Random lub Scale-free.",
-                "Odkryj, dlaczego huby przyspieszaja rozprzestrzenianie się.",
+                "Zbuduj sieć węzłów i krawędzi, uruchom epidemię SIR.",
+                "Porównaj swoją sieć z auto-generowaną Random lub Scale-free.",
+                "Odkryj, dlaczego huby przyspieszają rozprzestrzenianie się.",
             ],
             key_bindings=[
-                ("Klik lewy panel", "dodaj wezel lub krawedz"),
-                ("Random/Scale-free", "generuj prawa siec"),
+                ("Klik lewy panel", "dodaj węzeł lub krawędź"),
+                ("Random/Scale-free", "generuj prawą sieć"),
                 ("Od huba/Od peryferium", "uruchom spread"),
                 ("ESC", "pauza"),
             ],

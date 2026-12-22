@@ -9,17 +9,17 @@ def get_game_info(strings: Strings) -> GameInfo:
         return GameInfo(
             title="Event Log Detective",
             description_lines=[
-                "Wejdz w role eksperymentatora i skonfiguruj badanie naukowe.",
-                "Podejmij decyzje dotyczace formatow danych, nazewnictwa plikow i struktury.",
-                "Raport pokazuje konsekwencje kazdego wyboru.",
-                "Easy = poglad konsekwencji, Medium = wskazowka, Hard = brak pomocy.",
+                "Wejdź w rolę eksperymentatora i skonfiguruj badanie naukowe.",
+                "Podejmij decyzje dotyczące formatów danych, nazewnictwa plików i struktury.",
+                "Raport pokazuje konsekwencje każdego wyboru.",
+                "Easy = podgląd konsekwencji, Medium = wskazówka, Hard = brak pomocy.",
             ],
             key_bindings=[
                 ("UP/DOWN", "nawigacja"),
-                ("ENTER", "otworz / potwierdz"),
-                ("1-4", "wybierz opcje"),
-                ("H", "wskazowka (Medium)"),
-                ("BACKSPACE", "wroc"),
+                ("ENTER", "otwórz / potwierdź"),
+                ("1-4", "wybierz opcję"),
+                ("H", "wskazówka (Medium)"),
+                ("BACKSPACE", "wróć"),
                 ("ESC", "pauza"),
             ],
         )
