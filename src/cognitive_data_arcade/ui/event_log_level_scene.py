@@ -11,15 +11,15 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.colors import (
     WHITE as _WHITE,
 )
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine.fonts import MIN_LEGACY_PX, get_font, get_font_px, legacy_px
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.event_log_detective.scenarios import SCENARIOS
 from cognitive_data_arcade.profile.manager import ProfileManager
 from cognitive_data_arcade.ui.menu import LessonMenuScene
 
-_TILE_W, _TILE_H = 200, 90
-_TILE_GAP = 24
+_TILE_W, _TILE_H = 190, 90
+_TILE_GAP = 14  # four experiment tiles fit inside the 1024 px canvas
 _SELECTED_COLOR = (243, 156, 18)
 _HOVER_COLOR = (60, 60, 100)
 _TILES_X = 188
@@ -29,6 +29,22 @@ _ROW2_Y = 360
 
 def _tile_rect(col: int, row_y: int) -> pygame.Rect:
     return pygame.Rect(_TILES_X + col * (_TILE_W + _TILE_GAP), row_y, _TILE_W, _TILE_H)
+
+
+def _fit_subtitle(text: str, max_w: int) -> tuple[pygame.font.Font, str]:
+    """Largest font (down to 13 px) that fits *text* in *max_w*; then cut with an ellipsis."""
+    font = get_font_px(MIN_LEGACY_PX, "semibold")
+    for px in range(legacy_px(26), MIN_LEGACY_PX - 1, -1):
+        font = get_font_px(px, "semibold")
+        if font.size(text)[0] <= max_w:
+            return font, text
+    words = text.split()
+    while len(words) > 1 and font.size(" ".join(words) + "…")[0] > max_w:
+        words.pop()
+    text = " ".join(words)
+    while text and font.size(text + "…")[0] > max_w:  # a single word that is still too long
+        text = text[:-1]
+    return font, text + "…"
 
 
 class EventLogLevelScene(Scene):
@@ -181,7 +197,8 @@ class EventLogLevelScene(Scene):
             prefix_surf = self._font_tile.render(prefix, True, text_color)
             surface.blit(prefix_surf, (rect.centerx - prefix_surf.get_width() // 2, rect.y + 10))
             if subtitle:
-                sub_surf = self._font_desc.render(subtitle, True, text_color)
+                sub_font, sub_text = _fit_subtitle(subtitle, _TILE_W - 12)
+                sub_surf = sub_font.render(sub_text, True, text_color)
                 surface.blit(
                     sub_surf,
                     (rect.centerx - sub_surf.get_width() // 2, rect.y + 40),
