@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.data.lesson_catalogue import MODULES, Lesson
+from cognitive_data_arcade.data.lesson_catalogue import MODULES, Lesson, lesson_label
 from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.fonts import get_font, get_font_medium
 from cognitive_data_arcade.engine.i18n import Strings
@@ -96,6 +96,11 @@ class ModuleRunnerScene(Scene):
             self._launch_game()
         elif self._teoria_rect and self._teoria_rect.collidepoint(pos):
             self._launch_teoria()
+
+    @staticmethod
+    def _step_label(lesson: Lesson) -> str:
+        """Mini-bar label: the course number the menu shows (e.g. "05")."""
+        return lesson_label(lesson.num)
 
     def _current_lesson(self) -> Lesson:
         return self._lessons[self._current_step]
@@ -326,7 +331,7 @@ class ModuleRunnerScene(Scene):
                 pygame.draw.rect(
                     surface, _ACCENT_LIGHT, (bx, bar_y, cell_w, 24), 1, border_radius=3
                 )
-            lbl = get_font(13).render(f"L{lesson.num:02d}", True, fg)
+            lbl = get_font(13).render(self._step_label(lesson), True, fg)
             surface.blit(lbl, (bx + cell_w // 2 - lbl.get_width() // 2, bar_y + 5))
 
     def _draw_hintbar(self, surface: pygame.Surface) -> None:

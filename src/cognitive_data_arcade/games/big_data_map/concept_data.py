@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from cognitive_data_arcade.data.lesson_catalogue import lesson_by_num
+
 
 @dataclass(frozen=True)
 class LessonNode:
@@ -289,8 +291,16 @@ CONCEPT_NODES: list[LessonNode] = [
     ),
 ]
 
-# Sequential display numbers 1-31 (lesson_num 6 -> display 5; lesson_num 32 -> display 31)
-DISPLAY_NUM: dict[int, int] = {node.lesson_num: idx + 1 for idx, node in enumerate(CONCEPT_NODES)}
+
+def _display_num(lesson_num: int) -> int:
+    lesson = lesson_by_num(lesson_num)
+    return lesson.display_num if lesson is not None else lesson_num
+
+
+# Course display numbers from the shared catalogue (lesson_num 6 -> 5; 32 -> 30; 31 -> 31)
+DISPLAY_NUM: dict[int, int] = {
+    node.lesson_num: _display_num(node.lesson_num) for node in CONCEPT_NODES
+}
 
 # ---------------------------------------------------------------------------
 # Conceptual edges with reasons.
