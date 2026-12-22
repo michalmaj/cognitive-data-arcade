@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine import audio, display
+from cognitive_data_arcade.engine import audio, colors, display
 from cognitive_data_arcade.engine.badges import (
     _MODULE_BADGES,
     load_badge_icon,
@@ -565,6 +565,15 @@ def _row_for_lesson(lesson_num: object) -> int:
     return 0
 
 
+def _fit_text(font: pygame.font.Font, text: str, max_w: int) -> str:
+    """Return *text*, or its longest prefix plus an ellipsis that fits in *max_w* pixels."""
+    if font.size(text)[0] <= max_w:
+        return text
+    while text and font.size(text.rstrip() + "…")[0] > max_w:
+        text = text[:-1]
+    return text.rstrip() + "…"
+
+
 class LessonMenuScene(Scene):
     def __init__(
         self, profile_manager: ProfileManager, strings: Strings, selected: int | None = None
@@ -851,18 +860,22 @@ class LessonMenuScene(Scene):
         surface.blit(prog_txt, (px, py))
 
         profile = self._pm.load()
+        # Laid out right to left: language badge, progress, streak chip, continue hint.
+        left_x = px
+        if profile.streak_days > 0:
+            streak_surf = self._font_topbar_sub.render(
+                f"★ {profile.streak_days}d", True, colors.ACCENT_LIGHT
+            )
+            left_x = px - streak_surf.get_width() - 16
+            surface.blit(streak_surf, (left_x, (_TOPBAR_H - streak_surf.get_height()) // 2))
+
         if profile.current_module_idx is not None:
             midx = profile.current_module_idx
             lang = self._strings.language
             mname = _MODULES[midx][0] if lang == "pl" else _MODULES[midx][1]
             hint_txt = f"Kontynuuj: {mname}" if lang == "pl" else f"Continue: {mname}"
             hint_surf = self._font_topbar_sub.render(hint_txt, True, _C_ACCENT)
-            surface.blit(hint_surf, (px - hint_surf.get_width() - 24, py))
-
-        # Streak chip — left of lang badge area
-        if profile.streak_days > 0:
-            streak_surf = self._font_topbar_sub.render(f"★ {profile.streak_days}d", True, _C_ACCENT)
-            surface.blit(streak_surf, (_W - 200, (_TOPBAR_H - streak_surf.get_height()) // 2))
+            surface.blit(hint_surf, (left_x - hint_surf.get_width() - 24, py))
 
     def _draw_sidebar(self, surface: pygame.Surface) -> None:
         pygame.draw.rect(surface, _C_BG, (0, _TOPBAR_H, _SIDEBAR_W, _SIDEBAR_H))
@@ -890,14 +903,6 @@ class LessonMenuScene(Scene):
                 mvy = my - _TOPBAR_H + scroll_px
                 if vy <= mvy < vy + vh:
                     pygame.draw.rect(surface, _C_ACCENT_BG, (0, sy, _SIDEBAR_W, vh))
-                txt = self._font_mod_header.render(label, True, _C_TEXT_DIM)
-                mid_y_h = sy + (vh - txt.get_height()) // 2
-                surface.blit(txt, (20, mid_y_h))
-                if module_complete(param, self._completed):
-                    icon = load_badge_icon(_MODULE_BADGES[param], size=20)
-                    if icon:
-                        ix = 20 + txt.get_width() + 6
-                        surface.blit(icon, (ix, sy + (vh - 20) // 2))
                 # Pill button signalling interactivity
                 pill_lbl = "▶ Start"
                 pill_surf = self._font_mod_header.render(pill_lbl, True, _C_TEXT)
@@ -906,6 +911,19 @@ class LessonMenuScene(Scene):
                 pill_h = pill_surf.get_height() + pill_py * 2
                 pill_x = _SIDEBAR_W - pill_w - 12
                 pill_y = sy + (vh - pill_h) // 2
+                icon = (
+                    load_badge_icon(_MODULE_BADGES[param], size=20)
+                    if module_complete(param, self._completed)
+                    else None
+                )
+                label_max = pill_x - 20 - 8 - (26 if icon else 0)
+                label = _fit_text(self._font_mod_header, label, label_max)
+                txt = self._font_mod_header.render(label, True, _C_TEXT_DIM)
+                mid_y_h = sy + (vh - txt.get_height()) // 2
+                surface.blit(txt, (20, mid_y_h))
+                if icon:
+                    ix = 20 + txt.get_width() + 6
+                    surface.blit(icon, (ix, sy + (vh - 20) // 2))
                 pygame.draw.rect(
                     surface, _C_ACCENT, (pill_x, pill_y, pill_w, pill_h), border_radius=4
                 )
