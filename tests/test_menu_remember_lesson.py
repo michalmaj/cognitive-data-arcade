@@ -7,9 +7,10 @@ from pathlib import Path
 import pygame
 import pytest
 
+from cognitive_data_arcade.data.lesson_catalogue import LESSONS, row_of
 from cognitive_data_arcade.engine.i18n import PL
 from cognitive_data_arcade.profile.manager import ProfileManager
-from cognitive_data_arcade.ui.menu import _LESSON_DATA, LessonMenuScene
+from cognitive_data_arcade.ui.menu import LessonMenuScene
 
 
 @pytest.fixture(autouse=True)
@@ -23,7 +24,9 @@ def _pm(tmp_path: Path) -> ProfileManager:
 
 
 def _row_of(num: int) -> int:
-    return next(i for i, d in enumerate(_LESSON_DATA) if d["num"] == num)
+    row = row_of(num)
+    assert row is not None
+    return row
 
 
 def test_menu_opens_on_stored_lesson(tmp_path: Path) -> None:
@@ -47,12 +50,13 @@ def test_explicit_selected_wins(tmp_path: Path) -> None:
     assert LessonMenuScene(pm, PL, 2)._selected == 2
 
 
-def test_last_row_is_scrolled_into_view(tmp_path: Path) -> None:
+def test_last_row_expands_its_module(tmp_path: Path) -> None:
     pm = _pm(tmp_path)
-    pm.set_last_lesson(_LESSON_DATA[-1]["num"])
+    pm.set_last_lesson(LESSONS[-1].num)
     scene = LessonMenuScene(pm, PL)
-    assert scene._selected == len(_LESSON_DATA) - 1
-    assert scene._scrollbar.scroll > 0
+    assert scene._selected == len(LESSONS) - 1
+    assert scene.expanded_module == LESSONS[-1].module_idx
+    assert any(i.kind == "lesson" and i.index == scene._selected for i in scene._layout)
 
 
 def test_pause_menu_exit_returns_to_launched_lesson(tmp_path: Path) -> None:

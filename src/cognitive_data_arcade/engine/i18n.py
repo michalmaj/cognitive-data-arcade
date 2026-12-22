@@ -159,6 +159,8 @@ class Strings:
     menu_lesson_prefix: str
     menu_hintbar_items: tuple
     menu_modules: tuple
+    menu_module_progress_fmt: str
+    menu_run_module_fmt: str
     # Event Log Detective
     eld_hint_key: str
     eld_report_title: str
@@ -172,6 +174,7 @@ class Strings:
     # App tutorial
     app_tutorial_title: str
     app_tutorial_nav: str
+    app_tutorial_module: str
     app_tutorial_enter: str
     app_tutorial_theory: str
     app_tutorial_profile: str
@@ -348,6 +351,8 @@ EN = Strings(
         "MODULE 5 · LANGUAGE & NLP",
         "MODULE 6 · NETWORKS, ETHICS & FINALE",
     ),
+    menu_module_progress_fmt="{done} / {total} completed",
+    menu_run_module_fmt="Play all of module {n} in order",
     eld_hint_key="H - hint",
     eld_report_title="EXPERIMENT REPORT",
     eld_score_fmt="Score: {correct}/{total}  [{diff} x{mult}] = {pts} pts",
@@ -358,6 +363,7 @@ EN = Strings(
     intro_hint="press any key",
     app_tutorial_title="How to use the menu",
     app_tutorial_nav="select lesson",
+    app_tutorial_module="switch module",
     app_tutorial_enter="play or read theory",
     app_tutorial_theory="theory directly",
     app_tutorial_profile="profile and progress",
@@ -535,6 +541,8 @@ PL = Strings(
         "MODUŁ 5 · JĘZYK I NLP",
         "MODUŁ 6 · SIECI ETYKA I FINAŁ",
     ),
+    menu_module_progress_fmt="{done} / {total} ukończone",
+    menu_run_module_fmt="Przejdź cały moduł {n} po kolei",
     eld_hint_key="H - wskazówka",
     eld_report_title="RAPORT EKSPERYMENTU",
     eld_score_fmt="Wynik: {correct}/{total}  [{diff} x{mult}] = {pts} pkt",
@@ -545,6 +553,7 @@ PL = Strings(
     intro_hint="naciśnij dowolny klawisz",
     app_tutorial_title="Jak używać menu",
     app_tutorial_nav="wybierz lekcję",
+    app_tutorial_module="zmień moduł",
     app_tutorial_enter="graj lub czytaj teorię",
     app_tutorial_theory="teoria od razu",
     app_tutorial_profile="profil i postęp",
