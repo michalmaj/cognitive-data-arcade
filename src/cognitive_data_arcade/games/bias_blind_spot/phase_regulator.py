@@ -14,6 +14,7 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.colors import (
     GREEN as _GREEN,
 )
+from cognitive_data_arcade.engine.colors import PURPLE
 from cognitive_data_arcade.engine.colors import (
     RED as _RED,
 )
@@ -31,7 +32,7 @@ _GOLD = (243, 156, 18)
 _PANELS = [
     {
         "key": "parity",
-        "color": (155, 89, 182),
+        "color": PURPLE,
         "title": "Rzecznik rownosci",
         "quote": (
             "Wskaznik zatwierdzenia gr. A: 71%, gr. B: 38%.",

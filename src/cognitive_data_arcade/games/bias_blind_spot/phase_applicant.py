@@ -14,6 +14,7 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.colors import (
     GREEN as _GREEN,
 )
+from cognitive_data_arcade.engine.colors import PURPLE
 from cognitive_data_arcade.engine.colors import (
     RED as _RED,
 )
@@ -31,7 +32,7 @@ from cognitive_data_arcade.games.bias_blind_spot.game_state import (
 _W, _H = 1024, 768
 _PANEL = (16, 20, 36)
 _GOLD = (243, 156, 18)
-_C_APP = (155, 89, 182)
+_C_APP = PURPLE
 
 _CARD_W, _CARD_H = 440, 145
 _CARD_GAP_X, _CARD_GAP_Y = 24, 16
