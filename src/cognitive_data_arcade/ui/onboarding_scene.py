@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pygame
 
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.colors import BG as _BG
 from cognitive_data_arcade.engine.fonts import get_font, get_font_medium
 from cognitive_data_arcade.engine.scene import Scene
@@ -10,7 +11,7 @@ from cognitive_data_arcade.engine.scene import Scene
 _W, _H = 1024, 768
 _ACCENT = (99, 102, 241)
 _TEXT = (240, 241, 255)
-_DIM = (100, 110, 160)
+_DIM = colors.DIM
 _SURFACE = (22, 24, 40)
 _BORDER = (45, 48, 80)
 _ERROR = (239, 68, 68)

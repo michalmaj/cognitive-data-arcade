@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pygame
 
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.badges import SessionResult
 from cognitive_data_arcade.engine.colors import (
     BG as _BG,
@@ -24,7 +25,7 @@ _BANNER_BG = (26, 26, 62)
 _ITEM_COLOR = (160, 160, 160)
 _SP_COLOR = (39, 174, 96)
 _ACCENT_COLOR = (52, 152, 219)
-_DIM_COLOR = (70, 70, 112)
+_DIM_COLOR = colors.DIM
 _PANEL_BG = (18, 18, 42)
 _BORDER_COLOR = (42, 42, 80)
 _LEVEL_COLOR = (192, 132, 252)

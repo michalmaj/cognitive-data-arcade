@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pygame
 
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.colors import BG as _BG
 from cognitive_data_arcade.engine.colors import WHITE as _WHITE
 from cognitive_data_arcade.engine.fonts import get_font
@@ -12,7 +13,7 @@ from cognitive_data_arcade.profile.manager import ProfileManager
 _W, _H = 1024, 768
 _PANEL_BG = (14, 14, 36)
 _BORDER = (42, 42, 80)
-_DIM = (80, 80, 120)
+_DIM = colors.DIM
 _AMBER = (240, 165, 0)
 _RED = (231, 76, 60)
 _GREEN = (46, 204, 113)
@@ -22,7 +23,7 @@ _OPTIONS = [
     ("Wyczysc punkty i odznaki", "Clear points and badges", _AMBER),
     ("Zresetuj postep modulow", "Reset module progress", (220, 130, 30)),
     ("Pelny reset", "Full reset", _RED),
-    ("Usun pliki CSV", "Delete CSV files", (180, 60, 180)),
+    ("Usun pliki CSV", "Delete CSV files", (190, 87, 190)),
 ]
 
 _CONFIRM_TEXTS_PL = [

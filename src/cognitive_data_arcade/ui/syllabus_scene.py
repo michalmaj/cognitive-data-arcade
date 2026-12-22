@@ -5,6 +5,7 @@ from __future__ import annotations
 import pygame
 
 from cognitive_data_arcade.data.act_content import ACT_INTROS
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.badges import _MODULE_LESSONS
 from cognitive_data_arcade.engine.fonts import fit_text, get_font
 from cognitive_data_arcade.engine.i18n import Strings
@@ -18,7 +19,7 @@ _SURFACE2 = (30, 32, 56)
 _ACCENT = (99, 102, 241)
 _ACCENT_LIGHT = (129, 140, 248)
 _TEXT = (240, 241, 255)
-_DIM = (90, 96, 144)
+_DIM = colors.DIM
 _DONE = (74, 222, 128)
 _HOVER_BORDER = (160, 163, 255)
 _TOPBAR_H = 52
@@ -175,7 +176,7 @@ class SyllabusScene(Scene):
 
             # Act chip
             act_label = f"AKT {idx + 1}" if is_pl else f"ACT {idx + 1}"
-            act_surf = get_font(13).render(act_label, True, _ACCENT)
+            act_surf = get_font(13).render(act_label, True, colors.ACCENT_LIGHT)
             surface.blit(act_surf, (cx + 12, cy + 10))
 
             # DONE badge (top-right)

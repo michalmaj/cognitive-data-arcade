@@ -80,3 +80,35 @@ def test_render_menu_smoke(tmp_path) -> None:
     assert (tmp_path / "menu" / "00.png").exists()
     assert "menu/00" in issues
     assert (tmp_path / "issues.json").exists()
+
+
+# Light text on the accent-filled primary button (3.98:1) is the spec's primary
+# button pair; PR2 redesigns that component together with the menu's Start pill.
+_PRIMARY_BUTTON = "color=(240, 241, 255) bg=(99, 102, 241)"
+
+_SHARED_SCREENS = (
+    "syllabus",
+    "act-intro",
+    "quiz",
+    "reflection",
+    "module-complete",
+    "module-runner",
+    "daily-challenge",
+    "reset-confirm",
+    "onboarding",
+    "options",
+    "session-summary",
+)
+
+
+@pytest.mark.parametrize("lang", ["pl", "en"])
+def test_shared_screens_have_no_text_issues(lang: str, tmp_path) -> None:
+    issues = render(tmp_path, lang=lang, only=list(_SHARED_SCREENS))
+    assert {key.split("/")[0] for key in issues} == set(_SHARED_SCREENS)
+    problems = [
+        (key, i.kind, i.text, i.detail)
+        for key, found in issues.items()
+        for i in found
+        if _PRIMARY_BUTTON not in i.detail
+    ]
+    assert problems == []

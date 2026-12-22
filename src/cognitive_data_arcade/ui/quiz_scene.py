@@ -5,6 +5,7 @@ from __future__ import annotations
 import pygame
 
 from cognitive_data_arcade.data.quiz_data import get_question
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
@@ -16,7 +17,7 @@ _SURFACE = (22, 24, 40)
 _SURFACE2 = (30, 32, 56)
 _ACCENT = (99, 102, 241)
 _TEXT = (240, 241, 255)
-_DIM = (90, 96, 144)
+_DIM = colors.DIM
 _GREEN = (74, 222, 128)
 _RED = (231, 76, 60)
 
@@ -128,7 +129,7 @@ class QuizScene(Scene):
             pygame.draw.rect(surface, bg, rect, border_radius=8)
             pygame.draw.rect(surface, border, rect, 2, border_radius=8)
 
-            num_surf = get_font(20).render(f"[{i + 1}]", True, _ACCENT)
+            num_surf = get_font(20).render(f"[{i + 1}]", True, colors.ACCENT_LIGHT)
             surface.blit(num_surf, (btn_x + 14, opt_y + (btn_h - num_surf.get_height()) // 2))
 
             opt_surf = get_font(20).render(opt, True, _TEXT)

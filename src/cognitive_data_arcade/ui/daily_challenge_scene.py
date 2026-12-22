@@ -9,6 +9,7 @@ from enum import Enum, auto
 import pygame
 
 from cognitive_data_arcade.data.act_content import ACT_INTROS
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.badges import ALL_MODULE_BADGES
 from cognitive_data_arcade.engine.challenge_loader import load_questions, pick_daily
 from cognitive_data_arcade.engine.fonts import get_font
@@ -22,7 +23,7 @@ _SURFACE = (22, 24, 40)
 _SURFACE2 = (30, 32, 56)
 _ACCENT = (99, 102, 241)
 _TEXT = (240, 241, 255)
-_DIM = (90, 96, 144)
+_DIM = colors.DIM
 _GREEN = (74, 222, 128)
 _RED = (231, 76, 60)
 _OPTION_KEYS = [pygame.K_a, pygame.K_b, pygame.K_c, pygame.K_d]
@@ -154,7 +155,7 @@ class DailyChallengeScene(Scene):
         surface.blit(title, (w // 2 - title.get_width() // 2, 120))
         streak = self._profile.streak_days
         if streak > 0:
-            chip = get_font(28).render(f"★ {streak}", True, _ACCENT)
+            chip = get_font(28).render(f"★ {streak}", True, colors.ACCENT_LIGHT)
             surface.blit(chip, (w // 2 - chip.get_width() // 2, 185))
         sub = get_font(22).render(self._strings.daily_subtitle, True, _DIM)
         surface.blit(sub, (w // 2 - sub.get_width() // 2, 240))
@@ -172,7 +173,7 @@ class DailyChallengeScene(Scene):
         key = "short_title_pl" if is_pl else "short_title_en"
         prefix = "AKT" if is_pl else "ACT"
         act_label = f"{prefix} {mod_idx + 1} · {ACT_INTROS[mod_idx][key]}"
-        chip = get_font(15).render(act_label, True, _ACCENT)
+        chip = get_font(15).render(act_label, True, colors.ACCENT_LIGHT)
         surface.blit(chip, (32, 20))
 
         prog = get_font(15).render(f"{self._q_idx + 1} / {n}", True, _DIM)
@@ -214,7 +215,7 @@ class DailyChallengeScene(Scene):
                 bg, border = _SURFACE, _SURFACE2
             pygame.draw.rect(surface, bg, rect, border_radius=8)
             pygame.draw.rect(surface, border, rect, 2, border_radius=8)
-            lbl = get_font(20).render(f"[{labels[i]}]", True, _ACCENT)
+            lbl = get_font(20).render(f"[{labels[i]}]", True, colors.ACCENT_LIGHT)
             surface.blit(lbl, (btn_x + 14, opt_y + (btn_h - lbl.get_height()) // 2))
             opt_surf = get_font(20).render(opt, True, _TEXT)
             surface.blit(opt_surf, (btn_x + 56, opt_y + (btn_h - opt_surf.get_height()) // 2))
@@ -288,14 +289,14 @@ class DailyChallengeScene(Scene):
         if streak > 0:
             label = self._strings.daily_streak_label
             streak_text = f"★ {streak} {label}"
-            streak_surf = get_font(26).render(streak_text, True, _ACCENT)
+            streak_surf = get_font(26).render(streak_text, True, colors.ACCENT_LIGHT)
             surface.blit(streak_surf, (w // 2 - streak_surf.get_width() // 2, 195))
 
         if self._new_badge_ids:
             badge_lookup = {b.id: b for b in ALL_MODULE_BADGES}
             badge_y = 255
             header = "Nowa odznaka!" if is_pl else "New badge!"
-            hdr_surf = get_font(22).render(header, True, _ACCENT)
+            hdr_surf = get_font(22).render(header, True, colors.ACCENT_LIGHT)
             surface.blit(hdr_surf, (w // 2 - hdr_surf.get_width() // 2, badge_y))
             badge_y += hdr_surf.get_height() + 6
             for bid in self._new_badge_ids:

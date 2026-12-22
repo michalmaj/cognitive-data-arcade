@@ -5,6 +5,7 @@ import pygame
 
 from cognitive_data_arcade.data.act_content import ACT_BRIDGES
 from cognitive_data_arcade.data.home_prompts import HOME_PROMPTS
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.badges import _MODULE_BADGES, load_badge_icon
 from cognitive_data_arcade.engine.fonts import get_font, get_font_medium
 from cognitive_data_arcade.engine.i18n import Strings
@@ -19,7 +20,7 @@ _SURFACE2 = (30, 32, 56)
 _ACCENT = (99, 102, 241)
 _ACCENT_LIGHT = (129, 140, 248)
 _TEXT = (240, 241, 255)
-_TEXT_DIM = (90, 96, 144)
+_TEXT_DIM = colors.DIM
 _DONE_COLOR = (74, 222, 128)
 _NUM_MODULES = 6
 
@@ -203,7 +204,7 @@ class ModuleCompleteScene(Scene):
         for bline in bridge_text.split("\n"):
             bline = bline.strip()
             if bline:
-                bs = bridge_font.render(bline, True, (90, 96, 144))
+                bs = bridge_font.render(bline, True, _TEXT_DIM)
                 surface.blit(bs, (cx - bs.get_width() // 2, bridge_y))
                 bridge_y += bridge_font.get_height() + 4
 
