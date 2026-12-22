@@ -2,6 +2,25 @@
 
 All notable changes to Cognitive Data Arcade are documented here.
 
+## [Unreleased]
+
+Visual refresh, part 1 — engine-wide typography. Students said the app looked like a cheap 90s game; this pass replaces the font, makes small text readable and fixes fullscreen.
+
+### Changed
+
+- **Inter typography** — every screen and game now renders in Inter (Regular, Medium, SemiBold; static TTFs bundled with the SIL Open Font License in `assets/fonts/`). Polish diacritics and arrows render correctly.
+- **Readable size rule** — existing `get_font(size)` calls map to `max(13, round(size * 0.72) + 2)` px, and nominal sizes of 26 and above use SemiBold, so no text is smaller than 13 px. New code can ask for exact pixels with `get_font_px(px, weight)`. `fonts.fit_text(font, text, max_w)` shortens text with "…" to fit a width.
+- **Charts** — in-game Matplotlib charts use Inter with a 13 px floor for tick labels, titles and legends, enforced in `figure_to_surface`.
+- **Contrast** — `colors.DIM` is brightened to `(129, 136, 180)` and `PURPLE` to `(169, 112, 192)` so hints and secondary text meet WCAG AA (4.5:1) on the dark background. New design tokens (`SURFACE`, `LINE`, `TEXT_3`, …) and helpers `contrast_ratio()` / `readable_on()` live in `engine/colors.py`. Text that overflowed, overlapped or lacked contrast after the font change was fixed in the menu, profile, pause overlay and 17 games.
+- **Fullscreen** — F11 now keeps the 1024×768 layout, scaled uniformly with black bars (letterbox), instead of stretching it. Mouse positions are mapped back to the canvas, so clicks, hovers and slider drags land where they appear.
+- **Real symbols** — ASCII stand-ins (`->`, `>=`, `*`, `>>`, `ESC`, `UP/DN`) are replaced with →, ≥, ★, ▶, Esc, ↑↓ where Inter supports them.
+
+### Removed
+
+- **Space Grotesk** — the previous font files are no longer bundled.
+
+---
+
 ## [v1.0.0b1] — 2026-08-21
 
 Beta stabilisation — static typing, hardened packaging, smoke test suite, documentation sync.
