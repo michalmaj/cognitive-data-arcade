@@ -67,3 +67,10 @@ def test_wrap_text_keeps_paragraphs_and_width() -> None:
     lines = wrap_text("jeden dwa trzy\n\ncztery", f, 60)
     assert "" in lines
     assert all(f.size(line)[0] <= 60 or " " not in line for line in lines)
+
+
+def test_primary_keycap_text_meets_aa() -> None:
+    from cognitive_data_arcade.ui import widgets
+
+    ratio = colors.contrast_ratio(widgets._PRIMARY_KEYCAP_TEXT, widgets._PRIMARY_KEYCAP_BG)
+    assert ratio >= 4.5

@@ -138,3 +138,11 @@ def test_menu_opens_on_last_lesson_and_expands_its_module(tmp_path: Path) -> Non
     pm.set_last_lesson(32)
     s = LessonMenuScene(pm, PL)
     assert s._selected == row_of(32) == 29 and s.expanded_module == 5
+
+
+def test_every_header_caption_counts_completed(tmp_path: Path) -> None:
+    pm = _pm(tmp_path)
+    pm.complete_lesson(1)
+    s = LessonMenuScene(pm, PL, 10)  # module 2 expanded, module 1 collapsed
+    assert s._module_caption(0) == "1 / 5 ukończone"
+    assert s._module_caption(1) == "0 / 6 ukończone"

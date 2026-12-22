@@ -444,28 +444,31 @@ class LessonMenuScene(Scene):
 
         lang = self._strings.language
         name = self._font_header_name.render(module.name(lang), True, colors.TEXT)
-        done = sum(1 for lesson in module.lessons if lesson.num in self._completed)
-        total = len(module.lessons)
-        if is_open:
-            caption_text = self._strings.menu_module_progress_fmt.format(done=done, total=total)
-        else:
-            caption_text = f"{done} / {total}"
-        caption = self._font_caption.render(caption_text, True, colors.TEXT_3)
+        done, total = self._module_progress(item.index)
+        caption = self._font_caption.render(self._module_caption(item.index), True, colors.TEXT_3)
         block_h = name.get_height() + 2 + caption.get_height()
         name_y = cy - block_h // 2
         surface.blit(name, (_HEADER_TEXT_X, name_y))
         cap_y = name_y + name.get_height() + 2
         surface.blit(caption, (_HEADER_TEXT_X, cap_y))
-        if is_open:
-            bar = pygame.Rect(
-                _HEADER_TEXT_X + caption.get_width() + 8,
-                cap_y + caption.get_height() // 2 - 3,
-                _MODULE_BAR_W,
-                6,
-            )
-            draw_mini_bar(surface, bar, done / total)
+        bar = pygame.Rect(
+            _HEADER_TEXT_X + caption.get_width() + 8,
+            cap_y + caption.get_height() // 2 - 3,
+            _MODULE_BAR_W,
+            6,
+        )
+        draw_mini_bar(surface, bar, done / total)
 
         draw_chevron(surface, (_MARK_X, cy), "down" if is_open else "right", colors.TEXT_3)
+
+    def _module_progress(self, module_idx: int) -> tuple[int, int]:
+        lessons = MODULES[module_idx].lessons
+        return sum(1 for lesson in lessons if lesson.num in self._completed), len(lessons)
+
+    def _module_caption(self, module_idx: int) -> str:
+        """Header caption, e.g. "3 / 5 ukończone", shown on every module header."""
+        done, total = self._module_progress(module_idx)
+        return self._strings.menu_module_progress_fmt.format(done=done, total=total)
 
     def _draw_lesson_row(self, surface: pygame.Surface, item: SidebarItem) -> None:
         rect = item.rect

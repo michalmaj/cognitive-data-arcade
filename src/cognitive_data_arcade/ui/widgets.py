@@ -31,9 +31,10 @@ _BUTTON_GAP = 10
 _BUTTON_RADIUS = 9
 _EYEBROW_PX = 12
 
-# Keycap inside a primary button (spec: border #8f92f5, text #e0e1ff, bg #5558e0).
+# Keycap inside a primary button (spec: border #8f92f5, bg #5558e0). The spec text
+# colour #e0e1ff gives 4.25:1 on that bg, below AA for 12 px text; TEXT gives 4.85:1.
 _PRIMARY_KEYCAP_BORDER = (143, 146, 245)
-_PRIMARY_KEYCAP_TEXT = (224, 225, 255)
+_PRIMARY_KEYCAP_TEXT = colors.TEXT
 _PRIMARY_KEYCAP_BG = (85, 88, 224)
 
 
