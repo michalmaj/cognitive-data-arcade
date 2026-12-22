@@ -6,9 +6,9 @@ from __future__ import annotations
 HOME_PROMPTS: dict[int, dict[str, str]] = {
     0: {
         "pl": (
-            "Zrob Daily Challenge 3x w tym tygodniu.\n"
-            "Otworz swoj plik CSV z RT Lab w notatniku i znajdz najszybsza probe.\n"
-            "Pobij swoj sredni czas reakcji - zagraj jeszcze raz w innych warunkach."
+            "Zrób Daily Challenge 3x w tym tygodniu.\n"
+            "Otwórz swój plik CSV z RT Lab w notatniku i znajdź najszybszą próbę.\n"
+            "Pobij swój średni czas reakcji - zagraj jeszcze raz w innych warunkach."
         ),
         "en": (
             "Complete Daily Challenge 3x this week.\n"
@@ -18,9 +18,9 @@ HOME_PROMPTS: dict[int, dict[str, str]] = {
     },
     1: {
         "pl": (
-            "Zrob Daily Challenge 3x w tym tygodniu.\n"
-            "Sprobuj przejsc N-Back na poziom wyzszy niz ostatnio.\n"
-            "Zagraj w Go/No-Go i porownaj wskaznik falszywie pozytywnych z poprzednia sesja."
+            "Zrób Daily Challenge 3x w tym tygodniu.\n"
+            "Spróbuj przejść N-Back na poziom wyższy niż ostatnio.\n"
+            "Zagraj w Go/No-Go i porównaj wskaźnik fałszywie pozytywnych z poprzednią sesją."
         ),
         "en": (
             "Complete Daily Challenge 3x this week.\n"
@@ -30,9 +30,9 @@ HOME_PROMPTS: dict[int, dict[str, str]] = {
     },
     2: {
         "pl": (
-            "Zrob Daily Challenge 3x w tym tygodniu.\n"
-            "W Distribution Playground: wyprobuj rozklad, ktorego jeszcze nie uzywales.\n"
-            "Zapisz jeden przyklad z zycia, ktory ilustruje pulapke korelacji z lekcji 14."
+            "Zrób Daily Challenge 3x w tym tygodniu.\n"
+            "W Distribution Playground: wypróbuj rozkład, którego jeszcze nie używałeś.\n"
+            "Zapisz jeden przykład z życia, który ilustruje pułapkę korelacji z lekcji 14."
         ),
         "en": (
             "Complete Daily Challenge 3x this week.\n"
@@ -42,9 +42,9 @@ HOME_PROMPTS: dict[int, dict[str, str]] = {
     },
     3: {
         "pl": (
-            "Zrob Daily Challenge 3x w tym tygodniu.\n"
-            "W Overfitting Monster: znajdz punkt, w ktorym model przestaje sie przetrenowywac.\n"
-            "W Feature Hunter: sprobuj uzyc tylko 3 cech i porownaj wynik z pelnym zestawem."
+            "Zrób Daily Challenge 3x w tym tygodniu.\n"
+            "W Overfitting Monster: znajdź punkt, w którym model przestaje się przetrenowywać.\n"
+            "W Feature Hunter: spróbuj użyć tylko 3 cech i porównaj wynik z pełnym zestawem."
         ),
         "en": (
             "Complete Daily Challenge 3x this week.\n"
@@ -54,9 +54,9 @@ HOME_PROMPTS: dict[int, dict[str, str]] = {
     },
     4: {
         "pl": (
-            "Zrob Daily Challenge 3x w tym tygodniu.\n"
-            "W Semantic Space Explorer: znajdz 3 pary slow o zaskakujacym podobienstwie.\n"
-            "Zapisz jeden blad klasyfikatora sentymentu, ktory wydaje ci sie nieoczekiwany."
+            "Zrób Daily Challenge 3x w tym tygodniu.\n"
+            "W Semantic Space Explorer: znajdź 3 pary słów o zaskakującym podobieństwie.\n"
+            "Zapisz jeden błąd klasyfikatora sentymentu, który wydaje ci się nieoczekiwany."
         ),
         "en": (
             "Complete Daily Challenge 3x this week.\n"
@@ -66,8 +66,8 @@ HOME_PROMPTS: dict[int, dict[str, str]] = {
     },
     5: {
         "pl": (
-            "Zrob Daily Challenge 3x w tym tygodniu.\n"
-            "W Recommendation Bubble: porownaj wynik roznorodnosci przy maksymalnym i minimalnym filtrze.\n"
+            "Zrób Daily Challenge 3x w tym tygodniu.\n"
+            "W Recommendation Bubble: porównaj wynik różnorodności przy maksymalnym i minimalnym filtrze.\n"
             "Napisz jeden akapit odpowiedzi na pytanie refleksyjne z The Architect's Trial."
         ),
         "en": (

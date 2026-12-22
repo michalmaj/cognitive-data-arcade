@@ -108,7 +108,7 @@ class ModuleCompleteScene(Scene):
 
         # "MODULE COMPLETE" label
         done_lbl = get_font(16).render(
-            "MODUL UKONCZONY" if lang == "pl" else "MODULE COMPLETE",
+            "MODUŁ UKOŃCZONY" if lang == "pl" else "MODULE COMPLETE",
             True,
             _DONE_COLOR,
         )
@@ -131,7 +131,7 @@ class ModuleCompleteScene(Scene):
         # mini stats
         total_surf = get_font(18).render(
             f"{self._total_lessons_done} / 31 "
-            + ("lekcji ogolnie" if lang == "pl" else "lessons total"),
+            + ("lekcji ogólnie" if lang == "pl" else "lessons total"),
             True,
             _TEXT_DIM,
         )
@@ -158,7 +158,7 @@ class ModuleCompleteScene(Scene):
             self._next_btn_rect = pygame.Rect(next_x, btn_y, btn_w, btn_h)
             pygame.draw.rect(surface, _ACCENT, self._next_btn_rect, border_radius=6)
             nl = get_font_medium(18).render(
-                f"Modul {self._module_idx + 2}  >"
+                f"Moduł {self._module_idx + 2}  >"
                 if lang == "pl"
                 else f"Module {self._module_idx + 2}  >",
                 True,
@@ -183,7 +183,7 @@ class ModuleCompleteScene(Scene):
         pygame.draw.rect(surface, _BG, self._home_btn_rect, border_radius=6)
         pygame.draw.rect(surface, _ORANGE, self._home_btn_rect, 1, border_radius=6)
         home_lbl_text = (
-            "Co zrobic przed kolejnymi zajeciami?"
+            "Co zrobić przed kolejnymi zajęciami?"
             if lang == "pl"
             else "What to do before the next session?"
         )
@@ -220,7 +220,7 @@ class ModuleCompleteScene(Scene):
             py2 = (sh - ph2) // 2
             pygame.draw.rect(surface, _SURFACE, (px2, py2, pw2, ph2), border_radius=10)
             pygame.draw.rect(surface, _ORANGE, (px2, py2, pw2, ph2), 2, border_radius=10)
-            title_lbl = "Przed kolejnymi zajeciami" if lang == "pl" else "Before the next session"
+            title_lbl = "Przed kolejnymi zajęciami" if lang == "pl" else "Before the next session"
             ts = get_font(18).render(title_lbl, True, _ORANGE)
             surface.blit(ts, (cx - ts.get_width() // 2, py2 + 14))
             line_y = py2 + 50
@@ -231,7 +231,7 @@ class ModuleCompleteScene(Scene):
                     surface.blit(ls, (cx - ls.get_width() // 2, line_y))
                     line_y += 26
             close_hint = get_font(13).render(
-                "ESC / kliknij ponownie aby zamknac"
+                "ESC / kliknij ponownie aby zamknąć"
                 if lang == "pl"
                 else "ESC / click again to close",
                 True,

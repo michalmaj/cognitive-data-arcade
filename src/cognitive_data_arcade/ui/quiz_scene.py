@@ -142,15 +142,13 @@ class QuizScene(Scene):
             hint_text = "SPACJA - dalej" if is_pl else "SPACE - continue"
         elif self._selected is not None:
             hint_text = (
-                "ENTER - potwierdz  |  [1/2/3] - zmien"
+                "ENTER - potwierdź  |  [1/2/3] - zmień"
                 if is_pl
                 else "ENTER - confirm  |  [1/2/3] - change"
             )
         else:
             hint_text = (
-                "[1/2/3] - wybierz  |  ESC - pominij"
-                if is_pl
-                else "[1/2/3] - choose  |  ESC - skip"
+                "[1/2/3] - wybierz  |  ESC - pomiń" if is_pl else "[1/2/3] - choose  |  ESC - skip"
             )
         hint = get_font(16).render(hint_text, True, _DIM)
         surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 36))

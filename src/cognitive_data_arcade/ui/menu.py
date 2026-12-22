@@ -523,12 +523,12 @@ _LESSON_DATA: list[dict] = [
 # ── Module structure ──────────────────────────────────────────────────────────
 # (header_pl, header_en, start_idx_in_LESSON_DATA, count)
 _MODULES: list[tuple[str, str, int, int]] = [
-    ("Modul 1 · Dane i Podstawy", "Module 1 · Data Basics", 0, 5),
-    ("Modul 2 · Eksperymenty Kognitywne", "Module 2 · Cognitive Experiments", 5, 6),
-    ("Modul 3 · Statystyka", "Module 3 · Statistics", 11, 4),
-    ("Modul 4 · Machine Learning", "Module 4 · Machine Learning", 15, 4),
-    ("Modul 5 · Jezyk i NLP", "Module 5 · Language & NLP", 19, 6),
-    ("Modul 6 · Sieci Etyka i Final", "Module 6 · Networks, Ethics & Finale", 25, 6),
+    ("Moduł 1 · Dane i Podstawy", "Module 1 · Data Basics", 0, 5),
+    ("Moduł 2 · Eksperymenty Kognitywne", "Module 2 · Cognitive Experiments", 5, 6),
+    ("Moduł 3 · Statystyka", "Module 3 · Statistics", 11, 4),
+    ("Moduł 4 · Machine Learning", "Module 4 · Machine Learning", 15, 4),
+    ("Moduł 5 · Język i NLP", "Module 5 · Language & NLP", 19, 6),
+    ("Moduł 6 · Sieci Etyka i Final", "Module 6 · Networks, Ethics & Finale", 25, 6),
 ]
 
 # ── Virtual sidebar row list ───────────────────────────────────────────────────
