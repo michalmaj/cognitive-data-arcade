@@ -158,7 +158,7 @@ class SyllabusScene(Scene):
                 done_surf = get_font(13).render(done_label, True, _DONE)
                 surface.blit(done_surf, (cx + card_w - done_surf.get_width() - 12, cy + 10))
 
-            # Short title (Unicode OK — Space Grotesk)
+            # Short title (Unicode OK — bundled Inter)
             title_key = "short_title_pl" if is_pl else "short_title_en"
             title_surf = get_font(18).render(ACT_INTROS[idx][title_key], True, _TEXT)
             surface.blit(title_surf, (cx + 12, cy + 30))
