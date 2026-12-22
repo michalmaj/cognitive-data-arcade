@@ -18,6 +18,9 @@ class _FakePM:
     def set_language(self, lang):
         pass
 
+    def set_last_lesson(self, lesson_num):
+        pass
+
 
 def _make_menu():
     pygame.init()

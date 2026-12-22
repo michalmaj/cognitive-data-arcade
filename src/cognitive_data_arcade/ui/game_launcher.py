@@ -8,7 +8,11 @@ from cognitive_data_arcade.profile.manager import ProfileManager
 
 
 def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
-    """Return a zero-arg factory that creates the game scene for lesson_num, or None."""
+    """Return a zero-arg factory that creates the game scene for lesson_num, or None.
+
+    Also records lesson_num as the student's last lesson so the menu reopens on it.
+    """
+    pm.set_last_lesson(lesson_num)
     if lesson_num == 1:
 
         def _make_inner() -> Scene:
@@ -457,7 +461,9 @@ def game_factory_for_with_back(
     For simple level scenes (no HowToPlay wrapper), returns the scene directly.
     For pausable games with HowToPlay, injects back_scene as esc_scene.
     Falls back to game_factory_for() for complex special cases (RT Lab, BigDataMap).
+    Also records lesson_num as the student's last lesson so the menu reopens on it.
     """
+    pm.set_last_lesson(lesson_num)
     from cognitive_data_arcade.engine.pause import PausableGame
     from cognitive_data_arcade.ui.how_to_play_scene import make_how_to_play
 

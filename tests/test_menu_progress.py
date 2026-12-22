@@ -33,6 +33,9 @@ class _FakePM:
         if lesson_num not in self._completed:
             self._completed.append(lesson_num)
 
+    def set_last_lesson(self, lesson_num: int) -> None:
+        pass
+
 
 @pytest.fixture(autouse=True)
 def _pygame():

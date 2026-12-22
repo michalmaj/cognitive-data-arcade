@@ -53,3 +53,19 @@ def test_last_row_is_scrolled_into_view(tmp_path: Path) -> None:
     scene = LessonMenuScene(pm, PL)
     assert scene._selected == len(_LESSON_DATA) - 1
     assert scene._scrollbar.scroll > 0
+
+
+def test_pause_menu_exit_returns_to_launched_lesson(tmp_path: Path) -> None:
+    from unittest.mock import MagicMock
+
+    from cognitive_data_arcade.engine.pause import GameInfo, PausableGame
+    from cognitive_data_arcade.ui.game_launcher import game_factory_for_with_back
+
+    pm = _pm(tmp_path)
+    game_factory_for_with_back(4, pm, PL, back_scene=MagicMock())
+    pausable = PausableGame(MagicMock(), GameInfo("t", [], []), MagicMock(), PL, pm)
+    pausable._selected = 4  # pause menu item "Menu"
+    pausable._activate()
+    menu = pausable.next_scene()
+    assert isinstance(menu, LessonMenuScene)
+    assert menu._selected == _row_of(4)

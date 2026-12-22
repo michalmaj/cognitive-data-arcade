@@ -201,3 +201,22 @@ def test_all_playable_lessons_produce_scene_via_with_back(spec, tmp_path):
         f"Lesson {spec.number} ({spec.slug}) is PLAYABLE but "
         f"game_factory_for_with_back returned None"
     )
+
+
+# ── Last-lesson memory ───────────────────────────────────────────────────────
+
+
+def test_with_back_records_last_lesson(tmp_path):
+    from cognitive_data_arcade.ui.game_launcher import game_factory_for_with_back
+
+    pm = _pm(tmp_path)
+    game_factory_for_with_back(17, pm, EN, back_scene=MagicMock())
+    assert pm.load().last_lesson_num == 17
+
+
+def test_factory_for_records_last_lesson(tmp_path):
+    from cognitive_data_arcade.ui.game_launcher import game_factory_for
+
+    pm = _pm(tmp_path)
+    game_factory_for(6, pm, EN)
+    assert pm.load().last_lesson_num == 6
