@@ -63,7 +63,7 @@ _s1_d1 = Decision(
     ),
     hint_medium_en=("Think about what every psychologist can open without installing extra tools."),
     report_pl=(
-        "CSV to universalny format tekstowy czytelny przez Excela, Pandas i każdy edytor. "
+        "CSV to uniwersalny format tekstowy czytelny przez Excela, Pandas i każdy edytor. "
         "Dla danych tabelarycznych z kilkoma tysiącami wierszy nie potrzebujesz "
         "bardziej złożonego formatu."
     ),
@@ -394,7 +394,7 @@ scenario1 = Scenario(
     title_pl="Eks. 1: Laboratorium RT",
     title_en="Exp 1: RT Lab",
     intro_pl=(
-        "Prowadzisz prosty eksperyment behawioralny mierzacy czasy reakcji. "
+        "Prowadzisz prosty eksperyment behawioralny mierzący czasy reakcji. "
         "Masz 30 uczestników, około 200 prób każdy. "
         "Podejmij decyzje dotyczące zapisu i przechowywania danych."
     ),
@@ -477,7 +477,7 @@ _s2_d2 = Decision(
     title_pl="Format sygnału EEG",
     title_en="EEG signal format",
     context_pl=(
-        "Rejestrujesz sygnał EEG z 64 elektrod z częstotliwością 1000 Hz przez godzine. "
+        "Rejestrujesz sygnał EEG z 64 elektrod z częstotliwością 1000 Hz przez godzinę. "
         "Dane będziesz analizować w MNE-Python. "
         "Wybierz format przechowywania surowego sygnału."
     ),
@@ -540,8 +540,8 @@ _s2_d3 = Decision(
     title_pl="Synchronizacja TTL",
     title_en="TTL synchronisation",
     context_pl=(
-        "Twój eksperyment uruchamia bodzce w oprogramowaniu behawioralnym "
-        "i jednoczesnie rejestruje EEG. "
+        "Twój eksperyment uruchamia bodźce w oprogramowaniu behawioralnym "
+        "i jednocześnie rejestruje EEG. "
         "Musisz zdecydować, czy używać sygnałów TTL do synchronizacji między systemami."
     ),
     context_en=(
@@ -664,8 +664,8 @@ _s2_d5 = Decision(
     hint_medium_pl=("Oszacuj łącznie, ile miejsca zajmie pełne wideo dla wszystkich uczestników."),
     hint_medium_en=("Estimate the total storage needed for full video across all participants."),
     report_pl=(
-        "Klatki kluczowe lub tylko metadane (czas mrugniecia, keypoint twarzy) "
-        "redukuja rozmiar z ~50 GB do kilku MB per uczestnika. "
+        "Klatki kluczowe lub tylko metadane (czas mrugnięcia, keypoint twarzy) "
+        "redukują rozmiar z ~50 GB do kilku MB per uczestnika. "
         "Pełne wideo MP4 to problem przestrzenny bez wyraźnej korzyści naukowej."
     ),
     report_en=(
@@ -706,9 +706,9 @@ _s2_d6 = Decision(
     title_pl="Markery zdarzeń",
     title_en="Event markers",
     context_pl=(
-        "Bodzce sa wyzwalane synchronicznie w oprogramowaniu behawioralnym i EEG. "
-        "Markery zdarzeń można zapisać w osobnym pliku CSV, osadzic w sygnale EEG "
-        "lub w obu miejscach jednoczesnie. "
+        "Bodźce są wyzwalane synchronicznie w oprogramowaniu behawioralnym i EEG. "
+        "Markery zdarzeń można zapisać w osobnym pliku CSV, osadzić w sygnale EEG "
+        "lub w obu miejscach jednocześnie. "
         "Wybierz strategię zapisu markerów."
     ),
     context_en=(
@@ -978,7 +978,7 @@ _s3_d3 = Decision(
     hint_medium_en=("A good file name should be unique across sites and readable after 5 years."),
     report_pl=(
         "Standard BIDS definiuje nazwy w postaci sub-001_task-rest_eeg.edf. "
-        "Ten schemat jest jednoznaczny, sortowalny i zrozumialy dla wszystkich użytkowników BIDS."
+        "Ten schemat jest jednoznaczny, sortowalny i zrozumiały dla wszystkich użytkowników BIDS."
     ),
     report_en=(
         "BIDS defines names in the form sub-001_task-rest_eeg.edf. "
@@ -1162,7 +1162,7 @@ _s3_d6 = Decision(
             label_pl="Nadpisz plik",
             label_en="Overwrite file",
             is_correct=False,
-            consequence_easy_pl=("Utrata historii — nie można cofnac błędów."),
+            consequence_easy_pl=("Utrata historii — nie można cofnąć błędów."),
             consequence_easy_en=("History loss — can't undo errors."),
         ),
         Option(
@@ -1220,7 +1220,7 @@ _s4_d1 = Decision(
         "You must decide how to determine the required sample size."
     ),
     hint_medium_pl=(
-        "Zastanow się, czy mozna oszacowac liczebnosc probki na podstawie danych historycznych "
+        "Zastanów się, czy można oszacować liczebność próbki na podstawie danych historycznych "
         "i wymaganej mocy testu."
     ),
     hint_medium_en=(
@@ -1229,9 +1229,9 @@ _s4_d1 = Decision(
     ),
     report_pl=(
         "Kalkulator mocy (power calculator) z alpha=0.05 i moc=0.80 dla efektu 1 pp "
-        "przy bazowej konwersji 5% daje ~3800 uzytkownikow na grupe. "
-        "Szacowanie 'na oko' prowadzi do niedoszacowania (za krotki test) lub "
-        "przeszacowania (marnowanie uzytkownikow)."
+        "przy bazowej konwersji 5% daje ~3800 użytkowników na grupę. "
+        "Szacowanie 'na oko' prowadzi do niedoszacowania (za krótki test) lub "
+        "przeszacowania (marnowanie użytkowników)."
     ),
     report_en=(
         "A power calculator with alpha=0.05 and power=0.80 for a 1 pp effect "
@@ -1248,12 +1248,12 @@ _s4_d1 = Decision(
             consequence_easy_en="",
         ),
         Option(
-            label_pl="Ocena ekspercka ('chyba ze 1000 wystarczy')",
+            label_pl="Ocena ekspercka ('chyba że 1000 wystarczy')",
             label_en="Expert gut feeling ('1000 should be enough')",
             is_correct=False,
             consequence_easy_pl=(
-                "Bez obliczen mocy testujesz za krotko: efekt 1 pp bedzie niezauwalny. "
-                "Test daje brak roznic, bo byl zbyt malo moc."
+                "Bez obliczeń mocy testujesz za krótko: efekt 1 pp będzie niezauważalny. "
+                "Test daje brak różnic, bo miał zbyt małą moc."
             ),
             consequence_easy_en=(
                 "Without power calculations you test too briefly: a 1 pp effect stays invisible. "
@@ -1265,8 +1265,8 @@ _s4_d1 = Decision(
             label_en="Stop the test when p < 0.05",
             is_correct=False,
             consequence_easy_pl=(
-                "Ciage monitorowanie i zatrzymywanie przy p<0.05 drastycznie zwieksza "
-                "odsetek falszywie pozytywnych wynikow (problem peek-and-stop)."
+                "Ciągłe monitorowanie i zatrzymywanie przy p<0.05 drastycznie zwiększa "
+                "odsetek fałszywie pozytywnych wyników (problem peek-and-stop)."
             ),
             consequence_easy_en=(
                 "Continuous monitoring and stopping at p<0.05 dramatically inflates "
@@ -1280,21 +1280,21 @@ _s4_d2 = Decision(
     title_pl="Czas trwania testu",
     title_en="Test duration",
     context_pl=(
-        "Twoj kalkulator mocy wskazuje 3800 uzytkownikow na grupe. "
-        "Dzienny ruch to ok. 500 uzytkownikow. "
-        "Kiedy zakonczyc test?"
+        "Twój kalkulator mocy wskazuje 3800 użytkowników na grupę. "
+        "Dzienny ruch to ok. 500 użytkowników. "
+        "Kiedy zakończyć test?"
     ),
     context_en=(
         "Your power calculator indicates 3800 users per group. "
         "Daily traffic is around 500 users. "
         "When should you stop the test?"
     ),
-    hint_medium_pl=("Pomysl o efektach tygodniowych (dzien tygodnia moze wplywac na zachowanie)."),
+    hint_medium_pl=("Pomyśl o efektach tygodniowych (dzień tygodnia może wpływać na zachowanie)."),
     hint_medium_en=("Think about weekly seasonality (day of week may affect behaviour)."),
     report_pl=(
-        "3800 uzytkownikow na grupe przy 500/dzien = ok. 7.6 dnia na grupe = 15 dni lacznie. "
-        "Zaokraglenie do 2 pelnych tygodni (14 dni) zapewnia rowne pokrycie dni tygodnia, "
-        "eliminujac sezonowosc tygodniowa. Wczesniejsze zatrzymanie grozi znieksztalceniem."
+        "3800 użytkowników na grupę przy 500/dzien = ok. 7.6 dnia na grupę = 15 dni łącznie. "
+        "Zaokrąglenie do 2 pełnych tygodni (14 dni) zapewnia równe pokrycie dni tygodnia, "
+        "eliminując sezonowość tygodniowa. Wcześniejsze zatrzymanie grozi zniekształceniem."
     ),
     report_en=(
         "3800 users per group at 500/day = ~7.6 days per group = 15 days total. "
@@ -1303,19 +1303,19 @@ _s4_d2 = Decision(
     ),
     options=(
         Option(
-            label_pl="2 pelne tygodnie (14 dni)",
+            label_pl="2 pełne tygodnie (14 dni)",
             label_en="2 full weeks (14 days)",
             is_correct=True,
             consequence_easy_pl="",
             consequence_easy_en="",
         ),
         Option(
-            label_pl="Jak tylko osiagniemy liczebnosc (ok. 8 dni)",
+            label_pl="Jak tylko osiągniemy liczebność (ok. 8 dni)",
             label_en="As soon as sample size is reached (~8 days)",
             is_correct=False,
             consequence_easy_pl=(
-                "8 dni to niecaly tydzien — poniedzialek-piatek ma inne wzorce "
-                "zachowan niz weekend. Wyniki beda znieksztalcone sezonowoscia."
+                "8 dni to niecały tydzień — poniedziałek-piątek ma inne wzorce "
+                "zachowań niż weekend. Wyniki będą zniekształcone sezonowością."
             ),
             consequence_easy_en=(
                 "8 days is under a week — weekdays have different behaviour patterns "
@@ -1323,12 +1323,12 @@ _s4_d2 = Decision(
             ),
         ),
         Option(
-            label_pl="Jak zobaczymy p < 0.05, niezaleznie od czasu",
+            label_pl="Jak zobaczymy p < 0.05, niezależnie od czasu",
             label_en="Once we see p < 0.05, regardless of time",
             is_correct=False,
             consequence_easy_pl=(
                 "Peek-and-stop: zatrzymanie przy pierwszym p<0.05 "
-                "zawyza czestotliwosc bledow I rodzaju nawet 3-krotnie."
+                "zawyża częstotliwość błędów I rodzaju nawet 3-krotnie."
             ),
             consequence_easy_en=(
                 "Peek-and-stop: halting at first p<0.05 inflates type I error rate up to 3-fold."
@@ -1341,10 +1341,10 @@ _s4_d3 = Decision(
     title_pl="Metryka pierwotna",
     title_en="Primary metric",
     context_pl=(
-        "Testujesz nowa strone docelowa. Masz dostep do: "
-        "konwersja (instalacja aplikacji), CTR (klikniecia w reklame), "
+        "Testujesz nową stronę docelową. Masz dostęp do: "
+        "konwersja (instalacja aplikacji), CTR (kliknięcia w reklamę), "
         "czas sesji, liczba odwiedzin, NPS (ankieta). "
-        "Ktora metryka powinna byc Twoja metryka pierwotna?"
+        "Która metryka powinna być Twoją metryką pierwotną?"
     ),
     context_en=(
         "You are testing a new landing page. You have access to: "
@@ -1353,14 +1353,14 @@ _s4_d3 = Decision(
         "Which metric should be your primary metric?"
     ),
     hint_medium_pl=(
-        "Metryka pierwotna powinna byc bezposrednio powiazana z celem biznesowym testu."
+        "Metryka pierwotna powinna być bezpośrednio powiązana z celem biznesowym testu."
     ),
     hint_medium_en=("The primary metric should be directly tied to the business goal of the test."),
     report_pl=(
-        "Konwersja (instalacja aplikacji) to jedyna metryka, ktora bezposrednio odpowiada "
-        "na pytanie 'czy nowa strona zwieksza liczbe instalacji'. "
-        "Inne metryki moga byc pomocnicze (secondary metrics), ale nie powinny decydowac "
-        "o wyniku — inacej ryzykujesz wielokrotne porownania."
+        "Konwersja (instalacja aplikacji) to jedyna metryka, która bezpośrednio odpowiada "
+        "na pytanie 'czy nowa strona zwiększa liczbę instalacji'. "
+        "Inne metryki mogą być pomocnicze (secondary metrics), ale nie powinny decydować "
+        "o wyniku — inaczej ryzykujesz wielokrotne porównania."
     ),
     report_en=(
         "Conversion (app install) is the only metric that directly answers "
@@ -1377,12 +1377,12 @@ _s4_d3 = Decision(
             consequence_easy_en="",
         ),
         Option(
-            label_pl="CTR (klikniecia)",
+            label_pl="CTR (kliknięcia)",
             label_en="CTR (clicks)",
             is_correct=False,
             consequence_easy_pl=(
                 "CTR mierzy zainteresowanie reklama, nie finalna konwersje. "
-                "Wyzszy CTR przy tej samej konwersji nie sluzy celowi biznesowemu."
+                "Wyższy CTR przy tej samej konwersji nie służy celowi biznesowemu."
             ),
             consequence_easy_en=(
                 "CTR measures ad interest, not final conversion. "
@@ -1390,12 +1390,12 @@ _s4_d3 = Decision(
             ),
         ),
         Option(
-            label_pl="Wszystkie dostepne metryki",
+            label_pl="Wszystkie dostępne metryki",
             label_en="All available metrics",
             is_correct=False,
             consequence_easy_pl=(
-                "Testowanie 5 metryk bez korekcji alfa zwieksza ryzyko falszywie "
-                "pozytywnego wyniku na ktorkols z nich do ~23%."
+                "Testowanie 5 metryk bez korekcji alfa zwiększa ryzyko fałszywie "
+                "pozytywnego wyniku na którymkolwiek z nich do ~23%."
             ),
             consequence_easy_en=(
                 "Testing 5 metrics without alpha correction raises the chance "
@@ -1406,23 +1406,23 @@ _s4_d3 = Decision(
 )
 
 _s4_d4 = Decision(
-    title_pl="Podzial ruchu",
+    title_pl="Podział ruchu",
     title_en="Traffic split",
     context_pl=(
-        "Jak rozdzielic ruch miedzy wariant kontrolny (A) i eksperymentalny (B)? "
-        "Masz obawy, ze nowa strona moze byc gorsza."
+        "Jak rozdzielić ruch między wariant kontrolny (A) i eksperymentalny (B)? "
+        "Masz obawy, że nowa strona może być gorsza."
     ),
     context_en=(
         "How should you split traffic between control (A) and experimental (B) variant? "
         "You are worried the new page might perform worse."
     ),
-    hint_medium_pl=("Zastanow się nad kompromisem miedzy szybkoscia eksperymentu a ryzykiem."),
+    hint_medium_pl=("Zastanów się nad kompromisem między szybkością eksperymentu a ryzykiem."),
     hint_medium_en=("Consider the trade-off between experiment speed and risk exposure."),
     report_pl=(
-        "Podzia 50/50 maksymalizuje moc statystyczna i minimalizuje czas testu. "
-        "Asymetryczny podzial (np. 90/10) zmniejsza ryzyko, ale wymaga znacznie "
-        "wiecej czasu — moc spada, bo mniejsza grupa ogranicza precyzje. "
-        "Przy dobrze zaprojektowanym tescie 50/50 to standardowy wybor."
+        "Podział 50/50 maksymalizuje moc statystyczną i minimalizuje czas testu. "
+        "Asymetryczny podział (np. 90/10) zmniejsza ryzyko, ale wymaga znacznie "
+        "więcej czasu — moc spada, bo mniejsza grupa ogranicza precyzję. "
+        "Przy dobrze zaprojektowanym teście 50/50 to standardowy wybór."
     ),
     report_en=(
         "A 50/50 split maximises statistical power and minimises test duration. "
@@ -1439,12 +1439,12 @@ _s4_d4 = Decision(
             consequence_easy_en="",
         ),
         Option(
-            label_pl="90/10 (wiekszosc do kontrolnej)",
+            label_pl="90/10 (większość do kontrolnej)",
             label_en="90/10 (majority to control)",
             is_correct=False,
             consequence_easy_pl=(
-                "Przy 10% ruchu w grupie B musisz zbierac dane ~9x dluzej, "
-                "zeby osiagnac te sama moc co przy 50/50."
+                "Przy 10% ruchu w grupie B musisz zbierać dane ~9x dłużej, "
+                "żeby osiągnąć tę samą moc co przy 50/50."
             ),
             consequence_easy_en=(
                 "With 10% traffic in group B you need ~9x more time "
@@ -1452,12 +1452,12 @@ _s4_d4 = Decision(
             ),
         ),
         Option(
-            label_pl="80/20 (wiekszosc do eksperymentalnej)",
+            label_pl="80/20 (większość do eksperymentalnej)",
             label_en="80/20 (majority to experimental)",
             is_correct=False,
             consequence_easy_pl=(
-                "Wikesza ekspozycja na wariant eksperymentalny zwiekasza ryzyko "
-                "i zmniejsza moc — obie grupy powinny byc rowne."
+                "Większa ekspozycja na wariant eksperymentalny zwiększa ryzyko "
+                "i zmniejsza moc — obie grupy powinny być równe."
             ),
             consequence_easy_en=(
                 "More exposure to the experimental variant increases risk "
@@ -1468,10 +1468,10 @@ _s4_d4 = Decision(
 )
 
 _s4_d5 = Decision(
-    title_pl="Analiza wynikow — wielokrotne porownania",
+    title_pl="Analiza wyników — wielokrotne porównania",
     title_en="Results analysis — multiple comparisons",
     context_pl=(
-        "Po zakonczeniu testu widzisz: konwersja +1.1 pp (p=0.04), "
+        "Po zakończeniu testu widzisz: konwersja +1.1 pp (p=0.04), "
         "CTR +2% (p=0.08), czas sesji -3s (p=0.31). "
         "Jak zinterpretujesz wyniki?"
     ),
@@ -1481,15 +1481,15 @@ _s4_d5 = Decision(
         "How will you interpret the results?"
     ),
     hint_medium_pl=(
-        "Jaka byla Twoja metryka pierwotna i czy testowalas wiele hipotez jednoczesnie?"
+        "Jaka była Twoja metryka pierwotna i czy testowałaś wiele hipotez jednocześnie?"
     ),
     hint_medium_en=("What was your primary metric and did you test multiple hypotheses at once?"),
     report_pl=(
-        "Decydujesz na podstawie metryki pierwotnej: konwersja p=0.04 < 0.05, wiec "
+        "Decydujesz na podstawie metryki pierwotnej: konwersja p=0.04 < 0.05, więc "
         "wynik jest istotny. CTR i czas sesji to metryki pomocnicze — ich wyniki "
-        "nie zmieniaja decyzji, ale pomagaja zrozumiec mechanizm efektu. "
-        "Gdybys wybral wynik ze wszystkich trzech metryk post-hoc, "
-        "zryzowalybys falszywy pozytyw."
+        "nie zmieniają decyzji, ale pomagają zrozumieć mechanizm efektu. "
+        "Gdybyś wybrał wynik ze wszystkich trzech metryk post-hoc, "
+        "ryzykowałbyś fałszywy pozytyw."
     ),
     report_en=(
         "You decide based on the primary metric: conversion p=0.04 < 0.05, so "
@@ -1500,18 +1500,18 @@ _s4_d5 = Decision(
     ),
     options=(
         Option(
-            label_pl="Wdrozenie — metryka pierwotna (konwersja) istotna",
+            label_pl="Wdrożenie — metryka pierwotna (konwersja) istotna",
             label_en="Deploy — primary metric (conversion) is significant",
             is_correct=True,
             consequence_easy_pl="",
             consequence_easy_en="",
         ),
         Option(
-            label_pl="Brak wdrozenia — CTR nie jest istotny",
+            label_pl="Brak wdrożenia — CTR nie jest istotny",
             label_en="No deploy — CTR is not significant",
             is_correct=False,
             consequence_easy_pl=(
-                "CTR nie byl metryka pierwotna. Decydowanie na jej podstawie "
+                "CTR nie był metryka pierwotna. Decydowanie na jej podstawie "
                 "ignoruje cel eksperymentu i sprawdzony wynik konwersji."
             ),
             consequence_easy_en=(
@@ -1520,13 +1520,13 @@ _s4_d5 = Decision(
             ),
         ),
         Option(
-            label_pl="Wdrozenie — bo przynajmniej jedna metryka jest istotna",
+            label_pl="Wdrożenie — bo przynajmniej jedna metryka jest istotna",
             label_en="Deploy — because at least one metric is significant",
             is_correct=False,
             consequence_easy_pl=(
-                "Przy testowaniu 3 niezaleznych hipotez szansa na przynajmniej "
-                "jeden falszywy pozytyw (przy alpha=0.05) wynosi ~14%. "
-                "Nalezy trzymac się metryki pierwotnej."
+                "Przy testowaniu 3 niezależnych hipotez szansa na przynajmniej "
+                "jeden fałszywy pozytyw (przy alpha=0.05) wynosi ~14%. "
+                "Należy trzymać się metryki pierwotnej."
             ),
             consequence_easy_en=(
                 "Testing 3 independent hypotheses gives a ~14% chance of at least "
@@ -1538,22 +1538,22 @@ _s4_d5 = Decision(
 )
 
 _s4_d6 = Decision(
-    title_pl="Dokumentacja i powtarzalnosc",
+    title_pl="Dokumentacja i powtarzalność",
     title_en="Documentation and reproducibility",
     context_pl=(
-        "Test zakonczony sukcesem. Jak udokumentowac eksperyment, "
-        "by za 12 miesiecy nowy czlonek zespolu mogl go zrozumiec i powtorzyc?"
+        "Test zakończony sukcesem. Jak udokumentować eksperyment, "
+        "by za 12 miesięcy nowy członek zespołu mógł go zrozumieć i powtórzyć?"
     ),
     context_en=(
         "The test ended successfully. How do you document the experiment "
         "so a new team member can understand and replicate it 12 months from now?"
     ),
-    hint_medium_pl=("Pomysl o wszystkich decyzjach podjetych przed i w trakcie eksperymentu."),
+    hint_medium_pl=("Pomyśl o wszystkich decyzjach podjętych przed i w trakcie eksperymentu."),
     hint_medium_en=("Think about all decisions made before and during the experiment."),
     report_pl=(
-        "Pre-rejestracja (lub rownowaznie: plik README z hipoteza, metryka pierwotna, "
-        "liczebnoscia probki i kryterium zatrzymania zapisanymi PRZED startem) "
-        "jest zlotym standardem. Pozwala odroznic potwierdzenie hipotezy od "
+        "Pre-rejestracja (lub równoważnie: plik README z hipotezą, metryką pierwotną, "
+        "liczebnością próbki i kryterium zatrzymania zapisanymi PRZED startem) "
+        "jest złotym standardem. Pozwala odróżnić potwierdzenie hipotezy od "
         "post-hoc data dredging, i chroni przed p-hacking."
     ),
     report_en=(
@@ -1564,20 +1564,20 @@ _s4_d6 = Decision(
     ),
     options=(
         Option(
-            label_pl="Pre-rejestracja: hipoteza, metryka, liczebnosc, kryterium zatrzymania",
+            label_pl="Pre-rejestracja: hipoteza, metryka, liczebność, kryterium zatrzymania",
             label_en="Pre-registration: hypothesis, metric, sample size, stopping rule",
             is_correct=True,
             consequence_easy_pl="",
             consequence_easy_en="",
         ),
         Option(
-            label_pl="Zrzut ekranu wynikow w Slacku",
+            label_pl="Zrzut ekranu wyników w Slacku",
             label_en="Screenshot of results in Slack",
             is_correct=False,
             consequence_easy_pl=(
-                "Zrzut ekranu nie zawiera kontekstu: jakie byly hipotezy, "
-                "jak obliczono liczebnosc, kiedy zdecydowano o zatrzymaniu. "
-                "Za rok nikt nie bedzie w stanie odtworzyc eksperymentu."
+                "Zrzut ekranu nie zawiera kontekstu: jakie były hipotezy, "
+                "jak obliczono liczebność, kiedy zdecydowano o zatrzymaniu. "
+                "Za rok nikt nie będzie w stanie odtworzyć eksperymentu."
             ),
             consequence_easy_en=(
                 "A screenshot lacks context: what were the hypotheses, "
@@ -1590,8 +1590,8 @@ _s4_d6 = Decision(
             label_en="Confluence note written after the fact",
             is_correct=False,
             consequence_easy_pl=(
-                "Dokumentacja pisana po zakonczeniu testu nie chroni przed p-hackingiem "
-                "— nie wiadomo, czy hipoteza byla sformuowana przed czy po zobaczeniu danych."
+                "Dokumentacja pisana po zakończeniu testu nie chroni przed p-hackingiem "
+                "— nie wiadomo, czy hipoteza była sformułowana przed czy po zobaczeniu danych."
             ),
             consequence_easy_en=(
                 "Documentation written after the test does not guard against p-hacking "
@@ -1606,9 +1606,9 @@ scenario4 = Scenario(
     title_pl="A/B Test: Eksperyment Online",
     title_en="A/B Test: Online Experiment",
     intro_pl=(
-        "Jestes analitykiem danych w firmie produktowej. "
-        "Twoj zespol projektuje A/B test nowej strony docelowej dla aplikacji mobilnej. "
-        "Podejmij kluczowe decyzje o projekcie eksperymentu i analizie wynikow."
+        "Jesteś analitykiem danych w firmie produktowej. "
+        "Twój zespol projektuje A/B test nowej strony docelowej dla aplikacji mobilnej. "
+        "Podejmij kluczowe decyzje o projekcie eksperymentu i analizie wyników."
     ),
     intro_en=(
         "You are a data analyst at a product company. "
