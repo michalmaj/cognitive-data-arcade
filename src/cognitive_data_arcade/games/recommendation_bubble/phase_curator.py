@@ -8,6 +8,7 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.colors import (
     DIM as _DIM,
 )
+from cognitive_data_arcade.engine.colors import readable_on
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.recommendation_bubble.game_state import (
@@ -122,7 +123,7 @@ class PhaseCuratorScene(Scene):
             border_w = 2 if i == self._selected_slot else 1
             pygame.draw.rect(surface, (20, 20, 40), rect, border_radius=6)
             pygame.draw.rect(surface, border_color, rect, border_w, border_radius=6)
-            lbl = get_font(18).render(cat, True, color)
+            lbl = get_font(18).render(cat, True, readable_on(color, (20, 20, 40)))
             surface.blit(lbl, (rect.x + rect.w // 2 - lbl.get_width() // 2, rect.y + 28))
 
         if self._selected_slot is not None:
@@ -133,7 +134,7 @@ class PhaseCuratorScene(Scene):
                 color = CAT_COLORS[cat]
                 pygame.draw.rect(surface, (20, 20, 40), rect, border_radius=4)
                 pygame.draw.rect(surface, color, rect, 1, border_radius=4)
-                lbl = get_font(13).render(cat, True, color)
+                lbl = get_font(13).render(cat, True, readable_on(color, (20, 20, 40)))
                 surface.blit(lbl, (rect.x + rect.w // 2 - lbl.get_width() // 2, rect.y + 11))
 
         d = diversity(curated_profile(self._slots))

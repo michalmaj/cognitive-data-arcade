@@ -372,3 +372,22 @@ def test_menu_has_lesson_29():
 
     nums = [n for n, _ in _LESSONS]
     assert 29 in nums
+
+
+def test_bar_label_uses_fill_colour_only_on_the_filled_part():
+    import pygame
+
+    from cognitive_data_arcade.engine.fonts import get_font
+    from cognitive_data_arcade.games.recommendation_bubble.phase_user import _blit_split
+
+    pygame.init()
+    font = get_font(18)
+    bar = pygame.Rect(0, 0, 200, 40)
+    track, fill = (255, 0, 0), (0, 0, 255)
+    for fill_w, wanted, unwanted in ((0, track, fill), (200, fill, track)):
+        surf = pygame.Surface((200, 40))
+        surf.fill((0, 0, 0))
+        _blit_split(surf, font, "MMMM", (8, 10), bar, fill_w, track, fill)
+        pixels = {surf.get_at((x, y))[:3] for x in range(200) for y in range(40)}
+        assert wanted in pixels
+        assert unwanted not in pixels
