@@ -11,6 +11,7 @@ import pytest
 from fontTools.ttLib import TTFont
 
 import cognitive_data_arcade.games as games_pkg
+from cognitive_data_arcade.data.lesson_catalogue import LESSONS, MODULES
 from cognitive_data_arcade.engine.assets import assets_dir
 from cognitive_data_arcade.engine.i18n import EN, PL, Strings
 
@@ -71,6 +72,10 @@ def _lesson_texts() -> Iterator[str]:
 def _ui_texts() -> Iterator[str]:
     for strings in (PL, EN):
         yield from _strings_values(strings)
+    for lesson in LESSONS:
+        yield from (lesson.name, lesson.desc_pl, lesson.desc_en)
+    for module in MODULES:
+        yield from (module.title("pl"), module.title("en"))
     yield from _game_info_texts()
     yield from _lesson_texts()
 

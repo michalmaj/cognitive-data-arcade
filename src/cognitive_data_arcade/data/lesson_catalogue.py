@@ -1,0 +1,576 @@
+"""The course catalogue: lessons, modules and the numbers students see.
+
+This module is the single source of every lesson name, description and displayed
+lesson number. Internal lesson numbers (``Lesson.num``) key the game registry, the
+lesson content modules and the saved progress; they never change. Students see
+``Lesson.display_num``, the position in course order (1-31).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+LessonType = Literal["arcade", "lab", "puzzle"]
+
+
+@dataclass(frozen=True)
+class Lesson:
+    num: int
+    display_num: int
+    name: str
+    type: LessonType
+    module_idx: int
+    desc_pl: str
+    desc_en: str
+
+    def desc(self, lang: str) -> str:
+        return self.desc_pl if lang == "pl" else self.desc_en
+
+
+@dataclass(frozen=True)
+class Module:
+    idx: int
+    name_pl: str
+    name_en: str
+    lessons: tuple[Lesson, ...]
+
+    def name(self, lang: str) -> str:
+        return self.name_pl if lang == "pl" else self.name_en
+
+    def title(self, lang: str) -> str:
+        prefix = "Moduł" if lang == "pl" else "Module"
+        return f"{prefix} {self.idx + 1} · {self.name(lang)}"
+
+
+# (name_pl, name_en) per module, in course order.
+_MODULE_NAMES: tuple[tuple[str, str], ...] = (
+    ("Dane i podstawy", "Data basics"),
+    ("Eksperymenty kognitywne", "Cognitive experiments"),
+    ("Statystyka", "Statistics"),
+    ("Machine learning", "Machine learning"),
+    ("Język i NLP", "Language & NLP"),
+    ("Sieci, etyka i finał", "Networks, ethics & finale"),
+)
+
+# (num, name, type, desc_pl, desc_en) per module, in course order.
+_COURSE: tuple[tuple[tuple[int, str, LessonType, str, str], ...], ...] = (
+    # ── Module 1 ──
+    (
+        (
+            1,
+            "Big Data in Cognitive Science",
+            "lab",
+            (
+                "Skąd pochodzi big data w nauce kognitywnej?\n"
+                "Odkryj, jak dane z tysięcy uczestników\n"
+                "rozkładają się i co nam o nich mówią."
+            ),
+            (
+                "Where does cognitive big data come from?\n"
+                "Explore how data from thousands of participants\n"
+                "distributes and what patterns it reveals."
+            ),
+        ),
+        (
+            2,
+            "Reaction Time Lab",
+            "arcade",
+            (
+                "Jak szybko reagujesz na bodziec wizualny?\n"
+                "Naciśnij Spację, gdy zaświeci kółko — mierzysz\n"
+                "czas reakcji, kluczową zmienną w badaniach."
+            ),
+            (
+                "How fast do you react to a visual stimulus?\n"
+                "Press Space when the circle lights up and measure\n"
+                "reaction time, a key variable in research."
+            ),
+        ),
+        (
+            3,
+            "Event Log Detective",
+            "puzzle",
+            (
+                "Detektyw danych: zbadaj zdarzenia w logu\n"
+                "eksperymentu i wykryj co poszło nie tak.\n"
+                "Poznaj formaty danych w psychologii."
+            ),
+            (
+                "Data detective: investigate events in an\n"
+                "experiment log and find what went wrong.\n"
+                "Learn data formats used in psychology research."
+            ),
+        ),
+        (
+            4,
+            "Data Quality Lab",
+            "lab",
+            (
+                "Czy Twoje dane są gotowe do analizy?\n"
+                "Wykryj błędy, wartości odstające i braki\n"
+                "w surowym zbiorze danych z eksperymentu."
+            ),
+            (
+                "Are your data ready for analysis?\n"
+                "Detect errors, outliers and missing values\n"
+                "in a raw dataset from a psychology experiment."
+            ),
+        ),
+        (
+            6,
+            "EDA Sandbox",
+            "lab",
+            (
+                "Zanim uruchomisz model — poznaj swoje dane.\n"
+                "Eksploruj rozkłady, korelacje i wzorce\n"
+                "w interaktywnej piaskownicy EDA."
+            ),
+            (
+                "Before running a model — understand your data.\n"
+                "Explore distributions, correlations and patterns\n"
+                "in an interactive EDA sandbox."
+            ),
+        ),
+    ),
+    # ── Module 2 ──
+    (
+        (
+            7,
+            "Stroop Challenge",
+            "arcade",
+            (
+                "Nazwij kolor tuszu — nie słowo!\n"
+                "Efekt Stroopa mierzy konflikt poznawczy\n"
+                "między automatycznym czytaniem a uwagą."
+            ),
+            (
+                "Name the ink colour — not the word!\n"
+                "The Stroop effect measures cognitive conflict\n"
+                "between automatic reading and attention."
+            ),
+        ),
+        (
+            8,
+            "Flanker Arena",
+            "arcade",
+            (
+                "Ignoruj otaczające strzałki, reaguj na środek.\n"
+                "Zadanie Eriksena testuje selektywną uwagę\n"
+                "i zdolność do ignorowania dystraktorów."
+            ),
+            (
+                "Ignore surrounding arrows, react to the centre.\n"
+                "The Eriksen Flanker tests selective attention\n"
+                "and the ability to suppress distractors."
+            ),
+        ),
+        (
+            9,
+            "Go/No-Go Guard",
+            "arcade",
+            (
+                "Reaguj na zielony sygnał, hamuj na czerwony.\n"
+                "Mierz czas reakcji i kontrolę impulsów —\n"
+                "kluczowe zmienne w badaniach nad uwagą."
+            ),
+            (
+                "React to green signals, stop for red ones.\n"
+                "Measure reaction time and impulse control —\n"
+                "key variables in attention and inhibition research."
+            ),
+        ),
+        (
+            10,
+            "N-Back Memory Grid",
+            "arcade",
+            (
+                "Czy ta figura pojawiała się N kroków temu?\n"
+                "N-Back obciąża pamięć roboczą i testuje\n"
+                "jej pojemność w czasie rzeczywistym."
+            ),
+            (
+                "Did that shape appear N steps ago?\n"
+                "N-Back loads working memory and tests\n"
+                "its capacity in real time."
+            ),
+        ),
+        (
+            11,
+            "Visual Search Lab",
+            "arcade",
+            (
+                "Znajdź cel ukryty wśród dystraktorów.\n"
+                "Czas przeszukiwania ujawnia strategie uwagi\n"
+                "i efektywność wzrokowego filtrowania."
+            ),
+            (
+                "Find the target hidden among distractors.\n"
+                "Search time reveals attentional strategies\n"
+                "and the efficiency of visual filtering."
+            ),
+        ),
+        (
+            12,
+            "Cognitive Dashboard",
+            "lab",
+            (
+                "Zestawienie Twoich wyników z wszystkich\n"
+                "gier kognitywnych. Porównaj swój profil\n"
+                "poznawczy z danymi referencyjnymi."
+            ),
+            (
+                "A summary of your results across all\n"
+                "cognitive games. Compare your cognitive\n"
+                "profile against reference data."
+            ),
+        ),
+    ),
+    # ── Module 3 ──
+    (
+        (
+            13,
+            "Distribution Playground",
+            "lab",
+            (
+                "Zmień parametry, obserwuj jak zmienia się rozkład.\n"
+                "Normalne, Poissona, t-Studenta — intuicyjnie\n"
+                "zrozum kształty danych w psychologii."
+            ),
+            (
+                "Change parameters, watch the distribution shift.\n"
+                "Normal, Poisson, t-Student — build intuition\n"
+                "for data shapes in psychology research."
+            ),
+        ),
+        (
+            14,
+            "Correlation Trap",
+            "lab",
+            (
+                "Korelacja to nie przyczynowość! Odkryj\n"
+                "fałszywe zależności w danych i naucz się\n"
+                "odróżniać związek statystyczny od przyczynowego."
+            ),
+            (
+                "Correlation is not causation! Discover\n"
+                "spurious relationships in data and learn to\n"
+                "distinguish statistical from causal links."
+            ),
+        ),
+        (
+            15,
+            "Hypothesis Arena",
+            "lab",
+            (
+                "Testuj hipotezy na symulowanych danych.\n"
+                "Poznaj p-value, poziom istotności i moc testu —\n"
+                "filary wnioskowania statystycznego."
+            ),
+            (
+                "Test hypotheses on simulated data.\n"
+                "Learn p-values, significance levels and power —\n"
+                "the pillars of statistical inference."
+            ),
+        ),
+        (
+            16,
+            "Prediction Slider",
+            "lab",
+            (
+                "Przesuń suwakiem i przewiduj wyniki.\n"
+                "Odkryj, jak model liniowy minimalizuje błąd\n"
+                "i kiedy prognoza zawodzi."
+            ),
+            (
+                "Drag the slider and make predictions.\n"
+                "See how a linear model minimises error\n"
+                "and when predictions break down."
+            ),
+        ),
+    ),
+    # ── Module 4 ──
+    (
+        (
+            17,
+            "Feature Hunter",
+            "arcade",
+            (
+                "Które cechy najbardziej wpływają na predykcję?\n"
+                "Odkryj ważność zmiennych przez eliminację\n"
+                "i zbuduj intuicję feature selection."
+            ),
+            (
+                "Which features most influence the prediction?\n"
+                "Discover variable importance through elimination\n"
+                "and build intuition for feature selection."
+            ),
+        ),
+        (
+            18,
+            "Classifier Battle",
+            "arcade",
+            (
+                "Wybierz klasyfikator, dostosuj hiperparametry.\n"
+                "Porównaj SVM, las losowy i sieć neuronową\n"
+                "na rzeczywistych danych psychologicznych."
+            ),
+            (
+                "Pick a classifier, tune hyperparameters.\n"
+                "Compare SVM, random forest and neural nets\n"
+                "on real psychology data."
+            ),
+        ),
+        (
+            19,
+            "Overfitting Monster",
+            "arcade",
+            (
+                "Czy Twój model zapamiętał dane treningowe?\n"
+                "Odkryj overfitting przez krzywą uczenia\n"
+                "i regularyzację jako lekarstwo."
+            ),
+            (
+                "Did your model memorise the training data?\n"
+                "Discover overfitting through learning curves\n"
+                "and regularisation as the cure."
+            ),
+        ),
+        (
+            20,
+            "Anomaly Alert",
+            "arcade",
+            (
+                "Wykryj anomalie w strumieniu danych.\n"
+                "Poznaj algorytmy detekcji wartości odstających\n"
+                "i zastosowania w analizie danych kognitywnych."
+            ),
+            (
+                "Detect anomalies in a data stream.\n"
+                "Learn outlier detection algorithms and their\n"
+                "applications in cognitive data analysis."
+            ),
+        ),
+    ),
+    # ── Module 5 ──
+    (
+        (
+            21,
+            "Text Tokenizer Lab",
+            "lab",
+            (
+                "Jak komputer widzi tekst? Tokenizuj zdania,\n"
+                "usuń stop words, stwórz bag-of-words —\n"
+                "pierwsze kroki w NLP."
+            ),
+            (
+                "How does a computer see text? Tokenise sentences,\n"
+                "remove stop words, build a bag-of-words —\n"
+                "first steps in NLP."
+            ),
+        ),
+        (
+            22,
+            "Word Weight Factory",
+            "lab",
+            (
+                "TF-IDF waży słowa według ważności.\n"
+                "Odkryj, które słowa najlepiej opisują dokument\n"
+                "w zbiorze tekstów psychologicznych."
+            ),
+            (
+                "TF-IDF weights words by importance.\n"
+                "Discover which words best characterise a document\n"
+                "in a psychology text corpus."
+            ),
+        ),
+        (
+            23,
+            "Emotion Classifier",
+            "lab",
+            (
+                "Czy komputer rozpozna emocje w tekście?\n"
+                "Wytrenuj i oceń klasyfikator uczuć\n"
+                "na danych z opisów eksperymentów."
+            ),
+            (
+                "Can a computer recognise emotion in text?\n"
+                "Train and evaluate a sentiment classifier\n"
+                "on data from experiment descriptions."
+            ),
+        ),
+        (
+            24,
+            "Semantic Space Explorer",
+            "lab",
+            (
+                "Zbadaj przestrzeń semantyczną słów.\n"
+                "Odkryj jak word embeddings reprezentują\n"
+                "znaczenie i relacje językowe."
+            ),
+            (
+                "Explore the semantic space of words.\n"
+                "See how word embeddings represent\n"
+                "meaning and language relationships."
+            ),
+        ),
+        (
+            25,
+            "Topic Detective",
+            "puzzle",
+            (
+                "Jakie tematy kryją się w korpusie tekstów?\n"
+                "Użyj LDA do odkrycia ukrytych tematów\n"
+                "i zidentyfikuj kto o czym pisał."
+            ),
+            (
+                "What topics hide in a text corpus?\n"
+                "Use LDA to uncover latent topics\n"
+                "and identify who wrote about what."
+            ),
+        ),
+        (
+            26,
+            "Human vs Model",
+            "arcade",
+            (
+                "Czy model językowy przechytrzy Ciebie?\n"
+                "Porównaj swoje klasyfikacje z modelem\n"
+                "i odkryj gdzie AI wygrywa, a gdzie przegrywa."
+            ),
+            (
+                "Can a language model outsmart you?\n"
+                "Compare your classifications against a model's\n"
+                "and see where AI wins and where it fails."
+            ),
+        ),
+    ),
+    # ── Module 6 ──
+    (
+        (
+            27,
+            "Social Network Simulator",
+            "lab",
+            (
+                "Jak informacja rozprzestrzenia się w sieci?\n"
+                "Symuluj model SIR na grafie społecznym\n"
+                "i obserwuj dynamikę szerzenia się treści."
+            ),
+            (
+                "How does information spread in a network?\n"
+                "Simulate an SIR model on a social graph\n"
+                "and watch the dynamics of content spread."
+            ),
+        ),
+        (
+            28,
+            "Misinformation Spread",
+            "arcade",
+            (
+                "Powstrzymaj fake newsy zanim się rozejdą!\n"
+                "Decyduj co moderować w sieci społecznej —\n"
+                "uczysz się o wirusowości dezinformacji."
+            ),
+            (
+                "Stop fake news before they spread!\n"
+                "Decide what to moderate in a social network —\n"
+                "learn about the virality of misinformation."
+            ),
+        ),
+        (
+            29,
+            "Recommendation Bubble",
+            "lab",
+            (
+                "Czy algorytmy rekomendacji tworzą bańkę filtrującą?\n"
+                "Symuluj personalizację treści i zmierz\n"
+                "jak komora pogłosowa informacyjna się nasila."
+            ),
+            (
+                "Do recommendation algorithms create filter bubbles?\n"
+                "Simulate content personalisation and measure\n"
+                "how information echo chambers intensify."
+            ),
+        ),
+        (
+            30,
+            "Bias Blind Spot",
+            "puzzle",
+            (
+                "Czy rozpoznasz bias w projekcie badania?\n"
+                "Zidentyfikuj ukryte założenia i błędy metodologiczne\n"
+                "w opisach eksperymentów naukowych."
+            ),
+            (
+                "Can you spot bias in a research design?\n"
+                "Identify hidden assumptions and methodological flaws\n"
+                "in scientific experiment descriptions."
+            ),
+        ),
+        (
+            32,
+            "The Architect's Trial",
+            "arcade",
+            (
+                "Finalne wyzwanie: zaprojektuj własne badanie.\n"
+                "Połącz wiedzę ze wszystkich modułów\n"
+                "i obróń swój projekt przed krytykami."
+            ),
+            (
+                "The final challenge: design your own study.\n"
+                "Combine knowledge from all modules\n"
+                "and defend your research design."
+            ),
+        ),
+        (
+            31,
+            "You Were the Dataset",
+            "lab",
+            (
+                "Przez cały kurs byłeś częścią datasetu.\n"
+                "Przeanalizuj swoje własne dane kognitywne\n"
+                "i napisz raport z badań nad sobą."
+            ),
+            (
+                "Throughout the course you were part of the dataset.\n"
+                "Analyse your own cognitive data collected\n"
+                "and write a report on your own research."
+            ),
+        ),
+    ),
+)
+
+
+def _build() -> tuple[tuple[Lesson, ...], tuple[Module, ...]]:
+    lessons: list[Lesson] = []
+    modules: list[Module] = []
+    for idx, ((name_pl, name_en), entries) in enumerate(zip(_MODULE_NAMES, _COURSE, strict=True)):
+        mod_lessons = tuple(
+            Lesson(num, len(lessons) + k + 1, name, kind, idx, desc_pl, desc_en)
+            for k, (num, name, kind, desc_pl, desc_en) in enumerate(entries)
+        )
+        lessons.extend(mod_lessons)
+        modules.append(Module(idx, name_pl, name_en, mod_lessons))
+    return tuple(lessons), tuple(modules)
+
+
+LESSONS, MODULES = _build()
+
+_BY_NUM: dict[int, Lesson] = {lesson.num: lesson for lesson in LESSONS}
+_ROW: dict[int, int] = {lesson.num: row for row, lesson in enumerate(LESSONS)}
+
+
+def lesson_by_num(num: object) -> Lesson | None:
+    """The lesson with internal number *num*, or None when the course has none."""
+    return _BY_NUM.get(num) if isinstance(num, int) else None
+
+
+def row_of(num: object) -> int | None:
+    """Position of lesson *num* in course order (index into LESSONS), or None."""
+    return _ROW.get(num) if isinstance(num, int) else None
+
+
+def lesson_label(num: int) -> str:
+    """The zero-padded number students see for lesson *num*, e.g. "05" for EDA (6)."""
+    lesson = lesson_by_num(num)
+    return f"{lesson.display_num if lesson else num:02d}"
