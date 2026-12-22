@@ -45,6 +45,7 @@ class Profile:
     streak_days: int = 0
     last_active_date: str = ""  # ISO date "YYYY-MM-DD", empty = never
     onboarding_done: bool = False
+    last_lesson_num: int | None = None  # lesson number (not menu row) last launched
 
 
 class ProfileManager:
@@ -117,6 +118,12 @@ class ProfileManager:
     def set_fullscreen(self, enabled: bool) -> Profile:
         profile = self.load()
         profile.fullscreen = enabled
+        self.save(profile)
+        return profile
+
+    def set_last_lesson(self, lesson_num: int) -> Profile:
+        profile = self.load()
+        profile.last_lesson_num = lesson_num
         self.save(profile)
         return profile
 
