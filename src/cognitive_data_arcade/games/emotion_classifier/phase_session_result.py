@@ -181,7 +181,7 @@ class PhaseSessionResultScene(Scene):
         for pct in (0, 25, 50, 75, 100):
             y = bottom - int(pct / 100 * max_h)
             pygame.draw.line(surface, (40, 40, 60), (chart_x, y), (chart_x + chart_w, y))
-            pct_lbl = font10.render(f"{pct}%", True, _GREY)
+            pct_lbl = font10.render(f"{pct}%", True, _DIM)
             surface.blit(
                 pct_lbl, (chart_x - pct_lbl.get_width() - 4, y - pct_lbl.get_height() // 2)
             )

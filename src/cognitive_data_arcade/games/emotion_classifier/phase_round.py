@@ -259,7 +259,7 @@ class PhaseRoundScene(Scene):
                 total += lex_score
                 slbl = font11.render(f"{lex_score:+d}", True, _GREEN if lex_score > 0 else _RED)
             else:
-                slbl = font11.render("nie w słowniku", True, _GREY)
+                slbl = font11.render("nie w słowniku", True, _DIM)
             surface.blit(
                 slbl,
                 (_PANEL_X + _PANEL_W - slbl.get_width() - 16, y + (26 - slbl.get_height()) // 2),
@@ -293,9 +293,9 @@ class PhaseRoundScene(Scene):
         surface.blit(vlbl, (vbox.centerx - vlbl.get_width() // 2, y + 22))
         y += 62
 
-        note = get_font(10).render("Leksykon liczy sumę wag.", True, _GREY)
+        note = get_font(10).render("Leksykon liczy sumę wag.", True, _DIM)
         surface.blit(note, (_PANEL_X + 16, y))
-        note2 = get_font(10).render("Negacja? Ironia? Sam nie rozumie.", True, _GREY)
+        note2 = get_font(10).render("Negacja? Ironia? Sam nie rozumie.", True, _DIM)
         surface.blit(note2, (_PANEL_X + 16, y + 14))
 
     def is_done(self) -> bool:
