@@ -289,7 +289,20 @@ def _shared_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
     def menu(pm: Any, s: Any) -> object:
         return LessonMenuScene(pm, s)
 
+    def menu_busy(pm: Any, s: Any) -> object:
+        """Worst case for the top bar and panel: all done, long streak, module running."""
+        from cognitive_data_arcade.data.lesson_catalogue import LESSONS
+
+        profile = pm.load()
+        profile.completed_lessons = [lesson.num for lesson in LESSONS]
+        profile.streak_days = 999
+        profile.current_module_idx = 5
+        pm.save(profile)
+        return LessonMenuScene(pm, s)
+
     return [
+        ("menu-busy", menu_busy, (None,)),
+        ("menu-module-3", lambda pm, s: LessonMenuScene(pm, s, 12), (None,)),
         ("syllabus", lambda pm, s: SyllabusScene(pm, s, menu(pm, s)), (None,)),
         ("act-intro", lambda pm, s: ActIntroScene(0, pm, s, menu(pm, s)), (None,)),
         ("quiz", lambda pm, s: QuizScene(1, pm, s, menu(pm, s)), (None, pygame.K_1)),

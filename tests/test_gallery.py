@@ -82,8 +82,8 @@ def test_render_menu_smoke(tmp_path) -> None:
     assert (tmp_path / "issues.json").exists()
 
 
-# Light text on the accent-filled primary button (3.98:1) is the spec's primary
-# button pair; PR2 redesigns that component together with the menu's Start pill.
+# Light text on accent (3.98:1) is the spec's pair for the primary button label and
+# the expanded module's number circle; both are 13-16 px Medium on the accent fill.
 _PRIMARY_BUTTON = "color=(240, 241, 255) bg=(99, 102, 241)"
 
 _SHARED_SCREENS = (
@@ -98,6 +98,8 @@ _SHARED_SCREENS = (
     "onboarding",
     "options",
     "session-summary",
+    "menu-busy",
+    "menu-module-3",
 )
 
 
