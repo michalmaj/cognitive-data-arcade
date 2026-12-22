@@ -273,14 +273,7 @@ CONCEPT_NODES: list[LessonNode] = [
         "Niemożliwość sprawiedliwości Chouldechovej (2017): 3 kryteria nie mogą być spełnione jednocześnie.",
         "Chouldechova fairness impossibility (2017): 3 criteria cannot all be met simultaneously.",
     ),
-    LessonNode(
-        31,
-        "Byłeś\nDanetem",
-        "You Were\nthe Dataset",
-        6,
-        "Efekt Hawthorne'a (1924), Cambridge Analytica (2018), RODO (2018).",
-        "Hawthorne effect (1924), Cambridge Analytica (2018), GDPR (2018).",
-    ),
+    # Course order: the Architect's Trial (30) comes before You Were the Dataset (31).
     LessonNode(
         32,
         "Próba\nArchitekta",
@@ -288,6 +281,14 @@ CONCEPT_NODES: list[LessonNode] = [
         6,
         "Prawo Goodharta (1975), EU AI Act (2024) — etyka algorytmiczna w praktyce.",
         "Goodhart's Law (1975), EU AI Act (2024) — algorithmic ethics in practice.",
+    ),
+    LessonNode(
+        31,
+        "Byłeś\nDanetem",
+        "You Were\nthe Dataset",
+        6,
+        "Efekt Hawthorne'a (1924), Cambridge Analytica (2018), RODO (2018).",
+        "Hawthorne effect (1924), Cambridge Analytica (2018), GDPR (2018).",
     ),
 ]
 

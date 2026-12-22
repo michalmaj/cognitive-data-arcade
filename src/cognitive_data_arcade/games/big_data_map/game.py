@@ -48,6 +48,7 @@ _LINE_ACTIVE = (70, 70, 120)
 _SELECTED_RING = (255, 220, 50)
 _CONNECTED_RING = (120, 120, 210)  # ring for nodes connected to selected
 _LABEL_GAP = 8  # px between circle edge and nearest label edge
+_LABEL_SIDE_UX = 0.3  # |ux| above this: the label aligns to its side of the ring
 
 _DOUBLE_CLICK_MS = 500
 
@@ -91,6 +92,22 @@ def _compute_positions() -> dict[int, tuple[int, int]]:
         for node, angle in zip(nodes, angles):
             positions[node.lesson_num] = _polar(_CX, _CY, _R_NODE, angle)
     return positions
+
+
+def _place_label(
+    surfs: list[pygame.Surface], ax: int, top: int, line_h: int, align: str
+) -> list[tuple[pygame.Surface, pygame.Rect]]:
+    """Rects for the lines of a node label aligned left/right/center on anchor x *ax*."""
+    placed = []
+    for i, surf in enumerate(surfs):
+        w = surf.get_width()
+        rx = ax if align == "left" else ax - w if align == "right" else ax - w // 2
+        placed.append((surf, pygame.Rect(rx, top + i * line_h, w, surf.get_height())))
+    return placed
+
+
+def _block(placed: list[tuple[pygame.Surface, pygame.Rect]]) -> pygame.Rect:
+    return placed[0][1].unionall([rect for _, rect in placed[1:]])
 
 
 class BigDataMapGame(Scene):
@@ -350,6 +367,7 @@ class BigDataMapGame(Scene):
         sr = self._sr()
         show_all = self._zoom >= _LABEL_ZOOM_THRESHOLD
         lang = self._strings.language if hasattr(self._strings, "language") else "pl"
+        self._label_rects: list[pygame.Rect] = []
 
         for _rect, node in self._node_by_pos:
             is_selected = node.lesson_num == self._selected
@@ -382,17 +400,23 @@ class BigDataMapGame(Scene):
             else:  # sides → vertically centred on anchor
                 ry = int(ay) - total_h // 2
 
-            for line in lines:
-                surf = self._font_node.render(line, True, text_color)
-                # Horizontal alignment relative to anchor
-                if ux > 0.3:  # right half → left-align from anchor
-                    rx = int(ax)
-                elif ux < -0.3:  # left half → right-align to anchor
-                    rx = int(ax) - surf.get_width()
-                else:  # top / bottom → horizontally centred
-                    rx = int(ax) - surf.get_width() // 2
-                surface.blit(surf, (rx, ry))
-                ry += line_h
+            surfs = [self._font_node.render(line, True, text_color) for line in lines]
+            # Horizontal alignment relative to the anchor: right half → left-align,
+            # left half → right-align, top / bottom → centred.
+            if ux > _LABEL_SIDE_UX:
+                align = "left"
+            elif ux < -_LABEL_SIDE_UX:
+                align = "right"
+            else:
+                align = "center"
+            placed = _place_label(surfs, int(ax), ry, line_h, align)
+            if align == "center" and _block(placed).collidelist(self._label_rects) != -1:
+                # Two near-axis neighbours (e.g. 31 next to 1): move to this node's side.
+                placed = _place_label(surfs, int(ax), ry, line_h, "right" if ux < 0 else "left")
+            for surf, rect in placed:
+                surface.blit(surf, rect)
+            if placed:
+                self._label_rects.append(_block(placed))
 
     def _draw_info_bar(self, surface: pygame.Surface) -> None:
         bar_y = _H - _INFO_H

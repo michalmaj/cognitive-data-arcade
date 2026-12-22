@@ -32,3 +32,7 @@ def test_quiz_header_uses_display_number(tmp_path) -> None:
     pm = ProfileManager(tmp_path / "p.json")
     assert QuizScene(6, pm, PL, back_scene=None)._header_text().startswith("Lekcja 05")
     assert QuizScene(32, pm, EN, back_scene=None)._header_text().startswith("Lesson 30")
+
+
+def test_concept_map_ring_follows_course_order() -> None:
+    assert [DISPLAY_NUM[node.lesson_num] for node in CONCEPT_NODES] == list(range(1, 32))
