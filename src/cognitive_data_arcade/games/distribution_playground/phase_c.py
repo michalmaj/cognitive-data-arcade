@@ -219,7 +219,7 @@ def _draw_compare_stats(
     surface.blit(font_h.render("Porównanie", True, _ORANGE), (x, y - 24))
 
     rows = [
-        f"Delta srednia: {c.delta_mean:+.1f} ms",
+        f"Delta średnia: {c.delta_mean:+.1f} ms",
         f"Cohen's d: {c.cohens_d:.2f}",
         f"p-value: {c.p_value:.3f}",
         f"sd_A / sd_B: {c.sd_ratio:.2f}",

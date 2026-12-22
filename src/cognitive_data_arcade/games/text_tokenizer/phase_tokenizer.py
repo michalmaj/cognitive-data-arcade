@@ -61,9 +61,9 @@ class PhaseTokenizerScene(Scene):
         self._done = False
 
         self._toggles = [
-            _Toggle("Male litery", '"CZAS" → "czas"', 8, 60, default=True),
-            _Toggle("Usun interpunkcje", '"reakcji," → "reakcji"', 8, 112, default=True),
-            _Toggle("Usun stop words", "ze, się, i, w...", 8, 164, default=False),
+            _Toggle("Małe litery", '"CZAS" → "czas"', 8, 60, default=True),
+            _Toggle("Usuń interpunkcję", '"reakcji," → "reakcji"', 8, 112, default=True),
+            _Toggle("Usuń stop words", "ze, się, i, w...", 8, 164, default=False),
         ]
         self._chip_rects: list[pygame.Rect] = []
 
@@ -97,7 +97,7 @@ class PhaseTokenizerScene(Scene):
 
         # Left panel
         pygame.draw.rect(surface, _PANEL, (0, 0, _LEFT_W, _PHASE_H))
-        hdr = get_font(12).render("PIPELINE KROKOW", True, _PURPLE)
+        hdr = get_font(12).render("PIPELINE KROKÓW", True, _PURPLE)
         surface.blit(hdr, (8, 12))
 
         for tog in self._toggles:
@@ -111,8 +111,8 @@ class PhaseTokenizerScene(Scene):
         surface.blit(stats_hdr, (8, y))
         y += 22
         for label, val, col in [
-            ("Tokenow (raw):", str(len(result.raw_tokens)), _WHITE),
-            ("Tokenow (clean):", str(len(result.tokens)), _GREEN),
+            ("Tokenów (raw):", str(len(result.raw_tokens)), _WHITE),
+            ("Tokenów (clean):", str(len(result.tokens)), _GREEN),
             ("Unikalnych:", str(result.unique_count), _AMBER),
         ]:
             lbl_s = get_font(12).render(label, True, _DIM)
@@ -126,7 +126,7 @@ class PhaseTokenizerScene(Scene):
         ry = 10
         font_chip = get_font(11)
         surface.blit(
-            get_font(11).render("TOKENY (kliknij token aby zobaczyc szczegoly):", True, _DIM),
+            get_font(11).render("TOKENY (kliknij token aby zobaczyć szczegóły):", True, _DIM),
             (rx, ry),
         )
         ry += 20
@@ -190,12 +190,12 @@ class PhaseTokenizerScene(Scene):
             has_case_dup = any(t != t.lower() and t.lower() in lowers for t in result.raw_tokens)
             if has_case_dup:
                 return (
-                    "Bez malych liter te same slowa to rozne tokeny — "
-                    "slownik jest sztucznie wiekszy."
+                    "Bez małych liter te same słowa to różne tokeny — "
+                    "słownik jest sztucznie większy."
                 )
         if self._toggles[2].on and stops:
             removed = sum(1 for t in result.raw_tokens if t.lower() in stops)
             if removed:
                 pct = round(100 * removed / max(1, len(result.raw_tokens)))
-                return f"Usunieto {removed} stop words — slownik skurczyl się o ~{pct}%."
-        return "Kliknij token zeby zobaczyc ile razy wystepuje w tekscie."
+                return f"Usunięto {removed} stop words — słownik skurczył się o ~{pct}%."
+        return "Kliknij token żeby zobaczyć ile razy występuje w tekście."

@@ -117,13 +117,13 @@ class CognitiveDashboardModeScene(Scene):
         title = get_font(48).render("Cognitive Dashboard", True, _WHITE)
         surface.blit(title, (w // 2 - title.get_width() // 2, 100))
 
-        subtitle = get_font(26).render("Lekcja 12 -- Porownywanie zadan poznawczych", True, _DIM)
+        subtitle = get_font(26).render("Lekcja 12 -- Porównywanie zadań poznawczych", True, _DIM)
         surface.blit(subtitle, (w // 2 - subtitle.get_width() // 2, 165))
 
         labels = ["Moje dane", "Zagraj teraz", "Dane syntetyczne"]
         descs = [
             "CSV z poprzednich sesji" if self._has_data else "Brak zapisanych sesji",
-            "8 prob z kazdego zadania",
+            "8 prób z każdego zadania",
             "Losowe, typowe wyniki",
         ]
         colors = [_GREEN if self._has_data else _DIM, _ORANGE, _DIM]
@@ -144,5 +144,5 @@ class CognitiveDashboardModeScene(Scene):
             surface.blit(lbl, (rect.centerx - lbl.get_width() // 2, rect.y + 26))
             surface.blit(desc, (rect.centerx - desc.get_width() // 2, rect.y + 68))
 
-        hint = get_font(22).render("strzalki + ENTER = wybor  |  ESC = wstecz", True, _DIM)
+        hint = get_font(22).render("strzałki + ENTER = wybór  |  ESC = wstecz", True, _DIM)
         surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 44))

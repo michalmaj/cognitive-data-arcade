@@ -41,13 +41,13 @@ class PhaseResultScene(Scene):
             if getattr(p, "rt_median_ms", 999) < 280 and getattr(p, "nback_max_level", 0) >= 2:
                 self._synthesis = "Szybki i skupiony -- profil eksperta uwagi."
             elif getattr(p, "gono_false_alarm_rate", 0) > 0.25:
-                self._synthesis = "Slaba inhibicja -- impulsywnosc pod presja."
+                self._synthesis = "Słaba inhibicja -- impulsywność pod presja."
             elif getattr(p, "stroop_effect_ms", 0) > 100:
                 self._synthesis = "Wysoki efekt Stroopa -- wolna kontrola interferencji."
             else:
-                self._synthesis = "Zrownowazone zdolnosci poznawcze."
+                self._synthesis = "Zrównoważone zdolności poznawcze."
         else:
-            self._synthesis = "Profil syntetyczny -- graj wlasne sesje dla prawdziwych danych."
+            self._synthesis = "Profil syntetyczny -- graj własne sesje dla prawdziwych danych."
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if self._done:

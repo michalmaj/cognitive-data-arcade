@@ -153,7 +153,7 @@ class PhasePrerequisiteScene(Scene):
 
         # Subtitle
         sub = get_font(16).render(
-            "Aby zobaczyc swoj kognitywny profil, potrzebujesz danych z tych gier:",
+            "Aby zobaczyć swój kognitywny profil, potrzebujesz danych z tych gier:",
             True,
             _DIM,
         )
@@ -216,7 +216,7 @@ class PhasePrerequisiteScene(Scene):
             )
         else:
             foot = get_font(13).render(
-                "Zagraj w brakujace gry, a lista zaktualizuje się.", True, _DIM
+                "Zagraj w brakujące gry, a lista zaktualizuje się.", True, _DIM
             )
             surface.blit(foot, (_W // 2 - foot.get_width() // 2, _H - 40))
 

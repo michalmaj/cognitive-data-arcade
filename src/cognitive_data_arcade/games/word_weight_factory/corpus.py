@@ -53,5 +53,5 @@ class CorpusState:
         """Return (title, text) for all active documents."""
         result = [(title, text) for title, text, _ in _PRESETS]
         if self.custom_text.strip():
-            result.append(("Wlasny", self.custom_text))
+            result.append(("Własny", self.custom_text))
         return result

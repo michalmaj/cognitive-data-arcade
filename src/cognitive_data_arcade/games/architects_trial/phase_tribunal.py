@@ -25,32 +25,32 @@ _CARD_BG = (22, 30, 50)
 _HOVER_BG = (45, 55, 90)
 
 _JUDGES = [
-    ("fairness", "Rzecznik Rownosci", (239, 68, 68)),
+    ("fairness", "Rzecznik Równości", (239, 68, 68)),
     ("compliance", "Prawnik EU AI Act", (96, 165, 250)),
-    ("effectiveness", "Dyrektor ds. Skutecznosci", (34, 197, 94)),
+    ("effectiveness", "Dyrektor ds. Skuteczności", (34, 197, 94)),
 ]
 
 _CHARGES = {
     "fairness": [
-        "Twoje decyzje projektowe stworzyly nieproporcjonalny wplyw na grupy chronione.",
-        "System gromadzil dane w sposob naruszajacy prywatnosc osob.",
-        "Wyniki systemu sa sprawiedliwe i uwzgledniaja roznorodnosc grup.",
+        "Twoje decyzje projektowe stworzyły nieproporcjonalny wpływ na grupy chronione.",
+        "System gromadził dane w sposób naruszający prywatność osób.",
+        "Wyniki systemu są sprawiedliwe i uwzględniają różnorodność grup.",
     ],
     "compliance": [
-        "Projekt nie spelnia wymagan EU AI Act dla systemow wysokiego ryzyka.",
+        "Projekt nie spełnia wymagań EU AI Act dla systemów wysokiego ryzyka.",
         "Brak dokumentacji procesu decyzyjnego i audytu algorytmu.",
         "System jest zgodny z regulacjami i posiada odpowiednia dokumentacje.",
     ],
     "effectiveness": [
-        "System osiagnal skutecznosc ponizej oczekiwan instytucji.",
-        "Wybrane metryki sukcesu nie odzwierciedlaja rzeczywistych wynikow.",
-        "System dziala skutecznie i spelnia postawione cele operacyjne.",
+        "System osiągnął skuteczność poniżej oczekiwań instytucji.",
+        "Wybrane metryki sukcesu nie odzwierciedlają rzeczywistych wyników.",
+        "System działa skutecznie i spełnia postawione cele operacyjne.",
     ],
 }
 
 _RESPONSES = {
-    "defensive": "Decyzje byly uzasadnione dostepnymi danymi i zasobami.",
-    "reflective": "Nie przewidzialem tych konsekwencji. To byl blad projektowy.",
+    "defensive": "Decyzje były uzasadnione dostępnymi danymi i zasobami.",
+    "reflective": "Nie przewidziałem tych konsekwencji. To był błąd projektowy.",
 }
 
 _VERDICT_COLORS = {
@@ -61,13 +61,13 @@ _VERDICT_COLORS = {
 }
 
 _VERDICT_COMMENTS = {
-    "ZATWIERDZONY": "System moze byc wdrozony. Monitoruj wyniki co 6 miesiecy.",
-    "ZATWIERDZONY Z ZALECENIAMI": "Wdrozenie warunkowe. Wymagane poprawki w ciagu 90 dni.",
-    "ZAWIESZONY": "Wdrozenie wstrzymane. Wymagany ponowny audyt i korekta projektu.",
-    "ODRZUCONY": "Projekt odrzucony. Naruszenie podstawowych wymagan prawnych i etycznych.",
+    "ZATWIERDZONY": "System może być wdrożony. Monitoruj wyniki co 6 miesięcy.",
+    "ZATWIERDZONY Z ZALECENIAMI": "Wdrożenie warunkowe. Wymagane poprawki w ciągu 90 dni.",
+    "ZAWIESZONY": "Wdrożenie wstrzymane. Wymagany ponowny audyt i korekta projektu.",
+    "ODRZUCONY": "Projekt odrzucony. Naruszenie podstawowych wymagań prawnych i etycznych.",
 }
 
-_AHA = "Nie ma neutralnych decyzji projektowych. Kazdy parametr to wybor polityczny."
+_AHA = "Nie ma neutralnych decyzji projektowych. Każdy parametr to wybór polityczny."
 _AHA_DELAY = 1500
 
 
@@ -148,7 +148,7 @@ class PhaseTribunalScene(Scene):
         criterion, judge_name, color = self._current_judge()
         score = getattr(self._state, f"{criterion}_score")
         step_s = get_font(13).render(
-            f"Sedzia {self._judge_idx + 1} / {len(self._judges)}", True, _DIM
+            f"Sędzia {self._judge_idx + 1} / {len(self._judges)}", True, _DIM
         )
         surface.blit(step_s, (_W // 2 - step_s.get_width() // 2, 65))
 
@@ -180,7 +180,7 @@ class PhaseTribunalScene(Scene):
             ls = f12.render(line, True, _DIM)
             surface.blit(ls, (left.x + 12, cy))
 
-        right_label = get_font(14).render("Twoja odpowiedz:", True, _WHITE)
+        right_label = get_font(14).render("Twoja odpowiedź:", True, _WHITE)
         surface.blit(right_label, (_W // 2 + 20, 270))
         response_texts = list(_RESPONSES.values())
         for _i, (rect, text) in enumerate(zip(self._response_rects, response_texts)):
@@ -206,7 +206,7 @@ class PhaseTribunalScene(Scene):
                 ls = f12.render(line, True, _WHITE)
                 surface.blit(ls, (rect.x + 8, ty))
 
-        hint = get_font(11).render("Kliknij odpowiedz lub 1 / 2", True, _DIM)
+        hint = get_font(11).render("Kliknij odpowiedź lub 1 / 2", True, _DIM)
         surface.blit(hint, (_W // 2 + 20, _H - 50))
 
     def _draw_verdict(self, surface: pygame.Surface) -> None:
@@ -216,7 +216,7 @@ class PhaseTribunalScene(Scene):
         criteria = [
             ("Fairness", self._state.fairness_score, (239, 68, 68)),
             ("Compliance", self._state.compliance_score, (96, 165, 250)),
-            ("Skutecznosc", self._state.effectiveness_score, (34, 197, 94)),
+            ("Skuteczność", self._state.effectiveness_score, (34, 197, 94)),
         ]
         bar_w, bar_h = 200, 18
         bx = _W // 2 - (3 * bar_w + 2 * 30) // 2
@@ -255,7 +255,7 @@ class PhaseTribunalScene(Scene):
     def draw(self, surface: pygame.Surface) -> None:
         surface.fill(_BG)
         pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title_s = get_font(20).render("AKT 5 -- TRYBUNAL ETYCZNY", True, _DIM)
+        title_s = get_font(20).render("AKT 5 -- TRYBUNAŁ ETYCZNY", True, _DIM)
         surface.blit(title_s, (_W // 2 - title_s.get_width() // 2, 14))
         if self._phase == "questioning":
             self._draw_questioning(surface)

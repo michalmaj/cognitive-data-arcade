@@ -21,7 +21,7 @@ _PRESETS: list[tuple[str, str, str]] = [
     ("Tweet PL", PRESET_TWEET_PL, "pl"),
     ("Abstract EN", PRESET_ABSTRACT_EN, "en"),
     ("SMS PL", PRESET_SMS_PL, "pl"),
-    ("Wlasny", "", ""),
+    ("Własny", "", ""),
 ]
 _MAX_TEXT_LEN = 180
 _BAR_H = 48

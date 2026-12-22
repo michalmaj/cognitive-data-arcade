@@ -298,7 +298,7 @@ class FlankerGame(Scene):
             total = len(self._trials)
             msg = self._font_fb.render(f"Przerwa  {done}/{total}", True, _WHITE)
             surface.blit(msg, (cx - msg.get_width() // 2, cy - 40))
-            hint = self._font_info.render("SPACE aby kontynuowac", True, _DIM)
+            hint = self._font_info.render("SPACE aby kontynuować", True, _DIM)
             surface.blit(hint, (cx - hint.get_width() // 2, cy + 40))
         if self._phase in (_Phase.FIXATION, _Phase.STIMULUS, _Phase.FEEDBACK):
             kh = self._font_info.render(self._strings.flanker_hint_keys, True, _DIM)

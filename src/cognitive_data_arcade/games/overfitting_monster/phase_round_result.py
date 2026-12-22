@@ -141,7 +141,7 @@ def _render_boundary(d: RoundDisplay) -> pygame.Surface:
     ax.set_xticks([])
     ax.set_yticks([])
     ax.set_title(
-        f"k={d.k}  |  trening: krazki  |  test: romby  |  x = blad",
+        f"k={d.k}  |  trening: krążki  |  test: romby  |  x = błąd",
         color="#787890",
         fontsize=7,
         pad=2,
@@ -189,7 +189,7 @@ class PhaseRoundResultScene(Scene):
             self._gap_verdict = "Lekki overfitting."
             self._gap_color = (243, 156, 18)
         else:
-            self._gap_verdict = "Powazny overfitting!"
+            self._gap_verdict = "Poważny overfitting!"
             self._gap_color = (231, 76, 60)
 
     def handle_event(self, event: pygame.event.Event) -> None:
@@ -253,7 +253,7 @@ class PhaseRoundResultScene(Scene):
 
         # Button
         btn = self._btn_rect()
-        label = "Nastepna runda" if self._round_idx < _TOTAL_ROUNDS - 1 else "Zakoncz"
+        label = "Następna runda" if self._round_idx < _TOTAL_ROUNDS - 1 else "Zakończ"
         pygame.draw.rect(surface, _PANEL, btn, border_radius=6)
         pygame.draw.rect(surface, _BLUE, btn, 2, border_radius=6)
         lbl = get_font(18).render(label, True, _BLUE)
@@ -263,7 +263,7 @@ class PhaseRoundResultScene(Scene):
         y = _TOP_H + 12
 
         # Accuracy bars
-        surface.blit(get_font(14).render("Dokladnosc:", True, _DIM), (rx, y))
+        surface.blit(get_font(14).render("Dokładność:", True, _DIM), (rx, y))
         y += 24
         bar_max = rw - 64
         for label, acc, color in [
@@ -320,7 +320,7 @@ class PhaseRoundResultScene(Scene):
         y += 50
         # Params recap
         params = get_font(11).render(
-            f"k={d.k}  |  podzial: {d.split_pct}% / {100 - d.split_pct}%",
+            f"k={d.k}  |  podział: {d.split_pct}% / {100 - d.split_pct}%",
             True,
             _DIM,
         )

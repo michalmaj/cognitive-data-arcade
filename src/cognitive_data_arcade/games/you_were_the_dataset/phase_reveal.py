@@ -71,7 +71,7 @@ class PhaseRevealScene(Scene):
         surface.fill(_BG)
         for text, color, t_start in _LINES:
             if self._t >= t_start:
-                surf = get_font(32 if text == "tworzyles dane." else 20).render(text, True, color)
+                surf = get_font(32 if text == "tworzyłeś dane." else 20).render(text, True, color)
                 idx = [ln[0] for ln in _LINES].index(text)
                 y = _H // 2 - 60 + idx * 56
                 surface.blit(surf, (_W // 2 - surf.get_width() // 2, y))

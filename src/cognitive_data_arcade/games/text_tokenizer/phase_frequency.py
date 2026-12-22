@@ -126,7 +126,7 @@ class PhaseFrequencyScene(Scene):
                 (self._checkbox_rect.right - 2, self._checkbox_rect.y + 2),
                 2,
             )
-        chk_lbl = get_font(11).render("Pokaz stop words", True, _DIM)
+        chk_lbl = get_font(11).render("Pokaż stop words", True, _DIM)
         surface.blit(chk_lbl, (self._checkbox_rect.right + 6, self._checkbox_rect.y))
 
         # Stats
@@ -138,7 +138,7 @@ class PhaseFrequencyScene(Scene):
             top_cnt = result.freq[top_tok]
             hapax = sum(1 for v in result.freq.values() if v == 1)
             for label, val, col in [
-                ("Najczestszy:", f'"{top_tok}" ({top_cnt}x)', _AMBER),
+                ("Najczęstszy:", f'"{top_tok}" ({top_cnt}x)', _AMBER),
                 ("Unikalnych:", str(len(result.freq)), _WHITE),
                 ("Hapax legomena:", str(hapax), _DIM),
             ]:
@@ -171,12 +171,12 @@ class PhaseFrequencyScene(Scene):
         vals = list(result.freq.values())
         if len(vals) >= 2 and vals[0] >= 2 * vals[1]:
             return (
-                "Prawo Zipfa: najczestszy token pojawia się ~2x czesciej "
-                "niz drugi — nawet w krotkich tekstach."
+                "Prawo Zipfa: najczęstszy token pojawia się ~2x częściej "
+                "niż drugi — nawet w krótkich tekstach."
             )
         return (
-            "Prawo Zipfa: czestotliwosc tokenow spada bardzo szybko. "
-            "Kilka tokenow dominuje, reszta to hapax legomena."
+            "Prawo Zipfa: częstotliwość tokenów spada bardzo szybko. "
+            "Kilka tokenów dominuje, reszta to hapax legomena."
         )
 
 
@@ -189,7 +189,7 @@ def _render_chart(result: TokenizerState, state: SharedState) -> pygame.Surface:
     items = items[: state.topn]
 
     if not items:
-        items = [("(brak tokenow)", 0)]
+        items = [("(brak tokenów)", 0)]
 
     tokens = [t for t, _ in items]
     counts = [c for _, c in items]
@@ -205,14 +205,14 @@ def _render_chart(result: TokenizerState, state: SharedState) -> pygame.Surface:
     ax.barh(list(y_pos), counts, color=colors, edgecolor="none")
     ax.set_yticks(list(y_pos))
     ax.set_yticklabels(tokens, color="#c8c8d8", fontsize=8)
-    ax.set_xlabel("Czestotliwosc", color="#787890", fontsize=8)
+    ax.set_xlabel("Częstotliwość", color="#787890", fontsize=8)
     ax.tick_params(colors="#787890", labelsize=8)
     for spine in ax.spines.values():
         spine.set_color("#2a2a50")
     if max(counts, default=0) > 0:
         ax.axvline(x=1, color="#3a3a6a", linestyle="--", linewidth=0.8)
     ax.invert_yaxis()
-    ax.set_title(f"Top {state.topn} tokenow", color="#787890", fontsize=9, pad=4)
+    ax.set_title(f"Top {state.topn} tokenów", color="#787890", fontsize=9, pad=4)
     # Lay out at draw time, after figure_to_surface raises the font sizes.
     fig.set_layout_engine("tight", pad=0.5)
     surf = figure_to_surface(fig, (_CHART_W, _CHART_H))

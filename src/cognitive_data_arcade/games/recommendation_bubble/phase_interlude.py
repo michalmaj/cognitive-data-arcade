@@ -57,10 +57,10 @@ class PhaseInterludeScene(Scene):
                 (231, 76, 60) if d1 < 0.35 else ((243, 156, 18) if d1 < 0.65 else (46, 204, 113))
             )
             lines = [
-                (f"Twoj profil: roznorodnosc {int(d1 * 100)}%", d_color),
+                (f"Twój profil: różnorodność {int(d1 * 100)}%", d_color),
                 ("", (0, 0, 0)),
-                ("Teraz jestes KURATOREM.", _C_CURATOR),
-                ("Masz 5 zamian, zeby zdywersyfikowac kolejke.", _DIM),
+                ("Teraz jesteś KURATOREM.", _C_CURATOR),
+                ("Masz 5 zamian, żeby zdywersyfikować kolejkę.", _DIM),
             ]
         else:
             d2 = self._state.diversity_act2
@@ -68,10 +68,10 @@ class PhaseInterludeScene(Scene):
                 (231, 76, 60) if d2 < 0.35 else ((243, 156, 18) if d2 < 0.65 else (46, 204, 113))
             )
             lines = [
-                (f"Po kuracji: roznorodnosc {int(d2 * 100)}%", d_color),
+                (f"Po kuracji: różnorodność {int(d2 * 100)}%", d_color),
                 ("", (0, 0, 0)),
-                ("Teraz jestes ALGORYTMEM.", _C_ALGO),
-                ("Klikaj tresci dla max. engagement.", _DIM),
+                ("Teraz jesteś ALGORYTMEM.", _C_ALGO),
+                ("Klikaj treści dla max. engagement.", _DIM),
                 ("Diversity jest ukryta -- liczy się wynik.", _DIM),
             ]
 
@@ -82,7 +82,7 @@ class PhaseInterludeScene(Scene):
                 surface.blit(surf, (_W // 2 - surf.get_width() // 2, y))
             y += 48
 
-        hint = get_font(13).render("SPACJA aby kontynuowac", True, (80, 80, 100))
+        hint = get_font(13).render("SPACJA aby kontynuować", True, (80, 80, 100))
         surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 54))
 
     def is_done(self) -> bool:

@@ -182,7 +182,7 @@ class WordWeightFactoryScene(Scene):
                 pipe_surf.blit(arr, (tx + 2, rect.y + (rect.h - arr.get_height()) // 2))
                 tx += 18
 
-        hint = get_font(11).render("LEWO / PRAWO = zmien krok", True, _DIM)
+        hint = get_font(11).render("LEWO / PRAWO = zmień krok", True, _DIM)
         pipe_surf.blit(hint, (_W - hint.get_width() - 12, (_PIPE_H - hint.get_height()) // 2))
         surface.blit(pipe_surf, (0, 0))
 
@@ -232,7 +232,7 @@ class WordWeightFactoryScene(Scene):
             (f"Czas sesji: {mins}m {secs}s", font_b, (160, 160, 200)),
             (f"Kroki odwiedzone: {visited} / 5", font_b, (160, 160, 200)),
             ("", font_b, (0, 0, 0)),
-            ("Nacisnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
+            ("Naciśnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
         ]
         y = py + 20
         for text, font, color in lines:

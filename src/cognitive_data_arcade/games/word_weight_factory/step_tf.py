@@ -65,11 +65,11 @@ class StepTfScene(Scene):
         # Insight banner
         if py >= iy - 6:
             self._tooltip = [
-                "TF — spostrzezenie",
+                "TF — spostrzeżenie",
                 "",
-                "TF normalizuje przez dlugosc dok.",
-                "Krotkie i dlugie teksty sa",
-                "teraz porownywalnie.",
+                "TF normalizuje przez długość dok.",
+                "Krótkie i długie teksty są",
+                "teraz porównywalnie.",
             ]
             self._tooltip_pos = pos
             return
@@ -81,9 +81,9 @@ class StepTfScene(Scene):
                 "TF(t, d) = count(t, d) / |d|",
                 "",
                 "count = ile razy token w dok.",
-                "|d|   = dlugosc dokumentu",
+                "|d|   = długość dokumentu",
                 "",
-                "Wynik: liczba z przedzialu [0, 1]",
+                "Wynik: liczba z przedziału [0, 1]",
             ]
             self._tooltip_pos = pos
             return
@@ -102,9 +102,9 @@ class StepTfScene(Scene):
                         self._tooltip = [
                             f'Token: "{tok}"',
                             "",
-                            "TF mierzy jak czesto token",
+                            "TF mierzy jak często token",
                             "pojawia się w dokumencie",
-                            "wzgledem jego dlugosci.",
+                            "względem jego długości.",
                         ]
                         self._tooltip_pos = pos
                         return
@@ -127,15 +127,15 @@ class StepTfScene(Scene):
                                 "",
                                 f"= {cnt} / {doc_len} = {tf_val:.4f}",
                                 "",
-                                "LPM = zaznacz komorke",
+                                "LPM = zaznacz komórkę",
                             ]
                             self._tooltip_pos = pos
                             return
         self._tooltip = [
             "Term Frequency (TF)",
             "",
-            "Normalizuje liczbe wystapien",
-            "przez dlugosc dokumentu.",
+            "Normalizuje liczbę wystąpień",
+            "przez długość dokumentu.",
         ]
         self._tooltip_pos = pos
 
@@ -153,7 +153,7 @@ class StepTfScene(Scene):
             self._last_matrix = matrix
         surface.fill(_BG)
         if matrix is None or not matrix.vocab:
-            msg = get_font(12).render("Brak tokenow.", True, _DIM)
+            msg = get_font(12).render("Brak tokenów.", True, _DIM)
             surface.blit(msg, (8, 8))
             return
 
@@ -162,7 +162,7 @@ class StepTfScene(Scene):
         max_tf = max((matrix.tf[i][j] for i in range(N) for j in range(V)), default=1) or 1
 
         # Title + formula
-        t = get_font(12).render("TF — czestotliwosc terminu (znormalizowana)", True, _AMBER)
+        t = get_font(12).render("TF — częstotliwość terminu (znormalizowana)", True, _AMBER)
         surface.blit(t, (8, 6))
         formula = get_font(11).render("TF(t, d) = count(t, d) / |d|", True, _DIM)
         surface.blit(formula, (8, 26))
@@ -230,7 +230,7 @@ class StepTfScene(Scene):
                 ds = get_font(11).render(detail, True, _AMBER)
                 surface.blit(ds, (8, detail_y))
 
-        insight = "TF normalizuje przez dlugosc dokumentu. Dlugie i krotkie teksty sa teraz porownywalnie."
+        insight = "TF normalizuje przez długość dokumentu. Długie i krótkie teksty są teraz porównywalnie."
         iy = _STEP_H - 40
         pygame.draw.rect(surface, (20, 15, 35), (0, iy - 6, _W, 46))
         pygame.draw.line(surface, _PURPLE, (0, iy - 6), (0, iy + 40), 3)

@@ -459,7 +459,7 @@ class CognitiveDashboardScene(Scene):
         # Finish button
         pygame.draw.rect(surface, (30, 80, 30), self._finish_btn, border_radius=4)
         pygame.draw.rect(surface, (39, 174, 96), self._finish_btn, 1, border_radius=4)
-        fl = get_font(18).render("Zakoncz [Q]", True, (39, 174, 96))
+        fl = get_font(18).render("Zakończ [Q]", True, (39, 174, 96))
         surface.blit(fl, (self._finish_btn.x + 6, self._finish_btn.y + 8))
 
     def _draw_synthetic_button(self, surface: pygame.Surface, w: int, h: int) -> None:
@@ -651,7 +651,7 @@ class CognitiveDashboardScene(Scene):
 
         # Hypothetical profile
         prof_y = sep_y + 10
-        phdr = get_font(22).render("Jak by sie zmieniły wyniki:", True, _ORANGE)
+        phdr = get_font(22).render("Jak by się zmieniły wyniki:", True, _ORANGE)
         surface.blit(phdr, (px + 18, prof_y))
         for i, line in enumerate(
             self._hypothetical_profile(self._wi_stroop, self._wi_flanker, self._wi_fa)

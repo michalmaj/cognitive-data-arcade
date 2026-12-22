@@ -75,11 +75,11 @@ class StepTfidfScene(Scene):
         # Insight banner
         if py >= iy - 6:
             self._tooltip = [
-                "TF-IDF — spostrzezenie",
+                "TF-IDF — spostrzeżenie",
                 "",
-                "Lacze czestotliwosc w dok.",
-                "z rzadkoscia w korpusie.",
-                "Wysoki TF-IDF = slowo wazne",
+                "Łącze częstotliwość w dok.",
+                "z rzadkością w korpusie.",
+                "Wysoki TF-IDF = słowo ważne",
                 "i unikalne dla tego dokumentu.",
             ]
             self._tooltip_pos = pos
@@ -91,10 +91,10 @@ class StepTfidfScene(Scene):
                 "",
                 "TF-IDF(t, d) = TF(t, d) x IDF(t)",
                 "",
-                "TF  = czestotliwosc w dok.",
-                "IDF = rzadkosc w korpusie",
+                "TF  = częstotliwość w dok.",
+                "IDF = rzadkość w korpusie",
                 "",
-                "Wysoki wynik = token wazny",
+                "Wysoki wynik = token ważny",
                 "i charakterystyczny dla dok.",
             ]
             self._tooltip_pos = pos
@@ -117,7 +117,7 @@ class StepTfidfScene(Scene):
                             "",
                             f"IDF = {idf_val:.4f}",
                             "",
-                            "IDF wplywa na cala kolumne.",
+                            "IDF wpływa na całą kolumnę.",
                         ]
                         self._tooltip_pos = pos
                         return
@@ -142,7 +142,7 @@ class StepTfidfScene(Scene):
                                 f"= {tf_val:.4f} x {idf_val:.4f}",
                                 f"= {tfidf:.4f}",
                                 "",
-                                "LPM = zaznacz komorke",
+                                "LPM = zaznacz komórkę",
                             ]
                             self._tooltip_pos = pos
                             return
@@ -150,7 +150,7 @@ class StepTfidfScene(Scene):
             "TF-IDF — macierz wag",
             "",
             "Kolor = waga tokenu w dok.",
-            "Cieplejszy = wazniejszy.",
+            "Cieplejszy = ważniejszy.",
         ]
         self._tooltip_pos = pos
 
@@ -168,7 +168,7 @@ class StepTfidfScene(Scene):
             self._last_matrix = matrix
         surface.fill(_BG)
         if matrix is None or not matrix.vocab:
-            msg = get_font(12).render("Brak tokenow.", True, _DIM)
+            msg = get_font(12).render("Brak tokenów.", True, _DIM)
             surface.blit(msg, (8, 8))
             return
 
@@ -253,11 +253,11 @@ class StepTfidfScene(Scene):
         if flat_tfidf and flat_tfidf[0][0] > 0.2:
             best_val, best_tok, best_doc = flat_tfidf[0]
             insight = (
-                f"Najwyzszy TF-IDF: '{best_tok}' w '{best_doc}'"
-                f" ({best_val:.3f}) -- to slowo wyroznia ten dokument."
+                f"Najwyższy TF-IDF: '{best_tok}' w '{best_doc}'"
+                f" ({best_val:.3f}) -- to słowo wyróżnia ten dokument."
             )
         else:
-            insight = "TF-IDF laczy czestotliwosc w dokumencie z rzadkoscia w korpusie."
+            insight = "TF-IDF łączy częstotliwość w dokumencie z rzadkością w korpusie."
         iy = _STEP_H - 40
         pygame.draw.rect(surface, (20, 15, 35), (0, iy - 6, _W, 46))
         pygame.draw.line(surface, _PURPLE, (0, iy - 6), (0, iy + 40), 3)

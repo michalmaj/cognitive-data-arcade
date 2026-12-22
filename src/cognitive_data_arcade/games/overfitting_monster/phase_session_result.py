@@ -112,7 +112,7 @@ class PhaseSessionResultScene(Scene):
         )
         score_surf = get_font(36).render(str(self._session_score), True, score_col)
         surface.blit(score_surf, (_W // 2 - score_surf.get_width() // 2, 68))
-        pts = get_font(14).render("punktow", True, _DIM)
+        pts = get_font(14).render("punktów", True, _DIM)
         surface.blit(pts, (_W // 2 - pts.get_width() // 2, 112))
 
         # Chart

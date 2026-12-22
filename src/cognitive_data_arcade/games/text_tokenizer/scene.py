@@ -26,7 +26,7 @@ from cognitive_data_arcade.engine.colors import (
 _NAV_BG = (12, 12, 28)
 _AMBER = (243, 156, 18)
 
-_TAB_NAMES = ["1 - Tokenizer", "2 - N-gramy", "3 - Czestotliwosc"]
+_TAB_NAMES = ["1 - Tokenizer", "2 - N-gramy", "3 - Częstotliwość"]
 _N_TABS = len(_TAB_NAMES)
 
 
@@ -160,7 +160,7 @@ class TextTokenizerLabScene(Scene):
             nav_surf.blit(lbl, (tx + 12, rect.y + (rect.h - lbl.get_height()) // 2))
             tx += tw + 6
 
-        hint = get_font(11).render("LEWO / PRAWO = zmien faze", True, _DIM)
+        hint = get_font(11).render("LEWO / PRAWO = zmień fazę", True, _DIM)
         nav_surf.blit(hint, (_W - hint.get_width() - 12, (_NAV_H - hint.get_height()) // 2))
         surface.blit(nav_surf, (0, _INPUT_BAR_H))
 
@@ -195,10 +195,10 @@ class TextTokenizerLabScene(Scene):
         lines = [
             ("Text Tokenizer Lab - Podsumowanie", font_h, (200, 200, 240)),
             (f"Czas sesji: {mins}m {secs}s", font_b, (160, 160, 200)),
-            (f"Zakladki odwiedzone: {visited} / 3", font_b, (160, 160, 200)),
-            (f"Obliczen: {self._compute_count}", font_b, (160, 160, 200)),
+            (f"Zakładki odwiedzone: {visited} / 3", font_b, (160, 160, 200)),
+            (f"Obliczeń: {self._compute_count}", font_b, (160, 160, 200)),
             ("", font_b, (0, 0, 0)),
-            ("Nacisnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
+            ("Naciśnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
         ]
         y = py + 20
         for text, font, color in lines:

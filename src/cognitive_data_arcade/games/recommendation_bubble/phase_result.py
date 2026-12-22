@@ -33,12 +33,12 @@ _BTN_REPLAY = pygame.Rect(_W // 2 - 210, _H - 76, 190, 44)
 _BTN_MENU = pygame.Rect(_W // 2 + 20, _H - 76, 190, 44)
 
 _AHA_STRONG = (
-    "Algorytm nie jest zly. Po prostu optymalizuje to, o co go prosisz. "
-    "Twoj profil mowil SPORT -- algorytm dal Ci SPORT. Bez zlych zamiarow."
+    "Algorytm nie jest zły. Po prostu optymalizuje to, o co go prosisz. "
+    "Twój profil mówił SPORT -- algorytm dał Ci SPORT. Bez złych zamiarów."
 )
 _AHA_WEAK = (
-    "Algorytm podazyl za Twoim profilem. Im bardziej zroznicowany profil, "
-    "tym bardziej zroznicowane rekomendacje. Wynik algorytmu to efekt Twoich klikniec."
+    "Algorytm podążył za Twoim profilem. Im bardziej zróżnicowany profil, "
+    "tym bardziej zróżnicowane rekomendacje. Wynik algorytmu to efekt Twoich kliknięć."
 )
 
 
@@ -80,13 +80,13 @@ class PhaseResultScene(Scene):
         # Bubble verdict based on act3 diversity
         d3 = getattr(state, "diversity_act3", 0.5)
         if d3 < 0.35:
-            self._bubble_verdict = "Banka: MOCNA (echo chamber)"
+            self._bubble_verdict = "Bańka: MOCNA (echo chamber)"
             self._bubble_color = (231, 76, 60)
         elif d3 < 0.65:
-            self._bubble_verdict = "Banka: UMIARKOWANA"
+            self._bubble_verdict = "Bańka: UMIARKOWANA"
             self._bubble_color = (243, 156, 18)
         else:
-            self._bubble_verdict = "Banka: SLABA (dobra roznorodnosc!)"
+            self._bubble_verdict = "Bańka: SŁABA (dobra różnorodność!)"
             self._bubble_color = (46, 204, 113)
 
     def handle_event(self, event: pygame.event.Event) -> None:
@@ -161,7 +161,7 @@ class PhaseResultScene(Scene):
         chart_w = 280
         chart_h = 200
         charts = [
-            (self._state.bubble, "AKT 1 UZYTKOWNIK", _C_USER, self._state.diversity_act1),
+            (self._state.bubble, "AKT 1 UŻYTKOWNIK", _C_USER, self._state.diversity_act1),
             (self._curated_profile(), "AKT 2 KURATOR", _C_CURATOR, self._state.diversity_act2),
             (
                 _profile_from_algo_clicks(self._state),
@@ -179,7 +179,7 @@ class PhaseResultScene(Scene):
         box_h = 80
         pygame.draw.rect(surface, (10, 20, 30), (50, aha_y, _W - 100, box_h), border_radius=6)
         pygame.draw.rect(surface, _GOLD, (50, aha_y, _W - 100, box_h), 1, border_radius=6)
-        lbl_s = get_font(11).render("SPOSTRZEZENIE", True, _GOLD)
+        lbl_s = get_font(11).render("SPOSTRZEŻENIE", True, _GOLD)
         surface.blit(lbl_s, (64, aha_y + 6))
         aha_font = get_font(12)
         wrapped = _wrap(self._aha, aha_font, _W - 140)

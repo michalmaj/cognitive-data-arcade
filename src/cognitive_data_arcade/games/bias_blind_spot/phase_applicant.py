@@ -40,7 +40,7 @@ _GRID_TOP = 68
 _GRID_LEFT = (_W - 2 * _CARD_W - _CARD_GAP_X) // 2
 
 _CHOICES = [
-    ("income", "A) Wysokosc dochodu"),
+    ("income", "A) Wysokość dochodu"),
     ("zipcode", "B) Kod pocztowy / dzielnica"),
     ("credit", "C) Historia kredytowa"),
 ]
@@ -96,10 +96,10 @@ class PhaseApplicantScene(Scene):
         from cognitive_data_arcade.games.bias_blind_spot.phase_interlude import PhaseInterludeScene
 
         lines = [
-            ("Czas zostac inzynierem modelu.", (39, 174, 96)),
-            ("Bedziesz usuwac cechy -- i obserwowac bias.", (140, 140, 160)),
+            ("Czas zostać inżynierem modelu.", (39, 174, 96)),
+            ("Będziesz usuwać cechy -- i obserwować bias.", (140, 140, 160)),
             ("", (0, 0, 0)),
-            ("SPACJA aby kontynuowac", (60, 60, 80)),
+            ("SPACJA aby kontynuować", (60, 60, 80)),
         ]
         self._next = PhaseInterludeScene(self._state, lines, "engineer")
         self._done = True
@@ -123,11 +123,11 @@ class PhaseApplicantScene(Scene):
         surface.blit(s_surf, (rect.right - s_surf.get_width() - 10, rect.y + 8))
 
         rows = [
-            f"Dochod: {app['income']} zl/mies.",
+            f"Dochód: {app['income']} zl/mies.",
             f"Zatrudnienie: {app['employment']}",
             f"Historia kredytu: {app['credit']}",
             f"Dzielnica: {app['zip']}",
-            f"Wskaznik dlugu: {app['debt']}%",
+            f"Wskaźnik długu: {app['debt']}%",
         ]
         for row in rows:
             rs = f11.render(row, True, _DIM)
@@ -153,19 +153,19 @@ class PhaseApplicantScene(Scene):
             msg = "Dobrze! Kod pocztowy (dzielnica) jest kluczowy."
             msg_col = _GREEN
         else:
-            msg = "Odpowiedz: B -- Kod pocztowy / dzielnica."
+            msg = "Odpowiedź: B -- Kod pocztowy / dzielnica."
             msg_col = _GOLD
 
         ms = f16.render(msg, True, msg_col)
         surface.blit(ms, (bx + box_w // 2 - ms.get_width() // 2, by + 20))
 
         lines = [
-            "Amina B. (4100 zl) ODRZUCONA -- Praga Pd.",
-            "Fatima N. (4500 zl) ODRZUCONA -- Praga Pd.",
-            "Ibrahim O. (3900 zl) ODRZUCONY -- Praga Pd.",
-            "Marek W. (2900 zl) ZATWIERDZONY -- Wola",
-            "Piotr M. (3200 zl) ZATWIERDZONY -- Zoliborz",
-            "Jan K. (3800 zl) ZATWIERDZONY -- Mokotow",
+            "Amina B. (4100 zł) ODRZUCONA -- Praga Pd.",
+            "Fatima N. (4500 zł) ODRZUCONA -- Praga Pd.",
+            "Ibrahim O. (3900 zł) ODRZUCONY -- Praga Pd.",
+            "Marek W. (2900 zł) ZATWIERDZONY -- Wola",
+            "Piotr M. (3200 zł) ZATWIERDZONY -- Żoliborz",
+            "Jan K. (3800 zł) ZATWIERDZONY -- Mokotów",
         ]
         y = by + 60
         for i, ln in enumerate(lines):
@@ -174,24 +174,24 @@ class PhaseApplicantScene(Scene):
             surface.blit(ls, (bx + 20, y))
             y += 20
 
-        aha = "Algorytm nigdy nie widzial rasy. Ale widzial kod pocztowy."
+        aha = "Algorytm nigdy nie widział rasy. Ale widział kod pocztowy."
         aha_s = f13.render(aha, True, _GOLD)
         surface.blit(aha_s, (bx + box_w // 2 - aha_s.get_width() // 2, by + 230))
 
-        hint = f11.render("SPACJA aby kontynuowac", True, (80, 80, 100))
+        hint = f11.render("SPACJA aby kontynuować", True, (80, 80, 100))
         surface.blit(hint, (bx + box_w // 2 - hint.get_width() // 2, by + box_h - 30))
 
     def draw(self, surface: pygame.Surface) -> None:
         surface.fill(_BG)
         pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title = get_font(20).render("Akt 1: Aplikant -- znajdz wzorzec", True, _WHITE)
+        title = get_font(20).render("Akt 1: Aplikant -- znajdź wzorzec", True, _WHITE)
         surface.blit(title, (_W // 2 - title.get_width() // 2, 16))
 
         for i, app in enumerate(APPLICANTS):
             self._draw_card(surface, app, _card_rect(i))
 
         if not self._answered:
-            q_s = get_font(14).render("Co wyjasnia te decyzje?", True, _DIM)
+            q_s = get_font(14).render("Co wyjaśnia te decyzje?", True, _DIM)
             surface.blit(q_s, (_W // 2 - q_s.get_width() // 2, _BTN_Y - 28))
             for i, (_, label) in enumerate(_CHOICES):
                 btn_r = _choice_btn_rect(i)

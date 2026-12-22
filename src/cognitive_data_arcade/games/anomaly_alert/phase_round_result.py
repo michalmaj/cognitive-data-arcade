@@ -131,7 +131,7 @@ class PhaseRoundResultScene(Scene):
 
         # Next/Finish button
         is_last = self._round_idx == 5
-        btn_label = "Zakoncz" if is_last else "Nastepna runda"
+        btn_label = "Zakończ" if is_last else "Następna runda"
         btn_col = _AMBER if is_last else _BLUE
         pygame.draw.rect(surface, (10, 10, 25), _NEXT_RECT, border_radius=6)
         pygame.draw.rect(surface, btn_col, _NEXT_RECT, 2, border_radius=6)
@@ -178,7 +178,7 @@ class PhaseRoundResultScene(Scene):
 
         rows = [
             (f"Trafione: {r['found']}/{r['total_anomalies']}", f"+{r['found'] * 20}", _GREEN),
-            (f"Falszywki: {r['false_alarms']}", f"-{r['false_alarms'] * 5}", _RED),
+            (f"Fałszywki: {r['false_alarms']}", f"-{r['false_alarms'] * 5}", _RED),
             ("Bonus czasu:", f"+{r['time_bonus']}", _AMBER),
         ]
         for label, val, col in rows:

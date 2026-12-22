@@ -110,7 +110,7 @@ class ConceptDetailScene(Scene):
 
     def _draw_connections(self, surface: pygame.Surface, lang: str) -> None:
         if lang == "pl":
-            label = "Powiazania logiczne:"
+            label = "Powiązania logiczne:"
         else:
             label = "Logical connections:"
         lbl_surf = self._font_module.render(label, True, _ORANGE)
@@ -154,7 +154,7 @@ class ConceptDetailScene(Scene):
         footer_y = _H - _FOOTER_H
         pygame.draw.line(surface, _DIVIDER, (0, footer_y), (_W, footer_y), 1)
         if lang == "pl":
-            hint = "BACKSPACE / ESC / kliknij — powrot do sieci pojec"
+            hint = "BACKSPACE / ESC / kliknij — powrót do sieci pojęć"
         else:
             hint = "BACKSPACE / ESC / click — back to concept network"
         hint_surf = self._font_hint.render(hint, True, _TEXT_DIM)

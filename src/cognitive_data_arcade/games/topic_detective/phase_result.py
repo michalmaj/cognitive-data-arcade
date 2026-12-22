@@ -36,11 +36,11 @@ _TYPE_COLORS = {
 }
 
 _AHA_INSIGHTS = [
-    "LDA nie wie co to 'temat'. Widzi tylko wspolwystepowanie slow.",
+    "LDA nie wie co to 'temat'. Widzi tylko współwystępowanie słów.",
     "Gensim, Scikit-learn, Mallet -- trzy popularne implementacje LDA.",
-    "NMF daje rzadsze rozklady niz LDA. Tematy sa czystsze, ale mniej probabilistyczne.",
-    "Perplexity mierzy jak dobrze model przewiduje nowe dokumenty. Nizej = lepiej.",
-    "K (liczba tematow) to hiperparametr. Oceniamy jakosc interpretacji, nie liczby.",
+    "NMF daje rzadsze rozkłady niż LDA. Tematy są czystsze, ale mniej probabilistyczne.",
+    "Perplexity mierzy jak dobrze model przewiduje nowe dokumenty. Niżej = lepiej.",
+    "K (liczba tematów) to hiperparametr. Oceniamy jakość interpretacji, nie liczby.",
 ]
 
 
@@ -133,14 +133,14 @@ class PhaseResultScene(Scene):
     def draw(self, surface: pygame.Surface) -> None:
         surface.fill(_BG)
         pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title = get_font(22).render("Koniec sledztwa! Wyniki:", True, _WHITE)
+        title = get_font(22).render("Koniec śledztwa! Wyniki:", True, _WHITE)
         surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
 
         stars_str = _stars(self._session_score)
         score_lbl = get_font(36).render(f"{self._session_score} pkt  {stars_str}", True, _AMBER)
         surface.blit(score_lbl, (_W // 2 - score_lbl.get_width() // 2, 68))
 
-        sub = get_font(13).render("Wyniki wedlug typu misji:", True, _DIM)
+        sub = get_font(13).render("Wyniki według typu misji:", True, _DIM)
         surface.blit(sub, (_W // 2 - sub.get_width() // 2, 118))
 
         self._draw_bar_chart(surface, 150)

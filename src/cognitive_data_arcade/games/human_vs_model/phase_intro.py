@@ -20,31 +20,31 @@ _GOLD = (240, 165, 0)
 
 _SLIDES = [
     (
-        "Co potrafi model jezykowy?",
+        "Co potrafi model językowy?",
         [
-            "Model to maszyna do przewidywania nastepnego slowa.",
+            "Model to maszyna do przewidywania następnego słowa.",
             "Uczy się ze statystyk -- nie rozumie znaczenia.",
             "",
-            "Wzorzec bez sensu: 'nie byl zly' = zly, 'wszyscy uwielbiaja' = pozytywny.",
+            "Wzorzec bez sensu: 'nie był zły' = zły, 'wszyscy uwielbiają' = pozytywny.",
         ],
     ),
     (
         "Kiedy AI zawodzi",
         [
-            "Negacja: 'nie byl zly film' -- AI widzi 'zly', ignoruje 'nie'.",
+            "Negacja: 'nie był zły film' -- AI widzi 'zły', ignoruje 'nie'.",
             "Sarkazm: 'no jasne, super robota...' -- AI widzi 'super'.",
             "",
-            "Idiomy i kontekst kulturowy takze zbijaja model z tropu.",
+            "Idiomy i kontekst kulturowy także zbijają model z tropu.",
         ],
     ),
     (
         "Twoja misja",
         [
-            "3 rodzaje zadan: klasyfikacja, detekcja, uzupelnianie.",
+            "3 rodzaje zadań: klasyfikacja, detekcja, uzupełnianie.",
             "Pobij AI na trudnych przypadkach.",
             "",
-            "Obserwuj gdzie model się myli -- to wlasnie uczy najbardziej.",
-            "Nacisnij SPACJE lub kliknij, zeby zaczac!",
+            "Obserwuj gdzie model się myli -- to właśnie uczy najbardziej.",
+            "Naciśnij SPACJĘ lub kliknij, żeby zacząć!",
         ],
     ),
 ]
@@ -109,7 +109,7 @@ class PhaseIntroScene(Scene):
         btn = pygame.Rect(_W // 2 - 140, _H - 90, 280, 50)
         pygame.draw.rect(surface, _PANEL, btn, border_radius=8)
         pygame.draw.rect(surface, _GOLD, btn, 2, border_radius=8)
-        label = "Dalej" if self._slide < len(_SLIDES) - 1 else "Zacznij gre"
+        label = "Dalej" if self._slide < len(_SLIDES) - 1 else "Zacznij grę"
         lbl = get_font(20).render(label, True, _GOLD)
         surface.blit(lbl, (_W // 2 - lbl.get_width() // 2, _H - 74))
         hint = get_font(14).render("SPACJA lub klik — dalej", True, _DIM)

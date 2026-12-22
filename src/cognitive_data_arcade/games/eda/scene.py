@@ -285,7 +285,7 @@ class EDAScene(Scene):
             (f"Czas sesji: {mins}m {secs}s", font_b, (160, 160, 200)),
             (f"Symulacji wykonanych: {sims}", font_b, (160, 160, 200)),
             ("", font_b, (0, 0, 0)),
-            ("Nacisnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
+            ("Naciśnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
         ]
         y = py + 20
         for text, font, color in lines:

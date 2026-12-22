@@ -126,13 +126,13 @@ class StepIdfScene(Scene):
             self._tooltip = [
                 "IDF — Inverse Document Frequency",
                 "",
-                "Wzor: IDF(t) = log((N+1) / (df(t)+1))",
+                "Wzór: IDF(t) = log((N+1) / (df(t)+1))",
                 "",
-                "N   = liczba dokumentow w korpusie",
+                "N   = liczba dokumentów w korpusie",
                 "df  = ile dok zawiera ten token",
                 "",
-                "Wysoki IDF → token rzadki → wazny",
-                "Niski IDF  → token pospolity → mniej wazny",
+                "Wysoki IDF → token rzadki → ważny",
+                "Niski IDF  → token pospolity → mniej ważny",
             ]
             self._tooltip_pos = pos
             return
@@ -171,7 +171,7 @@ class StepIdfScene(Scene):
     def draw(self, surface: pygame.Surface, matrix: WeightMatrix | None = None) -> None:
         surface.fill(_BG)
         if matrix is None or not matrix.vocab:
-            msg = get_font(12).render("Brak tokenow.", True, _DIM)
+            msg = get_font(12).render("Brak tokenów.", True, _DIM)
             surface.blit(msg, (8, 8))
             return
 
@@ -179,9 +179,9 @@ class StepIdfScene(Scene):
 
         # ── Title ──────────────────────────────────────────────────────
         font12 = get_font(12)
-        t = font12.render("IDF — rzadkosc tokenow w korpusie", True, _AMBER)
+        t = font12.render("IDF — rzadkość tokenów w korpusie", True, _AMBER)
         surface.blit(t, (8, 6))
-        hint = get_font(10).render("PPM = opis   |   kolko = scroll", True, _DIM)
+        hint = get_font(10).render("PPM = opis   |   kółko = scroll", True, _DIM)
         surface.blit(hint, (_W - hint.get_width() - _SB_W - 10, 8))
 
         # ── Chart clip region ──────────────────────────────────────────
@@ -250,10 +250,10 @@ class StepIdfScene(Scene):
             insight = (
                 f"'{max_tok}' jest unikalne (IDF={max_idf:.2f})."
                 f"  '{min_tok}' jest pospolite (IDF={min_idf:.2f})."
-                f"  PPM na pasku = szczegoly."
+                f"  PPM na pasku = szczegóły."
             )
         else:
-            insight = "IDF karze za popularnosc — slowa wspolne maja niski IDF."
+            insight = "IDF karze za popularność — słowa wspólne mają niski IDF."
         iy = _STEP_H - 40
         pygame.draw.rect(surface, (20, 15, 35), (0, iy - 6, _W, 46))
         pygame.draw.line(surface, _PURPLE, (0, iy - 6), (0, iy + 40), 3)
@@ -285,6 +285,6 @@ class StepIdfScene(Scene):
         for i, line in enumerate(lines):
             if line == "":
                 continue
-            col = _AMBER if i == 0 else (_DIM if line.startswith("Wzor") or "=" in line else _WHITE)
+            col = _AMBER if i == 0 else (_DIM if line.startswith("Wzór") or "=" in line else _WHITE)
             s = font10.render(line, True, col)
             surface.blit(s, (tx + _TOOLTIP_PAD, ty + _TOOLTIP_PAD + i * _TOOLTIP_LINE))

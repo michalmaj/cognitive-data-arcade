@@ -253,7 +253,7 @@ class MiniStroopScene(Scene):
             surface.blit(word, (cx - word.get_width() // 2, cy - word.get_height() // 2))
         elif self._phase == _Phase.FEEDBACK:
             color = _GREEN if self._last_correct else _RED
-            label = "OK" if self._last_correct else "BLAD"
+            label = "OK" if self._last_correct else "BŁĄD"
             fb = get_font(48).render(label, True, color)
             surface.blit(fb, (cx - fb.get_width() // 2, cy - fb.get_height() // 2))
 
@@ -356,7 +356,7 @@ class MiniFlankerScene(Scene):
         surface.blit(progress, (w - progress.get_width() - 20, 20))
 
         hint = get_font(28).render(
-            "strzalka LEWO / PRAWO = kierunek srodkowej strzalki", True, _DIM
+            "strzałka LEWO / PRAWO = kierunek środkowej strzałki", True, _DIM
         )
         surface.blit(hint, (cx - hint.get_width() // 2, h - 50))
 
@@ -369,7 +369,7 @@ class MiniFlankerScene(Scene):
             surface.blit(arrows, (cx - arrows.get_width() // 2, cy - arrows.get_height() // 2))
         elif self._phase == _Phase.FEEDBACK:
             color = _GREEN if self._last_correct else _RED
-            label = "OK" if self._last_correct else "BLAD"
+            label = "OK" if self._last_correct else "BŁĄD"
             fb = get_font(48).render(label, True, color)
             surface.blit(fb, (cx - fb.get_width() // 2, cy - fb.get_height() // 2))
 
@@ -476,6 +476,6 @@ class MiniGoNoGoScene(Scene):
             surface.blit(lbl, (cx - lbl.get_width() // 2, cy + self._CIRCLE_R + 16))
         elif self._phase == _Phase.FEEDBACK:
             color = _GREEN if self._last_correct else _RED
-            label = "OK" if self._last_correct else "BLAD"
+            label = "OK" if self._last_correct else "BŁĄD"
             fb = get_font(48).render(label, True, color)
             surface.blit(fb, (cx - fb.get_width() // 2, cy - fb.get_height() // 2))

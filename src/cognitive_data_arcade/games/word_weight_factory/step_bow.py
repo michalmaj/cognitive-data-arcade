@@ -116,11 +116,11 @@ class StepBowScene(Scene):
         # Insight banner
         if py >= iy - 6:
             self._tooltip = [
-                "Bag of Words — spostrzezenie",
+                "Bag of Words — spostrzeżenie",
                 "",
-                "BoW ignoruje kolejnosc slow.",
-                "Dlugie dokumenty maja wyzsze",
-                "wartosci — stad potrzeba TF.",
+                "BoW ignoruje kolejność słów.",
+                "Długie dokumenty mają wyższe",
+                "wartości — stąd potrzeba TF.",
             ]
             self._tooltip_pos = pos
             return
@@ -140,9 +140,9 @@ class StepBowScene(Scene):
                             f'Token: "{tok}"',
                             "",
                             f"Suma w korpusie: {total}",
-                            f"Wystepuje w {df} z {N} dok.",
+                            f"Występuje w {df} z {N} dok.",
                             "",
-                            "LPM = zaznacz kolumne",
+                            "LPM = zaznacz kolumnę",
                         ]
                         self._tooltip_pos = pos
                         return
@@ -156,8 +156,8 @@ class StepBowScene(Scene):
                 self._tooltip = [
                     f'Dokument: "{m.doc_titles[ri]}"',
                     "",
-                    f"Dlugosc: {doc_len} tokenow",
-                    f"Rozne tokeny: {sum(1 for j in range(V) if m.bow[ri][j] > 0)}",
+                    f"Długość: {doc_len} tokenów",
+                    f"Różne tokeny: {sum(1 for j in range(V) if m.bow[ri][j] > 0)}",
                 ]
                 self._tooltip_pos = pos
                 return
@@ -181,8 +181,8 @@ class StepBowScene(Scene):
                                 f"BoW = {cnt}",
                                 "",
                                 "BoW = surowe zliczenia.",
-                                "Nie uwzglednia dlugosci dok.",
-                                "LPM = zaznacz komorke",
+                                "Nie uwzględnia długości dok.",
+                                "LPM = zaznacz komórkę",
                             ]
                             self._tooltip_pos = pos
                             return
@@ -190,10 +190,10 @@ class StepBowScene(Scene):
         self._tooltip = [
             "Bag of Words (BoW)",
             "",
-            "Zlicza ile razy kazdy token",
+            "Zlicza ile razy każdy token",
             "pojawia się w dokumencie.",
             "",
-            "Ignoruje kolejnosc slow.",
+            "Ignoruje kolejność słów.",
         ]
         self._tooltip_pos = pos
 
@@ -211,7 +211,7 @@ class StepBowScene(Scene):
             self._last_matrix = matrix
         surface.fill(_BG)
         if matrix is None or not matrix.vocab:
-            msg = get_font(12).render("Brak tokenow — zmien ustawienia.", True, _DIM)
+            msg = get_font(12).render("Brak tokenów — zmień ustawienia.", True, _DIM)
             surface.blit(msg, (8, 8))
             return
 
@@ -220,7 +220,7 @@ class StepBowScene(Scene):
         max_val = max((matrix.bow[i][j] for i in range(N) for j in range(V)), default=1) or 1
 
         # Title
-        t = get_font(12).render("BoW — surowe zliczenia tokenow", True, _AMBER)
+        t = get_font(12).render("BoW — surowe zliczenia tokenów", True, _AMBER)
         surface.blit(t, (8, 6))
 
         visible_start = self._col_offset
@@ -302,13 +302,13 @@ class StepBowScene(Scene):
                 surface.blit(ds, (8, detail_y))
         elif self._selected_col is not None and self._selected_col < V:
             tok = matrix.vocab[self._selected_col]
-            detail = f'Token "{tok}" — zaznaczony w calej macierzy'
+            detail = f'Token "{tok}" — zaznaczony w całej macierzy'
             ds = font11.render(detail, True, _AMBER)
             surface.blit(ds, (8, detail_y))
 
         # Insight banner
         insight = (
-            "BoW = surowe zliczenia. Dlugi dokument dostaje duze liczby"
+            "BoW = surowe zliczenia. Długi dokument dostaje duże liczby"
             " -- dlatego potrzebujemy normalizacji."
         )
         iy = _STEP_H - 40
