@@ -24,6 +24,7 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.colors import (
     WHITE as _WHITE,
 )
+from cognitive_data_arcade.engine.colors import readable_on
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.emotion_classifier.lexicon import (
@@ -144,19 +145,19 @@ class PhaseRoundResultScene(Scene):
             is_negation = word.lower() in _NEGATION_WORDS
             if score_val is not None and score_val > 0:
                 pygame.draw.rect(surface, _GREEN, (x, y + score_h + 2, w, chip_h), border_radius=12)
-                col = _WHITE
+                col = readable_on(_WHITE, _GREEN)
                 s_lbl = font10.render(f"+{score_val}", True, _GREEN)
                 surface.blit(s_lbl, (x + w // 2 - s_lbl.get_width() // 2, y))
             elif score_val is not None and score_val < 0:
                 pygame.draw.rect(surface, _RED, (x, y + score_h + 2, w, chip_h), border_radius=12)
-                col = _WHITE
+                col = readable_on(_WHITE, _RED)
                 s_lbl = font10.render(f"{score_val}", True, _RED)
                 surface.blit(s_lbl, (x + w // 2 - s_lbl.get_width() // 2, y))
             elif is_negation:
                 pygame.draw.rect(
                     surface, _ORANGE, (x, y + score_h + 2, w, chip_h), border_radius=12
                 )
-                col = _WHITE
+                col = readable_on(_WHITE, _ORANGE)
                 neg_lbl = font10.render("NEG!", True, _ORANGE)
                 surface.blit(neg_lbl, (x + w // 2 - neg_lbl.get_width() // 2, y))
             else:
@@ -181,7 +182,7 @@ class PhaseRoundResultScene(Scene):
             box = pygame.Rect(bx, y, box_w, 72)
             pygame.draw.rect(surface, bg, box, border_radius=8)
             pygame.draw.rect(surface, col, box, 2, border_radius=8)
-            hdr_lbl = get_font(10).render(label, True, _DIM)
+            hdr_lbl = get_font(10).render(label, True, readable_on(_DIM, bg))
             surface.blit(hdr_lbl, (bx + box_w // 2 - hdr_lbl.get_width() // 2, y + 8))
             vtext = _VERDICT_TEXT.get(verdict, verdict.upper())
             vlbl = get_font(18).render(vtext, True, col)

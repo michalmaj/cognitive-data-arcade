@@ -113,7 +113,7 @@ class NBackLevelScene(Scene):
         ]
         for i, label in enumerate(options):
             color = _HIGHLIGHT_COLOR if i == self._selected else _ITEM_COLOR
-            prefix = ">> " if i == self._selected else "   "
+            prefix = "▶  " if i == self._selected else "   "
             text = self._font_item.render(prefix + label, True, color)
             surface.blit(text, (80, 160 + i * 56))
 

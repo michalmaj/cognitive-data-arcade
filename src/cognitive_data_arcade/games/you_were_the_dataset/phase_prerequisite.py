@@ -21,6 +21,7 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.colors import (
     WHITE as _WHITE,
 )
+from cognitive_data_arcade.engine.colors import readable_on
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.you_were_the_dataset.game_state import GameState
@@ -179,7 +180,7 @@ class PhasePrerequisiteScene(Scene):
             border_col = _GREEN if has_data else _RED
             pygame.draw.rect(surface, border_col, row_rect, 2, border_radius=6)
 
-            icon = get_font(18).render("+" if has_data else "x", True, border_col)
+            icon = get_font(18).render("✓" if has_data else "✗", True, readable_on(border_col, bg))
             surface.blit(icon, (list_x + 14, row_y + 14))
 
             lbl = get_font(16).render(label, True, _WHITE)
@@ -190,8 +191,9 @@ class PhasePrerequisiteScene(Scene):
                 surface.blit(ok_txt, (list_x + list_w - ok_txt.get_width() - 12, row_y + 18))
             else:
                 btn_rect = pygame.Rect(list_x + list_w - _BTN_W - 8, row_y + 9, _BTN_W, _BTN_H)
-                pygame.draw.rect(surface, _RED, btn_rect, border_radius=5)
-                btn_txt = get_font(14).render("Zagraj teraz ->", True, _WHITE)
+                # A darker shade of RED, so the white label passes AA.
+                pygame.draw.rect(surface, readable_on(_RED, _WHITE), btn_rect, border_radius=5)
+                btn_txt = get_font(14).render("Zagraj teraz →", True, _WHITE)
                 surface.blit(
                     btn_txt,
                     (

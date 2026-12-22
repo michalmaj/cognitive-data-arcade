@@ -811,8 +811,8 @@ _s2_d7 = Decision(
             label_pl="Wszystko w jednym katalogu",
             label_en="All in one directory",
             is_correct=False,
-            consequence_easy_pl=("3000 plików w jednym folderze -> chaos."),
-            consequence_easy_en=("3000 files in one folder -> chaos."),
+            consequence_easy_pl=("3000 plików w jednym folderze → chaos."),
+            consequence_easy_en=("3000 files in one folder → chaos."),
         ),
     ),
 )
@@ -944,9 +944,9 @@ _s3_d2 = Decision(
             label_pl="Brak standaryzacji",
             label_en="None",
             is_correct=False,
-            consequence_easy_pl=("Każdy szpital ma inne nazwy kolumn -> niemożliwa meta-analiza."),
+            consequence_easy_pl=("Każdy szpital ma inne nazwy kolumn → niemożliwa meta-analiza."),
             consequence_easy_en=(
-                "Each hospital has its own column names -> impossible meta-analysis."
+                "Each hospital has its own column names → impossible meta-analysis."
             ),
         ),
         Option(
@@ -1155,8 +1155,8 @@ _s3_d6 = Decision(
             label_pl="Brak wersjonowania",
             label_en="None",
             is_correct=False,
-            consequence_easy_pl=("Nie wiadomo co się zmieniło i kiedy -> niereprodukowalne."),
-            consequence_easy_en=("Unknown what changed and when -> irreproducible."),
+            consequence_easy_pl=("Nie wiadomo co się zmieniło i kiedy → niereprodukowalne."),
+            consequence_easy_en=("Unknown what changed and when → irreproducible."),
         ),
         Option(
             label_pl="Nadpisz plik",

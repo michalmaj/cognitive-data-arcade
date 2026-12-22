@@ -1,0 +1,114 @@
+"""Tests for the dev-only screenshot gallery and its text-issue detector."""
+
+from __future__ import annotations
+
+import pytest
+
+from tools.gallery import TextBlit, contrast_ratio, find_issues, render
+
+CANVAS = (1024, 768)
+
+
+def ok(ch: str) -> bool:
+    return True
+
+
+def blit(
+    text: str,
+    x: int,
+    y: int,
+    w: int = 100,
+    h: int = 20,
+    color: tuple[int, int, int] = (240, 240, 240),
+    bg: tuple[int, int, int] = (13, 15, 26),
+    px: int = 16,
+) -> TextBlit:
+    return TextBlit(text, (x, y, w, h), color, bg, px)
+
+
+def kinds(blits: list[TextBlit], has_glyph=ok) -> list[str]:
+    return [i.kind for i in find_issues(blits, CANVAS, has_glyph)]
+
+
+def test_text_inside_canvas_has_no_issue() -> None:
+    assert find_issues([blit("ok", 10, 10)], CANVAS, ok) == []
+
+
+def test_text_past_right_edge_is_clipped() -> None:
+    assert kinds([blit("long", 1000, 10, w=60)]) == ["clipped"]
+
+
+def test_text_above_top_edge_is_clipped() -> None:
+    assert kinds([blit("x", 10, -3)]) == ["clipped"]
+
+
+def test_overlapping_different_texts_flagged() -> None:
+    assert kinds([blit("a", 100, 100), blit("b", 110, 105)]) == ["overlap"]
+
+
+def test_stacked_lines_sharing_padding_not_flagged() -> None:
+    assert find_issues([blit("a", 100, 100), blit("b", 100, 116)], CANVAS, ok) == []
+
+
+def test_drop_shadow_of_same_text_not_flagged() -> None:
+    assert find_issues([blit("a", 100, 100), blit("a", 102, 102)], CANVAS, ok) == []
+
+
+def test_old_dim_flagged_at_body_size() -> None:
+    assert kinds([blit("d", 10, 10, color=(100, 100, 150))]) == ["contrast"]
+
+
+def test_old_dim_passes_at_large_size() -> None:
+    assert find_issues([blit("d", 10, 10, color=(100, 100, 150), px=24)], CANVAS, ok) == []
+
+
+def test_missing_glyph_flagged() -> None:
+    assert kinds([blit("🔥 3", 10, 10)], has_glyph=lambda ch: ch != "🔥") == ["glyph"]
+
+
+def test_blank_text_ignored() -> None:
+    assert find_issues([blit("   ", 2000, 10)], CANVAS, ok) == []
+
+
+def test_contrast_ratio_known_values() -> None:
+    assert contrast_ratio((0, 0, 0), (255, 255, 255)) == pytest.approx(21.0, abs=0.01)
+    assert contrast_ratio((100, 100, 150), (13, 15, 26)) == pytest.approx(3.46, abs=0.05)
+
+
+def test_render_menu_smoke(tmp_path) -> None:
+    issues = render(tmp_path, lang="pl", only=["menu"])
+    assert (tmp_path / "menu" / "00.png").exists()
+    assert "menu/00" in issues
+    assert (tmp_path / "issues.json").exists()
+
+
+# Light text on the accent-filled primary button (3.98:1) is the spec's primary
+# button pair; PR2 redesigns that component together with the menu's Start pill.
+_PRIMARY_BUTTON = "color=(240, 241, 255) bg=(99, 102, 241)"
+
+_SHARED_SCREENS = (
+    "syllabus",
+    "act-intro",
+    "quiz",
+    "reflection",
+    "module-complete",
+    "module-runner",
+    "daily-challenge",
+    "reset-confirm",
+    "onboarding",
+    "options",
+    "session-summary",
+)
+
+
+@pytest.mark.parametrize("lang", ["pl", "en"])
+def test_shared_screens_have_no_text_issues(lang: str, tmp_path) -> None:
+    issues = render(tmp_path, lang=lang, only=list(_SHARED_SCREENS))
+    assert {key.split("/")[0] for key in issues} == set(_SHARED_SCREENS)
+    problems = [
+        (key, i.kind, i.text, i.detail)
+        for key, found in issues.items()
+        for i in found
+        if _PRIMARY_BUTTON not in i.detail
+    ]
+    assert problems == []

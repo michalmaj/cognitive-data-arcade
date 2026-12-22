@@ -48,7 +48,7 @@ def _interpret(r: SimResult) -> list[tuple[str, tuple]]:
     if r.p_value < 0.05:
         lines.append((f"Różnica istotna stat. (p={r.p_value:.3f} < 0.05).", _GREEN))
     else:
-        lines.append((f"Brak istotności stat. (p={r.p_value:.3f} >= 0.05).", _RED))
+        lines.append((f"Brak istotności stat. (p={r.p_value:.3f} ≥ 0.05).", _RED))
 
     if d < 0.2:
         lines.append((f"Efekt znikomy (d={d:.2f}) — zbyt mały do wykrycia.", _RED))
@@ -167,9 +167,9 @@ class ResultsPanel:
             confirmed = r.observed_diff >= self._threshold
             color = _GREEN if confirmed else _RED
             verdict = "POTWIERDZONA" if confirmed else "OBALONA"
-            sign = ">=" if confirmed else "<"
+            sign = "≥" if confirmed else "<"
             blit(
-                f"hipoteza >= {self._threshold} ms  ->  {verdict}"
+                f"hipoteza ≥ {self._threshold} ms  →  {verdict}"
                 f"  ({r.observed_diff:.0f} {sign} {self._threshold})",
                 color,
             )

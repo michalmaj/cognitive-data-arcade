@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 import pygame
 
 from cognitive_data_arcade.engine.chart import figure_to_surface
+from cognitive_data_arcade.engine.colors import PURPLE
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.scene import Scene
 
@@ -177,7 +178,7 @@ class PhaseSessionResultScene(Scene):
         ty = _CHART_Y + _CHART_H + 10
 
         for hdr, cx in zip(headers, col_xs):
-            s = get_font(11).render(hdr, True, (155, 89, 182))
+            s = get_font(11).render(hdr, True, PURPLE)
             surface.blit(s, (cx, ty))
         ty += 20
         pygame.draw.line(surface, (60, 60, 90), (16, ty), (_W - 16, ty), 1)

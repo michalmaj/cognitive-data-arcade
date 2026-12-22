@@ -31,6 +31,7 @@ from cognitive_data_arcade.games.cognitive_dashboard.session import DashboardSes
 from cognitive_data_arcade.profile.manager import ProfileManager
 
 _PANEL = (18, 18, 42)
+_SYNTH_BUTTON_FILL = (100, 100, 150)  # the pre-refresh DIM; the white label passes AA on it
 _W, _H = 1024, 768
 
 _TASK_COLORS = [
@@ -452,7 +453,7 @@ class CognitiveDashboardScene(Scene):
         # What-if button below profile
         btn = self._wi_btn_rect()
         pygame.draw.rect(surface, _DIM, btn, 1, border_radius=4)
-        lbl = get_font(20).render("Co by było gdyby? ->", True, _ORANGE)
+        lbl = get_font(20).render("Co by było gdyby? →", True, _ORANGE)
         surface.blit(lbl, (btn.x + 8, btn.y + 5))
 
         # Finish button
@@ -463,7 +464,7 @@ class CognitiveDashboardScene(Scene):
 
     def _draw_synthetic_button(self, surface: pygame.Surface, w: int, h: int) -> None:
         btn_rect = pygame.Rect(w // 2 - 200, h - 110, 400, 44)
-        pygame.draw.rect(surface, _DIM, btn_rect, border_radius=6)
+        pygame.draw.rect(surface, _SYNTH_BUTTON_FILL, btn_rect, border_radius=6)
         lbl = get_font(24).render("S = wygeneruj dane losowe", True, _WHITE)
         surface.blit(
             lbl, (btn_rect.centerx - lbl.get_width() // 2, btn_rect.centery - lbl.get_height() // 2)

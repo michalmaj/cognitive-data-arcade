@@ -78,7 +78,7 @@ _SCENARIOS: list[Scenario] = [
         is_causal=False,
         confound_pl="Pora roku (lato)",
         explanation_pl=(
-            "Latem jest cieplej — więcej osób pływa (-> utonięcia) i je lody.\n"
+            "Latem jest cieplej — więcej osób pływa (→ utonięcia) i je lody.\n"
             "Pora roku jest wspólną przyczyną obu zmiennych!"
         ),
     ),
@@ -151,7 +151,7 @@ _SCENARIOS: list[Scenario] = [
         confound_pl="",
         explanation_pl=(
             "Eksperymenty ze zmienionym snem potwierdzają przyczynowość.\n"
-            "Mniej snu -> wolniejsze przetwarzanie poznawcze -> dłuższy RT."
+            "Mniej snu → wolniejsze przetwarzanie poznawcze → dłuższy RT."
         ),
     ),
     Scenario(
@@ -162,7 +162,7 @@ _SCENARIOS: list[Scenario] = [
         is_causal=True,
         confound_pl="",
         explanation_pl=(
-            "Eksperymenty potwierdzają: więcej nauki -> lepszy wynik.\n"
+            "Eksperymenty potwierdzają: więcej nauki → lepszy wynik.\n"
             "Uwaga: zdolności bazowe też mają rolę (zmienna moderująca)!"
         ),
     ),

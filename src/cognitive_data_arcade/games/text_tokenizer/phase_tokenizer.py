@@ -43,14 +43,14 @@ class _Toggle:
         return False
 
     def draw(self, surface: pygame.Surface) -> None:
-        knob_x = self.x + 36 if self.on else self.x + 2
+        knob_x = self.x + 18 if self.on else self.x + 2
         track_col = _GREEN if self.on else (60, 60, 80)
         pygame.draw.rect(surface, track_col, (self.x, self.y + 12, 32, 14), border_radius=7)
         pygame.draw.circle(surface, _WHITE, (knob_x + 6, self.y + 19), 6)
         font = get_font(12)
         lbl = font.render(self.label, True, _WHITE if self.on else _DIM)
         surface.blit(lbl, (self.x + 44, self.y + 10))
-        hint_s = get_font(10).render(self.hint, True, (80, 80, 120))
+        hint_s = get_font(10).render(self.hint, True, _DIM)
         surface.blit(hint_s, (self.x + 44, self.y + 26))
 
 
@@ -61,8 +61,8 @@ class PhaseTokenizerScene(Scene):
         self._done = False
 
         self._toggles = [
-            _Toggle("Male litery", '"CZAS" -> "czas"', 8, 60, default=True),
-            _Toggle("Usun interpunkcje", '"reakcji," -> "reakcji"', 8, 112, default=True),
+            _Toggle("Male litery", '"CZAS" → "czas"', 8, 60, default=True),
+            _Toggle("Usun interpunkcje", '"reakcji," → "reakcji"', 8, 112, default=True),
             _Toggle("Usun stop words", "ze, się, i, w...", 8, 164, default=False),
         ]
         self._chip_rects: list[pygame.Rect] = []

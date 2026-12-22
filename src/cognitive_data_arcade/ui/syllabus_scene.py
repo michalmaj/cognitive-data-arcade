@@ -5,8 +5,9 @@ from __future__ import annotations
 import pygame
 
 from cognitive_data_arcade.data.act_content import ACT_INTROS
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.badges import _MODULE_LESSONS
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine.fonts import fit_text, get_font
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.profile.manager import ProfileManager
@@ -18,10 +19,36 @@ _SURFACE2 = (30, 32, 56)
 _ACCENT = (99, 102, 241)
 _ACCENT_LIGHT = (129, 140, 248)
 _TEXT = (240, 241, 255)
-_DIM = (90, 96, 144)
+_DIM = colors.DIM
 _DONE = (74, 222, 128)
 _HOVER_BORDER = (160, 163, 255)
 _TOPBAR_H = 52
+_CARD_PAD_X = 12
+_DESC_TOP = 56  # description starts this far below the card top
+_COUNT_GAP = 24 + 6  # space kept free above the card bottom for the lesson count
+
+
+def _desc_lines(text: str, font: pygame.font.Font, max_w: int, max_lines: int) -> list[str]:
+    """Word-wrap *text* to *max_w* pixels; hard breaks count as spaces.
+
+    At most *max_lines* lines are returned; the last one ends with an ellipsis
+    when text had to be dropped.
+    """
+    lines: list[str] = []
+    current = ""
+    for word in text.split():
+        candidate = f"{current} {word}".strip()
+        if current and font.size(candidate)[0] > max_w:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    if len(lines) > max_lines:
+        lines = lines[:max_lines]
+        lines[-1] = fit_text(font, lines[-1] + " …", max_w)
+    return [fit_text(font, line, max_w) for line in lines]
 
 
 class SyllabusScene(Scene):
@@ -149,7 +176,7 @@ class SyllabusScene(Scene):
 
             # Act chip
             act_label = f"AKT {idx + 1}" if is_pl else f"ACT {idx + 1}"
-            act_surf = get_font(13).render(act_label, True, _ACCENT)
+            act_surf = get_font(13).render(act_label, True, colors.ACCENT_LIGHT)
             surface.blit(act_surf, (cx + 12, cy + 10))
 
             # DONE badge (top-right)
@@ -158,21 +185,23 @@ class SyllabusScene(Scene):
                 done_surf = get_font(13).render(done_label, True, _DONE)
                 surface.blit(done_surf, (cx + card_w - done_surf.get_width() - 12, cy + 10))
 
-            # Short title (Unicode OK — Space Grotesk)
+            # Short title (Unicode OK — bundled Inter)
             title_key = "short_title_pl" if is_pl else "short_title_en"
             title_surf = get_font(18).render(ACT_INTROS[idx][title_key], True, _TEXT)
             surface.blit(title_surf, (cx + 12, cy + 30))
 
-            # Description (2 lines)
+            # Description, wrapped to the card
             desc_key = "desc_pl" if is_pl else "desc_en"
             desc_font = get_font(14)
-            desc_y = cy + 56
-            for line in ACT_INTROS[idx][desc_key].split("\n"):
-                if not line.strip():
-                    continue
+            line_h = desc_font.get_height() + 2
+            max_lines = (card_h - _DESC_TOP - _COUNT_GAP) // line_h
+            desc_y = cy + _DESC_TOP
+            for line in _desc_lines(
+                ACT_INTROS[idx][desc_key], desc_font, card_w - 2 * _CARD_PAD_X, max_lines
+            ):
                 ds = desc_font.render(line, True, _DIM)
-                surface.blit(ds, (cx + 12, desc_y))
-                desc_y += desc_font.get_height() + 2
+                surface.blit(ds, (cx + _CARD_PAD_X, desc_y))
+                desc_y += line_h
 
             # Lesson count (bottom)
             lessons = _MODULE_LESSONS[idx]

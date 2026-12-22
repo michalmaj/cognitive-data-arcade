@@ -54,7 +54,7 @@ _N_SIM = 1000
 _POPUPS_A: dict[str, ContextInfo] = {
     "slider_n": ContextInfo(
         title="N na grupę",
-        body="Liczba uczestników w każdej z dwóch grup. Większe N -> mniejszy błąd standardowy -> łatwiej wykryć efekt.",
+        body="Liczba uczestników w każdej z dwóch grup. Większe N → mniejszy błąd standardowy → łatwiej wykryć efekt.",
         impact="Przesuń N do 300 przy d=0.10 — p spadnie poniżej 0.05 mimo trywialnego efektu!",
     ),
     "slider_d": ContextInfo(

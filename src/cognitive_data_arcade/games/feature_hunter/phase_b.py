@@ -238,7 +238,7 @@ class PhaseBScene(Scene):
         pygame.draw.rect(surface, _RED, (0, _CZONE_Y, _BIN_W, _CZONE_H), 2)
         lbl = get_font(15).render("SZUM", True, _RED)
         surface.blit(lbl, (_BIN_W // 2 - lbl.get_width() // 2, _CZONE_Y + 10))
-        arrow = get_font(18).render("<--", True, _RED)
+        arrow = get_font(18).render("←", True, _RED)
         surface.blit(arrow, (_BIN_W // 2 - arrow.get_width() // 2, _CZONE_Y + 32))
         y_off = _CZONE_Y + 60
         for c in self._cards:
@@ -252,7 +252,7 @@ class PhaseBScene(Scene):
         pygame.draw.rect(surface, _GREEN, (_W - _BIN_W, _CZONE_Y, _BIN_W, _CZONE_H), 2)
         lbl = get_font(13).render("PRZYDATNE", True, _GREEN)
         surface.blit(lbl, (_W - _BIN_W + (_BIN_W - lbl.get_width()) // 2, _CZONE_Y + 10))
-        arrow = get_font(18).render("-->", True, _GREEN)
+        arrow = get_font(18).render("→", True, _GREEN)
         surface.blit(arrow, (_W - _BIN_W + (_BIN_W - arrow.get_width()) // 2, _CZONE_Y + 32))
         y_off = _CZONE_Y + 60
         for c in self._cards:

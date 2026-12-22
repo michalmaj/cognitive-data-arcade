@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 import pygame
 
-from cognitive_data_arcade.engine import audio
+from cognitive_data_arcade.engine import audio, display
 from cognitive_data_arcade.engine.colors import (
     BG as _BG,
 )
@@ -170,8 +170,7 @@ class LessonReaderScene(Scene):
                     return
 
             # Left/right half click — navigate pages
-            surf = pygame.display.get_surface()
-            w = surf.get_size()[0] if surf else 1024
+            w = display.CANVAS_SIZE[0]
             if event.pos[0] >= w // 2:
                 prev = self._slides[self._idx][0]
                 self._idx = (self._idx + 1) % len(self._slides)
@@ -317,7 +316,7 @@ class LessonReaderScene(Scene):
         pygame.draw.rect(surface, _DIM, panel_rect, 1, border_radius=6)
 
         self._toc_item_rects = []
-        mouse_pos = pygame.mouse.get_pos()
+        mouse_pos = display.mouse_pos()
 
         # Max pixel width available for preview text (panel minus bullet indent and right pad)
         max_text_px = _TOC_PANEL_W - _TOC_TEXT_INDENT - _TOC_PAD

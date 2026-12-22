@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pygame
 
+from cognitive_data_arcade.engine import display
 from cognitive_data_arcade.engine.badges import (
     _MODULE_BADGES,
     _SPECIAL_BADGES,
@@ -12,6 +13,7 @@ from cognitive_data_arcade.engine.badges import (
     load_badge_icon,
     load_icon,
 )
+from cognitive_data_arcade.engine.colors import ACCENT_LIGHT, DIM, readable_on
 from cognitive_data_arcade.engine.colors import (
     BG as _BG,
 )
@@ -21,7 +23,7 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.colors import (
     WHITE as _TITLE_COLOR,
 )
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine.fonts import fit_text, get_font
 from cognitive_data_arcade.engine.i18n import Strings, level_progress, level_title
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.profile.manager import Profile, ProfileManager
@@ -29,13 +31,28 @@ from cognitive_data_arcade.ui.data_stats import compute_data_stats, compute_quiz
 
 _ITEM_COLOR = (160, 160, 160)
 _SP_COLOR = (39, 174, 96)
-_DIM_COLOR = (70, 70, 112)
+_DIM_COLOR = DIM  # was (70, 70, 112), ~2:1
 _PANEL_BG = (18, 18, 42)
 _BORDER_COLOR = (42, 42, 80)
 
 _TOPBAR_H = 96
 _LEFT_W = 210
 _FOOTER_H = 50
+
+
+def _module_badge_rects(count: int, left: int, top: int, right_edge: int) -> list[pygame.Rect]:
+    """Card rects for the module badges: up to six per row, wrapping below."""
+    per_row, gap, card_h = 6, 6, 60
+    card_w = min(125, (right_edge - left - (per_row - 1) * gap) // per_row)
+    return [
+        pygame.Rect(
+            left + (i % per_row) * (card_w + gap),
+            top + (i // per_row) * (card_h + gap),
+            card_w,
+            card_h,
+        )
+        for i in range(count)
+    ]
 
 
 class ProfileScene(Scene):
@@ -66,9 +83,7 @@ class ProfileScene(Scene):
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and not self._editing_alias:
-            surf = pygame.display.get_surface()
-            h = surf.get_size()[1] if surf else 768
-            footer_y = h - _FOOTER_H
+            footer_y = display.CANVAS_SIZE[1] - _FOOTER_H
             from cognitive_data_arcade.engine.mouse import hit
 
             if self._logout_rect and hit(self._logout_rect, event.pos):
@@ -197,30 +212,19 @@ class ProfileScene(Scene):
         streak_days = self._profile.streak_days
         if streak_days > 0:
             streak_lbl = self._font_sm.render(
-                f"* {streak_days} {self._strings.daily_streak_label}",
+                f"★ {streak_days} {self._strings.daily_streak_label}",
                 True,
-                (99, 102, 241),
+                ACCENT_LIGHT,
             )
             surface.blit(streak_lbl, (15, y))
             y += 28
 
         # ---- "Moje dane / My Data" stats card ----
         is_pl = self._strings.language == "pl"
-        card_rect = pygame.Rect(10, y, _LEFT_W - 20, 124)
-        pygame.draw.rect(surface, _PANEL_BG, card_rect, border_radius=5)
-        pygame.draw.rect(surface, (99, 102, 241), card_rect, 1, border_radius=5)
-        # left accent bar
-        pygame.draw.rect(surface, (99, 102, 241), (10, y, 3, 124), border_radius=2)
-
         card_font = get_font(13)
         val_font = get_font(15)
         tiny_font = get_font(11)
-        cy2 = y + 6
-        lbl_data = "Moje dane" if is_pl else "My Data"
-        lbl_surf2 = card_font.render(lbl_data, True, (99, 102, 241))
-        surface.blit(lbl_surf2, (16, cy2))
-        cy2 += 18
-
+        row_h, tiny_h = 18, tiny_font.get_linesize() + 2
         stats_rows = [
             ("Sesje" if is_pl else "Sessions", str(self._data_stats["sessions"])),
             (
@@ -233,12 +237,26 @@ class ProfileScene(Scene):
                 f"{self._quiz_acc}%" if self._quiz_acc is not None else "—",
             ),
         ]
+        # Height follows the content: title, the stat rows, then the path and device-ID lines.
+        card_h = 6 + row_h + len(stats_rows) * row_h + 2 * tiny_h + 6
+        card_rect = pygame.Rect(10, y, _LEFT_W - 20, card_h)
+        pygame.draw.rect(surface, _PANEL_BG, card_rect, border_radius=5)
+        pygame.draw.rect(surface, (99, 102, 241), card_rect, 1, border_radius=5)
+        # left accent bar
+        pygame.draw.rect(surface, (99, 102, 241), (10, y, 3, card_h), border_radius=2)
+
+        cy2 = y + 6
+        lbl_data = "Moje dane" if is_pl else "My Data"
+        lbl_surf2 = card_font.render(lbl_data, True, ACCENT_LIGHT)
+        surface.blit(lbl_surf2, (16, cy2))
+        cy2 += row_h
+
         for label, value in stats_rows:
             l_surf = card_font.render(label, True, _ITEM_COLOR)
             v_surf = val_font.render(value, True, _SP_COLOR)
             surface.blit(l_surf, (16, cy2))
             surface.blit(v_surf, (_LEFT_W - 15 - v_surf.get_width(), cy2 - 1))
-            cy2 += 17
+            cy2 += row_h
 
         # Storage path (abbreviated to fit narrow left column)
         data_dir = self._pm.paths.generated_data_dir
@@ -250,16 +268,18 @@ class ProfileScene(Scene):
             path_str = str(data_dir)
         if len(path_str) > 26:
             path_str = path_str[:23] + "..."
-        path_surf = tiny_font.render(path_str, True, _DIM_COLOR)
-        surface.blit(path_surf, (16, cy2 + 2))
-        cy2 += 15
+        path_surf = tiny_font.render(
+            fit_text(tiny_font, path_str, card_rect.w - 12), True, _DIM_COLOR
+        )
+        surface.blit(path_surf, (16, cy2))
+        cy2 += tiny_h
 
         # Device ID (first 8 hex chars — pseudonymous, not anonymous)
         profile_for_uuid = self._pm.load()
         uid_short = profile_for_uuid.device_uuid[:8] if profile_for_uuid.device_uuid else "?"
         uid_lbl = "ID urz." if is_pl else "Device ID"
         uid_surf = tiny_font.render(f"{uid_lbl}: {uid_short}...", True, _DIM_COLOR)
-        surface.blit(uid_surf, (16, cy2 + 2))
+        surface.blit(uid_surf, (16, cy2))
 
         y = card_rect.bottom + 8
         # ---- end "Moje dane" card ----
@@ -289,7 +309,9 @@ class ProfileScene(Scene):
         is_pl = self._strings.language == "pl"
         logout_y = h - _FOOTER_H - 30
         logout_lbl = "Wyloguj i zresetuj dane" if is_pl else "Log out & reset data"
-        logout_surf = get_font(13).render(logout_lbl + "  x", True, (180, 60, 60))
+        logout_surf = get_font(13).render(
+            logout_lbl + "  ×", True, readable_on((180, 60, 60), (10, 10, 20))
+        )
         lx = 15
         self._logout_rect = pygame.Rect(lx, logout_y, _LEFT_W - 20, 20)
         surface.blit(logout_surf, (lx, logout_y))
@@ -354,15 +376,12 @@ class ProfileScene(Scene):
         completed_set = set(self._profile.completed_lessons)
         mod_earned = {b.id for b in earned_badges(completed_set)} | set(self._profile.badges)
         mod_icon_size = 36
-        mod_card_w = 90
-        mod_card_h = 60
-        mod_gap = 6
         from cognitive_data_arcade.engine.badges import _STREAK_BADGES
 
         all_mod_badges = _MODULE_BADGES + _SPECIAL_BADGES + _STREAK_BADGES
-        for i, mb in enumerate(all_mod_badges):
-            bx = right_x + i * (mod_card_w + mod_gap)
-            by = ry
+        card_rects = _module_badge_rects(len(all_mod_badges), right_x, ry, w - 10)
+        for mb, card in zip(all_mod_badges, card_rects):
+            bx, by, mod_card_w, mod_card_h = card.x, card.y, card.w, card.h
             is_earned = mb.id in mod_earned
             border_col = _HIGHLIGHT_COLOR if is_earned else _BORDER_COLOR
             pygame.draw.rect(surface, _PANEL_BG, (bx, by, mod_card_w, mod_card_h), border_radius=5)
@@ -378,8 +397,11 @@ class ProfileScene(Scene):
                     icon = dark
                 surface.blit(icon, (bx + (mod_card_w - mod_icon_size) // 2, by + 4))
             name = mb.name_pl if self._strings.language == "pl" else mb.name_en
-            name_surf = get_font(13).render(
-                name[:10], True, _HIGHLIGHT_COLOR if is_earned else _DIM_COLOR
+            name_font = get_font(13)
+            name_surf = name_font.render(
+                fit_text(name_font, name, mod_card_w - 6),
+                True,
+                _HIGHLIGHT_COLOR if is_earned else _DIM_COLOR,
             )
             surface.blit(
                 name_surf, (bx + mod_card_w // 2 - name_surf.get_width() // 2, by + mod_card_h - 18)
@@ -396,7 +418,9 @@ class ProfileScene(Scene):
         edit_surf = self._font_label.render(self._strings.label_edit_alias, True, _DIM_COLOR)
         surface.blit(edit_surf, (200, footer_y + 15))
 
-        reset_surf = self._font_label.render(self._strings.label_reset, True, (160, 60, 60))
+        reset_surf = self._font_label.render(
+            self._strings.label_reset, True, readable_on((160, 60, 60), _PANEL_BG)
+        )
         surface.blit(reset_surf, (390, footer_y + 15))
 
         syllabus_surf = self._font_label.render(self._strings.label_syllabus, True, _DIM_COLOR)

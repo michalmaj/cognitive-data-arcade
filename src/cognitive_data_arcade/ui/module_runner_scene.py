@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pygame
 
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.fonts import get_font, get_font_medium
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
@@ -16,7 +17,7 @@ _SURFACE2 = (30, 32, 56)
 _ACCENT = (99, 102, 241)
 _ACCENT_LIGHT = (129, 140, 248)
 _TEXT = (240, 241, 255)
-_TEXT_DIM = (90, 96, 144)
+_TEXT_DIM = colors.DIM
 _TEXT_DARK = (61, 64, 96)
 _DONE_COLOR = (74, 222, 128)
 _TOPBAR_H = 56
@@ -181,7 +182,7 @@ class ModuleRunnerScene(Scene):
         pygame.draw.rect(surface, _SURFACE, (0, 0, _W, _TOPBAR_H))
         pygame.draw.line(surface, _SURFACE2, (0, _TOPBAR_H), (_W, _TOPBAR_H))
 
-        back_lbl = get_font(20).render("<  menu", True, _TEXT_DARK)
+        back_lbl = get_font(20).render("<  menu", True, _TEXT_DIM)
         surface.blit(back_lbl, (20, (_TOPBAR_H - back_lbl.get_height()) // 2))
 
         lang = self._strings.language
@@ -233,7 +234,7 @@ class ModuleRunnerScene(Scene):
                 num_surf = get_font(13).render(str(i + 1), True, _TEXT)
             else:
                 pygame.draw.circle(surface, _SURFACE2, (cx, y_center), circle_r)
-                num_surf = get_font(13).render(str(i + 1), True, _TEXT_DARK)
+                num_surf = get_font(13).render(str(i + 1), True, _TEXT_DIM)
             surface.blit(
                 num_surf, (cx - num_surf.get_width() // 2, y_center - num_surf.get_height() // 2)
             )
@@ -320,7 +321,7 @@ class ModuleRunnerScene(Scene):
             elif is_current:
                 bg, fg = _ACCENT, _TEXT
             else:
-                bg, fg = _BG, _TEXT_DARK
+                bg, fg = _BG, _TEXT_DIM
             pygame.draw.rect(surface, bg, (bx, bar_y, cell_w, 24), border_radius=3)
             if is_current:
                 pygame.draw.rect(
@@ -337,7 +338,7 @@ class ModuleRunnerScene(Scene):
             txt = "strzalki = prev/next  |  ENTER = Zagraj  |  T = Teoria  |  ESC = menu"
         else:
             txt = "arrows = prev/next  |  ENTER = Play  |  T = Theory  |  ESC = menu"
-        hint = get_font(16).render(txt, True, _TEXT_DARK)
+        hint = get_font(16).render(txt, True, _TEXT_DIM)
         surface.blit(
             hint,
             (_W // 2 - hint.get_width() // 2, hint_y + (_HINTBAR_H - hint.get_height()) // 2),

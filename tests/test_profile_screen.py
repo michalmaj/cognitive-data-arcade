@@ -97,3 +97,27 @@ def test_r_key_opens_reset_confirm(tmp_path: Path) -> None:
     scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_r, mod=0, unicode="r"))
     assert scene.is_done()
     assert isinstance(scene.next_scene(), ResetConfirmScene)
+
+
+def test_module_badges_wrap_inside_the_canvas() -> None:
+    from cognitive_data_arcade.ui.profile_screen import _module_badge_rects
+
+    rects = _module_badge_rects(11, left=230, top=360, right_edge=1014)
+    assert len(rects) == 11
+    assert all(r.right <= 1014 for r in rects)
+    assert len({r.y for r in rects}) == 2  # two rows
+    for i, a in enumerate(rects):
+        for b in rects[i + 1 :]:
+            assert not a.colliderect(b)
+
+
+def test_module_badge_cards_are_wide_enough_for_names() -> None:
+    from cognitive_data_arcade.engine.badges import _MODULE_BADGES
+    from cognitive_data_arcade.engine.fonts import get_font
+    from cognitive_data_arcade.ui.profile_screen import _module_badge_rects
+
+    pygame.init()
+    card = _module_badge_rects(11, left=230, top=360, right_edge=1014)[0]
+    font = get_font(13)
+    for b in _MODULE_BADGES:
+        assert font.size(b.name_en)[0] <= card.w - 6

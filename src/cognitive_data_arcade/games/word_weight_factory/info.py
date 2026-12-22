@@ -11,7 +11,7 @@ def get_game_info(strings: Strings) -> GameInfo:
             title="Word Weight Factory",
             description_lines=[
                 "Obserwuj jak tekst staje się wektorem liczb.",
-                "Pipeline: Korpus -> BoW -> TF -> IDF -> TF-IDF.",
+                "Pipeline: Korpus → BoW → TF → IDF → TF-IDF.",
                 "Zmien preprocessing i obserwuj zmiany w macierzy.",
             ],
             key_bindings=[
@@ -23,7 +23,7 @@ def get_game_info(strings: Strings) -> GameInfo:
         title="Word Weight Factory",
         description_lines=[
             "Watch text become a vector of numbers.",
-            "Pipeline: Corpus -> BoW -> TF -> IDF -> TF-IDF.",
+            "Pipeline: Corpus → BoW → TF → IDF → TF-IDF.",
             "Change preprocessing and observe matrix changes.",
         ],
         key_bindings=[

@@ -322,3 +322,69 @@ def test_menu_includes_l21():
     assert 21 in numbers
     names = {n: name for n, name in _LESSONS}
     assert "Text Tokenizer Lab" in names[21]
+
+
+def test_input_bar_label_is_not_covered_by_the_field():
+    import pygame
+
+    from cognitive_data_arcade.engine.fonts import get_font
+    from cognitive_data_arcade.games.text_tokenizer.widgets import SharedInputBar, SharedState
+
+    pygame.init()
+    bar = SharedInputBar(SharedState())
+    assert bar._field_rect.x >= 8 + get_font(11).size("TEKST:")[0] + 4
+
+
+def test_input_bar_long_text_fits_inside_the_field():
+    import pygame
+
+    from cognitive_data_arcade.engine.fonts import get_font
+    from cognitive_data_arcade.games.text_tokenizer.widgets import SharedInputBar, SharedState
+
+    pygame.init()
+    bar = SharedInputBar(SharedState(text="W" * 140))
+    shown = bar._field_text()
+    assert shown.endswith("…")
+    assert get_font(10).size(shown)[0] <= bar._field_rect.w - 8
+
+
+def test_toggle_knob_stays_inside_its_track():
+    import pygame
+
+    from cognitive_data_arcade.games.text_tokenizer.phase_tokenizer import _Toggle
+
+    pygame.init()
+    surf = pygame.Surface((220, 60))
+    for on in (True, False):
+        surf.fill((0, 0, 0))
+        t = _Toggle("Label", "hint", 8, 0, default=on)
+        t.draw(surf)
+        # the knob is white; nothing white may sit between the track end (x+32) and the label (x+44)
+        gap = [surf.get_at((x, 19))[:3] for x in range(8 + 33, 8 + 44)]
+        assert (240, 240, 240) not in gap
+
+
+def test_frequency_chart_labels_stay_inside_the_figure(monkeypatch) -> None:
+    from cognitive_data_arcade.engine import chart
+    from cognitive_data_arcade.games.text_tokenizer import phase_frequency
+    from cognitive_data_arcade.games.text_tokenizer.engine import TokenizerState
+    from cognitive_data_arcade.games.text_tokenizer.widgets import SharedState
+
+    extents: list[float] = []
+
+    def spy(fig, size):
+        surface = chart.figure_to_surface(fig, size)
+        renderer = fig.canvas.get_renderer()
+        for label in fig.axes[0].get_yticklabels():
+            if label.get_text():
+                extents.append(label.get_window_extent(renderer).x0)
+        return surface
+
+    monkeypatch.setattr(phase_frequency, "figure_to_surface", spy)
+    freq = {"najprawdopodobniej": 3, "wykazalo": 2, "kluczowy": 1}
+    result = TokenizerState(
+        raw_tokens=list(freq), tokens=list(freq), unique_count=3, ngrams=[], freq=freq
+    )
+    phase_frequency._render_chart(result, SharedState())
+    assert extents
+    assert min(extents) >= 0

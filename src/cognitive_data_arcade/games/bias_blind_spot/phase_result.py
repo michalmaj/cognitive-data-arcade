@@ -14,6 +14,7 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.colors import (
     GREEN as _GREEN,
 )
+from cognitive_data_arcade.engine.colors import PURPLE
 from cognitive_data_arcade.engine.colors import (
     RED as _RED,
 )
@@ -34,7 +35,7 @@ _PANEL = (16, 20, 36)
 _GOLD = (243, 156, 18)
 _GREY = (60, 60, 80)
 
-_C_APP = (155, 89, 182)
+_C_APP = PURPLE
 _C_ENG = (39, 174, 96)
 _C_REG = (230, 126, 34)
 

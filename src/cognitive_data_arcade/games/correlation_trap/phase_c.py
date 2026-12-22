@@ -88,7 +88,7 @@ _POPUPS_C: dict[str, ContextInfo] = {
         impact="Ale 'wyjaśniać' nie znaczy 'powodować'!",
     ),
     "swap_btn": ContextInfo(
-        title="Zamień osie (<->)",
+        title="Zamień osie (↔)",
         body=("Zamienia X i Y miejscami. Wykres się obraca,\nale r Pearsona pozostaje identyczne!"),
         impact="Dowód że korelacja Pearsona jest symetryczna: r(X,Y) = r(Y,X).",
     ),
@@ -275,7 +275,7 @@ class PhaseCScene(Scene):
         area.blit(f14.render("Oś Y:", True, _DIM), (310, (_TOP_H - f14.get_height()) // 2))
         pygame.draw.rect(area, (18, 18, 60), self._swap_rect, border_radius=4)
         pygame.draw.rect(area, (52, 152, 219), self._swap_rect, 1, border_radius=4)
-        sw_lbl = "<->"
+        sw_lbl = "↔"
         sw_tw = f14.size(sw_lbl)[0]
         area.blit(
             f14.render(sw_lbl, True, (52, 152, 219)),

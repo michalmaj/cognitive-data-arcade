@@ -8,6 +8,7 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.colors import (
     DIM as _DIM,
 )
+from cognitive_data_arcade.engine.colors import PURPLE
 from cognitive_data_arcade.engine.colors import (
     WHITE as _WHITE,
 )
@@ -17,7 +18,7 @@ from cognitive_data_arcade.games.recommendation_bubble.game_state import GameSta
 
 _W, _H = 1024, 768
 _PANEL = (20, 14, 30)
-_C_USER = (155, 89, 182)
+_C_USER = PURPLE
 _C_CURATOR = (39, 174, 96)
 _C_ALGO = (230, 126, 34)
 

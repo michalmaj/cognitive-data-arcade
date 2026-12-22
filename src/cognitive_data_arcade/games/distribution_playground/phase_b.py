@@ -213,7 +213,7 @@ class PhaseBScene(Scene):
 
         if self._success:
             area.blit(
-                get_font(18).render("Świetnie! Dalej >>", True, _GREEN), (_LEFT_W + 8, _AREA_H - 60)
+                get_font(18).render("Świetnie! Dalej →", True, _GREEN), (_LEFT_W + 8, _AREA_H - 60)
             )
 
         # Info block: left panel, below sliders (max slider y ~ 296)

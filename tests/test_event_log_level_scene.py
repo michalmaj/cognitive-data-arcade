@@ -132,3 +132,31 @@ def test_not_done_initially():
     scene = _make_scene()
     assert not scene.is_done()
     assert scene.next_scene() is None
+
+
+def test_all_experiment_tiles_fit_on_the_canvas():
+    from cognitive_data_arcade.games.event_log_detective.scenarios import SCENARIOS
+
+    for i in range(len(SCENARIOS)):
+        assert _tile_rect(i, _ROW1_Y).right <= 1024 - 16
+
+
+def test_long_subtitles_fit_inside_their_tile():
+    from cognitive_data_arcade.ui.event_log_level_scene import _TILE_W, _fit_subtitle
+
+    pygame.init()
+    for text in ("Wieloośrodkowe Badanie Kliniczne", "Eksperyment Online", "RT Lab"):
+        font, shown = _fit_subtitle(text, _TILE_W - 12)
+        assert font.size(shown)[0] <= _TILE_W - 12
+        assert font.get_height() >= 13 + 2  # never below an effective 13 px
+    font, shown = _fit_subtitle("RT Lab", _TILE_W - 12)
+    assert shown == "RT Lab"
+
+
+def test_truncated_subtitle_ends_on_a_whole_word():
+    from cognitive_data_arcade.ui.event_log_level_scene import _fit_subtitle
+
+    pygame.init()
+    _font, shown = _fit_subtitle("Wieloośrodkowe Badanie Kliniczne", 178)
+    assert shown.endswith("…")
+    assert shown[:-1].rstrip() in ("Wieloośrodkowe", "Wieloośrodkowe Badanie")

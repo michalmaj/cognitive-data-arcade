@@ -4,6 +4,7 @@ from typing import Any
 
 import pygame
 
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.colors import BG as _BG
 from cognitive_data_arcade.engine.colors import DIM as _DIM
 from cognitive_data_arcade.engine.colors import ORANGE
@@ -136,7 +137,9 @@ class ReflectionScene(Scene):
                 pygame.draw.rect(surface, color, border_rect, border_radius=3)
 
                 label_text = card.get("label", "").upper()
-                label_surf = self._font_card_label.render(label_text, True, color)
+                label_surf = self._font_card_label.render(
+                    label_text, True, colors.readable_on(color, _CARD_BG)
+                )
                 surface.blit(label_surf, (card_x + _CARD_PAD, card_y + _CARD_PAD))
 
                 body_lines = _wrap(card.get("text", ""), self._font_card_body, body_wrap_w)

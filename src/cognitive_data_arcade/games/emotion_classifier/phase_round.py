@@ -37,6 +37,7 @@ from cognitive_data_arcade.engine.colors import (
 )
 
 _TOP_BG = (12, 12, 30)
+_BUTTON_FILL = (146, 84, 171)  # darker than PURPLE so the white label passes AA
 _PANEL_BG = (12, 12, 30)
 _AMBER = (240, 165, 0)
 _GREY = (80, 80, 100)
@@ -200,7 +201,7 @@ class PhaseRoundScene(Scene):
             self._draw_hint_box(surface, hint_text, legend_y + 36)
 
         # SUBMIT button
-        pygame.draw.rect(surface, _PURPLE, _SUBMIT_RECT, border_radius=8)
+        pygame.draw.rect(surface, _BUTTON_FILL, _SUBMIT_RECT, border_radius=8)
         btn_lbl = get_font(15).render("ZATWIERDŹ (SPACJA)", True, _WHITE)
         surface.blit(
             btn_lbl,
@@ -258,7 +259,7 @@ class PhaseRoundScene(Scene):
                 total += lex_score
                 slbl = font11.render(f"{lex_score:+d}", True, _GREEN if lex_score > 0 else _RED)
             else:
-                slbl = font11.render("nie w słowniku", True, _GREY)
+                slbl = font11.render("nie w słowniku", True, _DIM)
             surface.blit(
                 slbl,
                 (_PANEL_X + _PANEL_W - slbl.get_width() - 16, y + (26 - slbl.get_height()) // 2),
@@ -292,9 +293,9 @@ class PhaseRoundScene(Scene):
         surface.blit(vlbl, (vbox.centerx - vlbl.get_width() // 2, y + 22))
         y += 62
 
-        note = get_font(10).render("Leksykon liczy sumę wag.", True, _GREY)
+        note = get_font(10).render("Leksykon liczy sumę wag.", True, _DIM)
         surface.blit(note, (_PANEL_X + 16, y))
-        note2 = get_font(10).render("Negacja? Ironia? Sam nie rozumie.", True, _GREY)
+        note2 = get_font(10).render("Negacja? Ironia? Sam nie rozumie.", True, _DIM)
         surface.blit(note2, (_PANEL_X + 16, y + 14))
 
     def is_done(self) -> bool:

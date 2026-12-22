@@ -10,6 +10,7 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.colors import (
     DIM as _DIM,
 )
+from cognitive_data_arcade.engine.colors import readable_on
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.recommendation_bubble.game_state import (
@@ -108,7 +109,7 @@ class PhaseAlgoScene(Scene):
             eng = ENGAGEMENT[cat]
             pygame.draw.rect(surface, (20, 20, 40), rect, border_radius=6)
             pygame.draw.rect(surface, color, rect, 1, border_radius=6)
-            lbl = get_font(17).render(cat, True, color)
+            lbl = get_font(17).render(cat, True, readable_on(color, (20, 20, 40)))
             surface.blit(lbl, (rect.x + 12, rect.y + 16))
             eng_s = get_font(15).render(f"+{eng}", True, (46, 204, 113))
             surface.blit(eng_s, (rect.right - eng_s.get_width() - 12, rect.y + 16))

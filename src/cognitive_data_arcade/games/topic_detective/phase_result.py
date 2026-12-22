@@ -57,10 +57,10 @@ def _calc_stats(round_results: list[dict]) -> dict[str, tuple[int, int]]:
 
 def _stars(score: int) -> str:
     if score >= 120:
-        return "* * *"
+        return "★★★"
     if score >= 80:
-        return "* *  "
-    return "*    "
+        return "★★☆"
+    return "★☆☆"
 
 
 class PhaseResultScene(Scene):
@@ -172,7 +172,7 @@ class PhaseResultScene(Scene):
         for pct in (0, 50, 100):
             y = bottom - int(pct / 100 * max_h)
             pygame.draw.line(surface, (35, 35, 55), (chart_x, y), (chart_x + chart_w, y))
-            pl = font10.render(f"{pct}%", True, _GREY)
+            pl = font10.render(f"{pct}%", True, _DIM)
             surface.blit(pl, (chart_x - pl.get_width() - 4, y - pl.get_height() // 2))
 
         for i, t in enumerate(types):

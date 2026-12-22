@@ -8,6 +8,7 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.colors import (
     DIM as _DIM,
 )
+from cognitive_data_arcade.engine.colors import PURPLE
 from cognitive_data_arcade.engine.colors import (
     WHITE as _WHITE,
 )
@@ -24,7 +25,7 @@ _W, _H = 1024, 768
 _PANEL = (20, 14, 30)
 _GOLD = (243, 156, 18)
 _GREY = (60, 60, 80)
-_C_USER = (155, 89, 182)
+_C_USER = PURPLE
 _C_CURATOR = (39, 174, 96)
 _C_ALGO = (230, 126, 34)
 

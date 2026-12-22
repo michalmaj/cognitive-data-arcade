@@ -5,6 +5,7 @@ from __future__ import annotations
 import pygame
 
 from cognitive_data_arcade.data.act_content import ACT_INTROS
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.colors import BG as _BG
 from cognitive_data_arcade.engine.colors import WHITE as _WHITE
 from cognitive_data_arcade.engine.fonts import get_font
@@ -13,7 +14,7 @@ from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.profile.manager import ProfileManager
 
 _ACCENT = (99, 102, 241)
-_DIM = (90, 96, 144)
+_DIM = colors.DIM
 _SURFACE = (22, 24, 40)
 
 
@@ -74,7 +75,7 @@ class ActIntroScene(Scene):
         act_num = get_font(16).render(
             f"AKT {self._module_idx + 1} / 6" if is_pl else f"ACT {self._module_idx + 1} / 6",
             True,
-            _ACCENT,
+            colors.ACCENT_LIGHT,
         )
         surface.blit(act_num, (60, 24))
 
@@ -100,7 +101,7 @@ class ActIntroScene(Scene):
 
         # Hint at bottom
         hint_text = "SPACJA - zaczynamy" if is_pl else "SPACE - let's go"
-        hint = get_font(18).render(hint_text, True, (60, 63, 110))
+        hint = get_font(18).render(hint_text, True, _DIM)
         surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 44))
 
 

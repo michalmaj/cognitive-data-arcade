@@ -123,3 +123,26 @@ def test_menu_has_lesson_27():
 
     lesson_nums = [num for num, _ in _LESSONS]
     assert 27 in lesson_nums
+
+
+def test_button_labels_fit_inside_their_buttons():
+    import pygame
+
+    pygame.init()
+    from cognitive_data_arcade.games.social_network.game import SocialNetworkScene
+
+    s = SocialNetworkScene()
+    pairs = [
+        (s._btn_add_node, "+ Wezel"),
+        (s._btn_add_edge, "- Krawedz"),
+        (s._btn_random, "Random"),
+        (s._btn_scale_free, "Scale-free"),
+        (s._btn_clear, "Wyczysc"),
+        (s._btn_hub, "Od huba"),
+        (s._btn_periphery, "Od peryferium"),
+        (s._btn_step, "Krok"),
+        (s._btn_auto, "Auto"),
+        (s._btn_reset_spread, "Reset spreadu"),
+    ]
+    for rect, label in pairs:
+        assert s._font_btn.size(label)[0] <= rect.w - 8, label

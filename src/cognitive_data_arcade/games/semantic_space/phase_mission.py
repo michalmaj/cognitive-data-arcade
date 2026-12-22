@@ -295,14 +295,14 @@ class PhaseMissionScene(Scene):
             desc = get_font(13).render("Ktory wezel nie pasuje do grupy?", True, _DIM)
             surface.blit(desc, (16, y))
             y += 28
-            note = get_font(11).render("(tylko 4 wezly sa aktywne)", True, _GREY)
+            note = get_font(11).render("(tylko 4 wezly sa aktywne)", True, _DIM)
             surface.blit(note, (16, y))
             y += 24
         elif m.type == "bridge":
             desc = get_font(13).render("Znajdz slowo laczace dwa klastry:", True, _DIM)
             surface.blit(desc, (16, y))
             y += 28
-            note = get_font(11).render("Szukaj wezla na granicy kolorow.", True, _GREY)
+            note = get_font(11).render("Szukaj wezla na granicy kolorow.", True, _DIM)
             surface.blit(note, (16, y))
             y += 24
             if self._selected:
@@ -320,12 +320,12 @@ class PhaseMissionScene(Scene):
             if get_font(11).size(candidate)[0] <= _LEFT_W - 32:
                 line = candidate
             else:
-                surf = get_font(11).render(line, True, _GREY)
+                surf = get_font(11).render(line, True, _DIM)
                 surface.blit(surf, (16, hy))
                 hy += 16
                 line = word
         if line:
-            surf = get_font(11).render(line, True, _GREY)
+            surf = get_font(11).render(line, True, _DIM)
             surface.blit(surf, (16, hy))
 
         if self._can_submit():

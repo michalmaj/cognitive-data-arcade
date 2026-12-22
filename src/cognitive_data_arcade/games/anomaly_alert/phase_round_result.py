@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pygame
 
+from cognitive_data_arcade.engine.colors import PURPLE
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.scene import Scene
 
@@ -34,6 +35,24 @@ _PANEL = (18, 18, 42)
 _AMBER = (243, 156, 18)
 
 _NEXT_RECT = pygame.Rect(690, 650, 324, 44)
+
+
+def _insight_lines(text: str) -> list[str]:
+    """Word-wrap the round insight to the width left of the score panel."""
+    font = get_font(11)
+    max_w = _PANEL_X - 8
+    lines: list[str] = []
+    current = ""
+    for word in text.split():
+        candidate = f"{current} {word}".strip()
+        if current and font.size(candidate)[0] > max_w:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    return lines
 
 
 class PhaseRoundResultScene(Scene):
@@ -100,8 +119,11 @@ class PhaseRoundResultScene(Scene):
         from cognitive_data_arcade.games.anomaly_alert.scenarios import SCENARIOS
 
         scenario = SCENARIOS[self._round_idx]
-        ins_surf = get_font(11).render(scenario.insight_pl[:95], True, (155, 89, 182))
-        surface.blit(ins_surf, (4, _CHART_Y + _CHART_H + 4))
+        font = get_font(11)
+        y = _CHART_Y + _CHART_H + 4
+        for line in _insight_lines(scenario.insight_pl):
+            surface.blit(font.render(line, True, PURPLE), (4, y))
+            y += font.get_linesize()
 
         # Right panel -- score breakdown
         pygame.draw.rect(surface, _PANEL, (_PANEL_X, 0, _W - _PANEL_X, _H))
@@ -150,7 +172,7 @@ class PhaseRoundResultScene(Scene):
         x = _PANEL_X + 12
         y = _TOP_H + 14
 
-        hdr = get_font(14).render("WYNIK RUNDY", True, (155, 89, 182))
+        hdr = get_font(14).render("WYNIK RUNDY", True, PURPLE)
         surface.blit(hdr, (x, y))
         y += 32
 

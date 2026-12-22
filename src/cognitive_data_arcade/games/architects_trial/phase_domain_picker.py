@@ -15,6 +15,7 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.colors import (
     WHITE as _WHITE,
 )
+from cognitive_data_arcade.engine.colors import readable_on
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.architects_trial.game_state import GameState
@@ -100,7 +101,7 @@ class PhaseDomainPickerScene(Scene):
             pygame.draw.rect(surface, bg, rect, border_radius=10)
             pygame.draw.rect(surface, border, rect, 2, border_radius=10)
 
-            badge_s = get_font(28).render(badge, True, _PURPLE)
+            badge_s = get_font(28).render(badge, True, readable_on(_PURPLE, bg))
             surface.blit(badge_s, (rect.x + rect.w // 2 - badge_s.get_width() // 2, rect.y + 20))
             name_s = get_font(16).render(name, True, _WHITE)
             surface.blit(name_s, (rect.x + rect.w // 2 - name_s.get_width() // 2, rect.y + 70))
@@ -114,17 +115,15 @@ class PhaseDomainPickerScene(Scene):
                     line = cand
                 else:
                     if line:
-                        ls = f12.render(line, True, _DIM)
+                        ls = f12.render(line, True, readable_on(_DIM, bg))
                         surface.blit(ls, (rect.x + 8, y))
                         y += 16
                     line = w
             if line:
-                ls = f12.render(line, True, _DIM)
+                ls = f12.render(line, True, readable_on(_DIM, bg))
                 surface.blit(ls, (rect.x + 8, y))
 
-        hint = get_font(13).render(
-            "Replay: sprobuj innych domen po zakonczeniu", True, (70, 80, 110)
-        )
+        hint = get_font(13).render("Replay: sprobuj innych domen po zakonczeniu", True, _DIM)
         surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 40))
 
         nav = get_font(13).render("Kliknij lub strzalki + ENTER", True, _DIM)

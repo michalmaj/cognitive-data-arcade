@@ -246,29 +246,32 @@ class PhaseDrawScene(Scene):
         surface.blit(get_font(10).render("test", True, _DIM), (_SCATTER.x + 84, legend_y - 6))
 
     def _draw_right_panel(self, surface: pygame.Surface) -> None:
-        rx, ry = _PANEL_R.x + 8, _PANEL_R.y + 12
+        rx = _PANEL_R.x + 8
 
+        # Section labels sit above each slider's own label row (slider.y - 18), not on the track.
         # Split slider
-        surface.blit(get_font(13).render("Podzial trening / test:", True, _DIM), (rx, ry))
-        ry += 18
+        surface.blit(
+            get_font(13).render("Podzial trening / test:", True, _DIM),
+            (rx, _SPLIT_SLIDER.y - 58),
+        )
         self._split_slider.draw(
             surface,
             label="trening",
             value_text=f"{self._split_slider.value}% / {100 - self._split_slider.value}%",
             color=_GREEN,
         )
-        ry += 50
 
         # k slider
-        surface.blit(get_font(13).render("Liczba sasiadow KNN (k):", True, _DIM), (rx, ry))
-        ry += 18
+        surface.blit(
+            get_font(13).render("Liczba sasiadow KNN (k):", True, _DIM), (rx, _K_SLIDER.y - 58)
+        )
         self._k_slider.draw(
             surface,
             label="k=1 (overfit)",
             value_text=f"k = {self._k_slider.value}",
             color=_BLUE,
         )
-        ry += 60
+        ry = _K_SLIDER.bottom + 16
 
         # Live preview
         pygame.draw.line(surface, (40, 40, 80), (rx, ry), (rx + _PANEL_R.w - 16, ry))
@@ -276,7 +279,7 @@ class PhaseDrawScene(Scene):
         surface.blit(get_font(13).render("Podglad na zywo:", True, _DIM), (rx, ry))
         ry += 22
 
-        bar_max = _PANEL_R.w - 90
+        bar_max = _PANEL_R.w - 112  # leaves room for "100%" inside the panel
         gap = (self._train_acc - self._test_acc) * 100
         for label, acc, color in [
             ("Trening", self._train_acc, _GREEN),
@@ -300,7 +303,7 @@ class PhaseDrawScene(Scene):
 
         # Star preview
         stars = compute_gap_stars(self._train_acc, self._test_acc)
-        star_str = "xxx" if stars == 3 else "xx." if stars == 2 else "x.."
+        star_str = "★" * stars + "☆" * (3 - stars)
         bonus = {3: "+20 pkt", 2: "+10 pkt", 1: "+0 pkt"}[stars]
         star_surf = get_font(18).render(star_str, True, _YELLOW)
         bonus_surf = get_font(12).render(bonus, True, _YELLOW)
