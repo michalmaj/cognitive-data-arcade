@@ -36,6 +36,7 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.colors import (
     BLUE as _BLUE,
 )
+from cognitive_data_arcade.engine.colors import DIM, readable_on
 
 _PANEL_BG = (13, 17, 23)
 _DIVIDER = (44, 62, 80)
@@ -91,6 +92,7 @@ class SocialNetworkScene(Scene):
 
         pygame.font.init()
         self._font_sm = get_font(22)
+        self._font_btn = get_font(18)  # button labels must fit 80-150 px wide buttons
         self._font_md = get_font(28)
         self._font_lg = get_font(36)
 
@@ -411,7 +413,8 @@ class SocialNetworkScene(Scene):
         pygame.draw.rect(surface, bg, rect, border_radius=3)
         border = color if active else _GREY_TEXT
         pygame.draw.rect(surface, border, rect, 1, border_radius=3)
-        txt = self._font_sm.render(label, True, color if active else _GREY_TEXT)
+        # Unselected buttons stay clickable, so their label uses readable DIM, not the border grey.
+        txt = self._font_btn.render(label, True, readable_on(color, bg) if active else DIM)
         surface.blit(txt, txt.get_rect(center=rect.center))
 
     def _draw_top_bar(self, surface: pygame.Surface) -> None:
@@ -460,7 +463,7 @@ class SocialNetworkScene(Scene):
         pygame.draw.rect(surface, _PANEL_BG, (_MID_X, _TOP_H, _MID_X, _NET_H))
         if self._right is None:
             hint = self._font_sm.render(
-                "Kliknij Random lub Scale-free zeby wygenerowac siec", True, _GREY_TEXT
+                "Kliknij Random lub Scale-free zeby wygenerowac siec", True, DIM
             )
             surface.blit(hint, hint.get_rect(center=(_MID_X + _MID_X // 2, _TOP_H + _NET_H // 2)))
         else:
@@ -481,7 +484,10 @@ class SocialNetworkScene(Scene):
 
         # p_infect slider
         lbl = self._font_sm.render(f"p_infect: {self._p_infect:.1f}", True, _BTN_TEXT)
-        surface.blit(lbl, (self._slider_rect.x, self._slider_rect.y - 16))
+        # Right of the slider: above it the label would straddle the bottom panel edge.
+        surface.blit(
+            lbl, (self._slider_rect.right + 10, self._slider_rect.centery - lbl.get_height() // 2)
+        )
         pygame.draw.rect(surface, _BTN_ACTIVE, self._slider_rect, border_radius=3)
         fill_w = int(self._slider_rect.width * (self._p_infect - 0.1) / 0.8)
         fill_rect = pygame.Rect(
