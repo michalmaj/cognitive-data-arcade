@@ -5,7 +5,7 @@ from __future__ import annotations
 CONTENT: dict[str, dict[str, list[str]]] = {
     "pl": {
         "theory": [
-            "Log zdarzeń to opatrzony znacznikiem czasu rejestr dyskretnych zdarzeń podczas eksperymentu: pojawienie się bodźca, naciśniecie klawisza, dostarczenie informacji zwrotnej. Każdy eksperyment behawioralny generuje taki log - Donders robił to ręcznie w 1868 roku; dziś robi się to automatycznie z precyzją milisekundową.",
+            "Log zdarzeń to opatrzony znacznikiem czasu rejestr dyskretnych zdarzeń podczas eksperymentu: pojawienie się bodźca, naciśnięcie klawisza, dostarczenie informacji zwrotnej. Każdy eksperyment behawioralny generuje taki log - Donders robił to ręcznie w 1868 roku; dziś robi się to automatycznie z precyzją milisekundową.",
             "Chronoskop Hippa (ok. 1843) - pierwsze urządzenie do pomiaru czasu reakcji z dokładnością do 1/1000 sekundy. Donders użył go w badaniach z 1868 roku, które zapoczątkowały chronometrię umysłową. Wcześniej pomiar czasu trwania prostych operacji umysłowych był technicznie niemożliwy.",
             "Popularne formaty danych: CSV/TSV (płaskie, czytelne dla człowieka, otwieralne wszędzie), JSON (hierarchiczny, obsługuje zagnieżdżone metadane), HDF5 (binarny, wydajny dla dużych sygnałów jak EEG), EDF/BDF (standard klinicznego EEG). Wybór formatu to kompromis między czytelnością, rozmiarem i zdolnością do reprezentowania struktury.",
             "Historia formatu CSV - format sięga roku 1972, gdy IBM używał go na komputerach mainframe. Standard RFC 4180 oficjalnie opisujący CSV powstał dopiero w 2005 roku - przez ponad 30 lat format ten był powszechnie stosowany bez żadnej formalnej specyfikacji.",

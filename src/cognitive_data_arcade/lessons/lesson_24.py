@@ -9,7 +9,7 @@ CONTENT: dict[str, dict[str, list[str]]] = {
             "Hipoteza dystrybucyjna (Harris, 1954) - 'słowa, które pojawiają się w tych samych kontekstach, mają tendencję do podobnych znaczeń'. Word2Vec (Mikolov, 2013) sformalizował tę intuicję algorytmicznie - o 59 lat po oryginalnej hipotezie. Hipoteza Harrisa leży u podstaw każdego współczesnego modelu językowego.",
             "Podobieństwo kosinusowe (cosine similarity) mierzy kąt między wektorami. Wynik bliski 1.0 = bardzo podobne, bliski 0.0 = niepowiązane, ujemny = przeciwstawne. Mierzy się kąt, nie odległość - skala wektora nie ma znaczenia.",
             "Klastry semantyczne wyłaniają się automatycznie: emocje blisko emocji, zwierzęta blisko zwierząt. Nikt nie programował tych kategorii - model nauczył się ich z kontekstu. To emergentna właściwość wynikająca wyłącznie z rozkładu słów w tekstach.",
-            "Analogie wektorowe: krol - mezczyzna + kobieta = krolowa. To odkrycie z 2013 r. (Word2Vec, Mikolov) pokazało, że embeddingi kodują relacje semantyczne jako arytmetykę wektorów.",
+            "Analogie wektorowe: król - mężczyzna + kobieta = królowa. To odkrycie z 2013 r. (Word2Vec, Mikolov) pokazało, że embeddingi kodują relacje semantyczne jako arytmetykę wektorów.",
             "Bias w embeddingach - Bolukbasi i in. (2016) wykazali, że Word2Vec koduje stereotypy płciowe: 'pielęgniarka' jest do 'kobiety' jak 'lekarz' do 'mężczyzny'. Embeddingi uczą się nie tylko struktury językowej, ale też uprzedzeń obecnych w treningowym korpusie tekstów.",
         ],
         "notes": [
