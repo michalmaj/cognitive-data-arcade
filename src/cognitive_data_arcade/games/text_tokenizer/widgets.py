@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 import pygame
 
+from cognitive_data_arcade.engine.colors import PURPLE
 from cognitive_data_arcade.engine.fonts import get_font
 
 PRESET_TWEET_PL = (
@@ -24,6 +25,7 @@ _PRESETS: list[tuple[str, str, str]] = [
 ]
 _MAX_TEXT_LEN = 180
 _BAR_H = 48
+_FIELD_X = 60  # right of the "TEKST:" label
 _W = 1024
 from cognitive_data_arcade.engine.colors import (
     BG as _BG,
@@ -65,7 +67,8 @@ class SharedInputBar:
         btn_gap = 6
         total_btns = len(_PRESETS) * (btn_w + btn_gap) + 70  # 70 for lang toggle
         field_w = _W - total_btns - 16
-        self._field_rect = pygame.Rect(8, 10, field_w, 28)
+        # The field starts after the "TEKST:" label so the label stays visible.
+        self._field_rect = pygame.Rect(_FIELD_X, 10, field_w - (_FIELD_X - 8), 28)
 
         x = field_w + 16
         self._btn_rects: list[pygame.Rect] = []
@@ -104,12 +107,23 @@ class SharedInputBar:
                 return True
         return False
 
+    def _field_text(self) -> str:
+        """The start of the text, cut with an ellipsis so it fits inside the field."""
+        font = get_font(10)
+        max_w = self._field_rect.w - 8
+        text = self._state.text
+        if font.size(text)[0] <= max_w:
+            return text
+        while text and font.size(text + "…")[0] > max_w:
+            text = text[:-1]
+        return text + "…"
+
     def draw(self, surface: pygame.Surface) -> None:
         pygame.draw.rect(surface, _BG, (0, 0, _W, _BAR_H))
         pygame.draw.line(surface, (40, 40, 70), (0, _BAR_H - 1), (_W, _BAR_H - 1))
 
         font = get_font(11)
-        lbl = font.render("TEKST:", True, (155, 89, 182))
+        lbl = font.render("TEKST:", True, PURPLE)
         surface.blit(lbl, (8, (_BAR_H - lbl.get_height()) // 2 + 2))
 
         # Text field
@@ -117,11 +131,7 @@ class SharedInputBar:
         border_col = _AMBER if self._custom_active else (50, 50, 80)
         pygame.draw.rect(surface, field_col, self._field_rect, border_radius=3)
         pygame.draw.rect(surface, border_col, self._field_rect, 1, border_radius=3)
-        text_surf = get_font(10).render(
-            self._state.text[:100] + ("..." if len(self._state.text) > 100 else ""),
-            True,
-            _WHITE,
-        )
+        text_surf = get_font(10).render(self._field_text(), True, _WHITE)
         surface.blit(
             text_surf,
             (
