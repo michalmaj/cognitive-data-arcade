@@ -185,7 +185,8 @@ class PhaseActScene(Scene):
             pygame.draw.rect(surface, _I_COLOR, (bar_x, bar_y, fill, bar_h), border_radius=4)
         pct_text = f"{frac * 100:.0f}% zarazone"
         pct_surf = get_font(13).render(pct_text, True, _I_COLOR)
-        surface.blit(pct_surf, (_W // 2 - pct_surf.get_width() // 2, bar_y + bar_h + 4))
+        # Right of the bar, so it does not collide with the hint line below.
+        surface.blit(pct_surf, (bar_x + bar_w + 10, bar_y + (bar_h - pct_surf.get_height()) // 2))
 
         # Hint line
         if spreader:
