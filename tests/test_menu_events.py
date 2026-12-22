@@ -6,7 +6,7 @@ import pygame
 import pytest
 
 from cognitive_data_arcade.engine.i18n import EN
-from cognitive_data_arcade.ui.menu import _SIDEBAR_H, _VIRTUAL_H, LessonMenuScene
+from cognitive_data_arcade.ui.menu import LessonMenuScene
 
 
 @pytest.fixture(autouse=True)
@@ -73,43 +73,28 @@ def test_enter_does_not_show_popup():
 
 def test_sidebar_click_changes_selection():
     pygame.init()
-    surface = pygame.Surface((1024, 640))
+    surface = pygame.Surface((1024, 768))
     s = _make(selected=0)
     s.draw(surface)  # populate _play_btn_rect
-    # Module 1 header: vy=0..31
-    # item 0: vy=32..67
-    # item 1: vy=68..103
-    # item 2: vy=104..139  → screen_y = 56 + 104 - 0 = 160 (center = 160+18=178)
-    click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(100, 178), button=1)
+    row_2 = next(i for i in s._layout if i.kind == "lesson" and i.index == 2)
+    click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=row_2.rect.center, button=1)
     s.handle_event(click)
     assert s._selected == 2
 
 
-def test_wheel_scrolls():
-    s = _make(selected=0)
-    scroll_before = s._scrollbar.scroll
-    wheel = pygame.event.Event(pygame.MOUSEWHEEL, y=-3)
-    s.handle_event(wheel)
-    assert s._scrollbar.scroll > scroll_before
-
-
-def test_ensure_visible_on_down_near_bottom():
-    s = _make(selected=29)  # second-to-last lesson
+def test_down_at_last_row_stays():
+    s = _make(selected=30)
     s.handle_event(_key(pygame.K_DOWN))
-    # selected is now 30 (last) — scrollbar should have scrolled to show it
-    scroll = s._scrollbar.scroll
-    max_s = max(0, _VIRTUAL_H - _SIDEBAR_H)
-    assert 0 <= scroll <= max_s
+    assert s._selected == 30
 
 
-def test_click_module_header_opens_runner():
+def test_click_run_module_button_opens_runner():
     from cognitive_data_arcade.ui.act_intro_scene import ActIntroScene
 
     pygame.init()
     s = _make()
-    # Module 0 header: vy=0, vh=32, screen_y = _TOPBAR_H + 0 - scroll(0) = 56
-    # Click at vertical centre of header row (56 + 16 = 72) within sidebar x range
-    click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(100, 72))
+    run = next(i for i in s._layout if i.kind == "run_module" and i.index == 0)
+    click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=run.rect.center)
     s.handle_event(click)
     assert s.is_done()
     assert isinstance(s.next_scene(), ActIntroScene)

@@ -42,6 +42,7 @@ class AppTutorialScene(Scene):
         self._font_hint = get_font(26)
         self._key_rows: list[tuple[str, str]] = [
             ("↑↓", strings.app_tutorial_nav),
+            ("← →", strings.app_tutorial_module),
             ("Enter", strings.app_tutorial_enter),
             ("T", strings.app_tutorial_theory),
             ("P", strings.app_tutorial_profile),

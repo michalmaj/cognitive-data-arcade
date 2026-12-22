@@ -177,18 +177,12 @@ def test_strings_has_menu_topbar_fields():
     assert hasattr(EN, "menu_lang_badge")
     assert hasattr(EN, "menu_lesson_prefix")
     assert hasattr(EN, "menu_hintbar_items")
-    assert hasattr(EN, "menu_modules")
 
 
-def test_menu_modules_has_6_entries():
+def test_menu_hintbar_items_are_8_key_label_pairs():
     from cognitive_data_arcade.engine.i18n import EN, PL
 
-    assert len(EN.menu_modules) == 6
-    assert len(PL.menu_modules) == 6
-
-
-def test_menu_hintbar_items_has_7_entries():
-    from cognitive_data_arcade.engine.i18n import EN, PL
-
-    assert len(EN.menu_hintbar_items) == 7
-    assert len(PL.menu_hintbar_items) == 7
+    for strings in (EN, PL):
+        assert len(strings.menu_hintbar_items) == 8
+        assert all(len(pair) == 2 for pair in strings.menu_hintbar_items)
+    assert [k for k, _ in EN.menu_hintbar_items] == [k for k, _ in PL.menu_hintbar_items]

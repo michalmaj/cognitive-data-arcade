@@ -4,7 +4,7 @@ All notable changes to Cognitive Data Arcade are documented here.
 
 ## [Unreleased]
 
-Visual refresh, part 1 — engine-wide typography. Students said the app looked like a cheap 90s game; this pass replaces the font, makes small text readable and fixes fullscreen.
+Visual refresh — engine-wide typography and a new main menu. Students said the app looked like a cheap 90s game; this pass replaces the font, makes small text readable, fixes fullscreen and rebuilds the main menu around the course modules.
 
 ### Changed
 
@@ -16,6 +16,7 @@ Visual refresh, part 1 — engine-wide typography. Students said the app looked 
 - **Polish diacritics** — Polish text that students read (menus, how-to-play screens, in-game labels and feedback, scenario and concept texts, lessons) now uses ą, ć, ę, ł, ń, ó, ś, ź, ż instead of plain ASCII ("Jezyk" → "Język"). Game data that games compute on (corpora, stop-word lists, lexicons, tokenizer presets) is unchanged for now.
 - **Real symbols** — ASCII stand-ins (`->`, `>=`, `*`, `>>`, `ESC`, `UP/DN`) are replaced with →, ≥, ★, ▶, Esc, ↑↓ where Inter supports them.
 - **Key names** — hints, how-to-play screens and instructions in every game write keys the way they are labelled (Enter, Esc, Tab, Backspace, Spacja / Space) and show arrow keys as ← → ↑↓, instead of ALL-CAPS stand-ins such as `ENTER`, `SPACJA`, `UP/DN` or `LEWO / PRAWO`.
+- **Main menu** — the course is shown as six modules, and only the module that holds the selected lesson is expanded, with its progress and a "Play all of module N in order" button. ↑/↓ move through lessons across modules and ←/→ jump to the next or previous module. The menu uses the whole window, so nothing needs scrolling. The "Continue course" banner moved from the top bar into the lesson panel, the top bar shows streak, progress and language chips, and the Play / Theory buttons and the hint bar show their keys as keycaps. Lesson numbers are the same on every screen that shows one — menu, module runner, checkpoint quiz, concept map, Cognitive Dashboard, home prompts and the You Were the Dataset prerequisites (The Architect's Trial is 30, You Were the Dataset is 31); the concept map ring follows that order and keeps node labels from overlapping. The lesson list now lives in `data/lesson_catalogue.py`, and shared widgets (keycap, button, chip, progress bar) in `ui/widgets.py`.
 
 ### Removed
 

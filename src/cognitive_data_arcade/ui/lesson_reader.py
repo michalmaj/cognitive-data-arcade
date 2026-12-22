@@ -21,6 +21,7 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.ui.widgets import wrap_text
 
 _SECTIONS = ("theory", "notes", "tasks")
 _LEFT = 40
@@ -53,27 +54,6 @@ def _load_content(lesson_num: int, lang: str) -> list[tuple[str, str]]:
         for text in lang_data.get(section, []):
             slides.append((section, text))
     return slides
-
-
-def _wrap(text: str, font: pygame.font.Font, max_w: int) -> list[str]:
-    lines: list[str] = []
-    for para in text.split("\n"):
-        if not para.strip():
-            lines.append("")
-            continue
-        words = para.split()
-        current = ""
-        for word in words:
-            candidate = f"{current} {word}".strip()
-            if font.size(candidate)[0] <= max_w:
-                current = candidate
-            else:
-                if current:
-                    lines.append(current)
-                current = word
-        if current:
-            lines.append(current)
-    return lines
 
 
 def _fit_text(font: pygame.font.Font, text: str, max_px: int) -> str:
@@ -267,7 +247,7 @@ class LessonReaderScene(Scene):
         pygame.draw.line(surface, _DIM, (_LEFT, _DIVIDER_Y), (w - _LEFT, _DIVIDER_Y))
 
         # Slide text
-        lines = _wrap(text, self._font_text, w - _LEFT * 2)
+        lines = wrap_text(text, self._font_text, w - _LEFT * 2)
         text_y = _TEXT_Y
         for line in lines:
             surf = self._font_text.render(line, True, _WHITE)

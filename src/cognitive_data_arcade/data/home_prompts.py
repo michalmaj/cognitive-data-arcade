@@ -3,6 +3,10 @@
 
 from __future__ import annotations
 
+from cognitive_data_arcade.data.lesson_catalogue import lesson_label
+
+_TRAP = lesson_label(14)  # Correlation Trap, as numbered in the menu
+
 HOME_PROMPTS: dict[int, dict[str, str]] = {
     0: {
         "pl": (
@@ -32,12 +36,12 @@ HOME_PROMPTS: dict[int, dict[str, str]] = {
         "pl": (
             "Zrób Daily Challenge 3x w tym tygodniu.\n"
             "W Distribution Playground: wypróbuj rozkład, którego jeszcze nie używałeś.\n"
-            "Zapisz jeden przykład z życia, który ilustruje pułapkę korelacji z lekcji 14."
+            f"Zapisz jeden przykład z życia, który ilustruje pułapkę korelacji z lekcji {_TRAP}."
         ),
         "en": (
             "Complete Daily Challenge 3x this week.\n"
             "In Distribution Playground: try a distribution you haven't used before.\n"
-            "Write down one real-life example that illustrates the correlation trap from lesson 14."
+            f"Write down one real-life example that illustrates the correlation trap from lesson {_TRAP}."
         ),
     },
     3: {

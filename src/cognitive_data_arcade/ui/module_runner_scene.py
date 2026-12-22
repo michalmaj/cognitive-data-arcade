@@ -3,12 +3,12 @@ from __future__ import annotations
 
 import pygame
 
+from cognitive_data_arcade.data.lesson_catalogue import MODULES, Lesson, lesson_label
 from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.fonts import get_font, get_font_medium
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.profile.manager import ProfileManager
-from cognitive_data_arcade.ui.menu import _LESSON_DATA, _MODULES
 
 _W, _H = 1024, 640
 _BG = (13, 15, 26)
@@ -24,10 +24,9 @@ _TOPBAR_H = 56
 _HINTBAR_H = 28
 
 
-def _module_lessons(module_idx: int) -> list[dict]:
-    """Return the LESSON_DATA dicts for the given module index (0-5)."""
-    _, _, start, count = _MODULES[module_idx]
-    return _LESSON_DATA[start : start + count]
+def _module_lessons(module_idx: int) -> tuple[Lesson, ...]:
+    """Return the catalogue lessons of the given module index (0-5)."""
+    return MODULES[module_idx].lessons
 
 
 class ModuleRunnerScene(Scene):
@@ -60,7 +59,7 @@ class ModuleRunnerScene(Scene):
 
     def _find_current_step(self, completed: set[int]) -> int:
         for i, lesson in enumerate(self._lessons):
-            if lesson["num"] not in completed:
+            if lesson.num not in completed:
                 return i
         return len(self._lessons) - 1
 
@@ -98,13 +97,18 @@ class ModuleRunnerScene(Scene):
         elif self._teoria_rect and self._teoria_rect.collidepoint(pos):
             self._launch_teoria()
 
-    def _current_lesson(self) -> dict:
+    @staticmethod
+    def _step_label(lesson: Lesson) -> str:
+        """Mini-bar label: the course number the menu shows (e.g. "05")."""
+        return lesson_label(lesson.num)
+
+    def _current_lesson(self) -> Lesson:
         return self._lessons[self._current_step]
 
     def _launch_game(self) -> None:
         from cognitive_data_arcade.ui.game_launcher import game_factory_for_with_back
 
-        lesson_num = self._current_lesson()["num"]
+        lesson_num = self._current_lesson().num
         back = ModuleRunnerScene(
             self._module_idx,
             self._pm,
@@ -121,7 +125,7 @@ class ModuleRunnerScene(Scene):
         from cognitive_data_arcade.ui.game_launcher import game_factory_for
         from cognitive_data_arcade.ui.lesson_reader import LessonReaderScene
 
-        lesson_num = self._current_lesson()["num"]
+        lesson_num = self._current_lesson().num
         back = ModuleRunnerScene(self._module_idx, self._pm, self._strings)
         self._next = LessonReaderScene(
             lesson_num,
@@ -135,7 +139,7 @@ class ModuleRunnerScene(Scene):
         profile = self._pm.load()
         self._completed = set(profile.completed_lessons)
         self._current_step = self._find_current_step(self._completed)
-        lesson_nums = {d["num"] for d in self._lessons}
+        lesson_nums = {d.num for d in self._lessons}
         if lesson_nums.issubset(self._completed):
             self._pm.clear_current_module()
             try:
@@ -186,13 +190,13 @@ class ModuleRunnerScene(Scene):
         surface.blit(back_lbl, (20, (_TOPBAR_H - back_lbl.get_height()) // 2))
 
         lang = self._strings.language
-        mname = _MODULES[self._module_idx][0] if lang == "pl" else _MODULES[self._module_idx][1]
+        mname = MODULES[self._module_idx].title(lang)
         title = get_font_medium(22).render(mname, True, _TEXT)
         surface.blit(
             title, (_W // 2 - title.get_width() // 2, (_TOPBAR_H - title.get_height()) // 2)
         )
 
-        done_in_module = sum(1 for d in self._lessons if d["num"] in self._completed)
+        done_in_module = sum(1 for d in self._lessons if d.num in self._completed)
         count_lbl = get_font(20).render(
             f"{done_in_module} / {len(self._lessons)}", True, _DONE_COLOR
         )
@@ -214,7 +218,7 @@ class ModuleRunnerScene(Scene):
             cx = x_start + i * step_w
             hit = circle_r + 6
             self._step_rects.append(pygame.Rect(cx - hit, y_center - hit, hit * 2, hit * 2))
-            lesson_num = self._lessons[i]["num"]
+            lesson_num = self._lessons[i].num
             is_done = lesson_num in self._completed
             is_current = i == self._current_step
 
@@ -258,18 +262,18 @@ class ModuleRunnerScene(Scene):
         )
         surface.blit(step_lbl, (card_x + 20, card_y + 14))
 
-        name_surf = get_font_medium(26).render(lesson["name"], True, _TEXT)
+        name_surf = get_font_medium(26).render(lesson.name, True, _TEXT)
         surface.blit(name_surf, (card_x + 20, card_y + 38))
 
         type_color = {
             "arcade": _ACCENT,
             "lab": (34, 211, 238),
             "puzzle": (251, 191, 36),
-        }.get(lesson["type"], _TEXT_DIM)
-        type_surf = get_font(18).render(lesson["type"], True, type_color)
+        }.get(lesson.type, _TEXT_DIM)
+        type_surf = get_font(18).render(lesson.type, True, type_color)
         surface.blit(type_surf, (card_x + 20, card_y + 70))
 
-        desc = lesson.get("desc_pl" if lang == "pl" else "desc_en", "")
+        desc = lesson.desc(lang)
         first_line = desc.split("\n")[0] if desc else ""
         desc_surf = get_font(18).render(first_line, True, _TEXT_DIM)
         surface.blit(desc_surf, (card_x + 20, card_y + 94))
@@ -314,7 +318,7 @@ class ModuleRunnerScene(Scene):
         for i, lesson in enumerate(self._lessons):
             bx = bar_x + i * (cell_w + 4)
             self._mini_bar_rects.append(pygame.Rect(bx, bar_y, cell_w, 24))
-            is_done = lesson["num"] in self._completed
+            is_done = lesson.num in self._completed
             is_current = i == self._current_step
             if is_done:
                 bg, fg = _SURFACE, _DONE_COLOR
@@ -327,7 +331,7 @@ class ModuleRunnerScene(Scene):
                 pygame.draw.rect(
                     surface, _ACCENT_LIGHT, (bx, bar_y, cell_w, 24), 1, border_radius=3
                 )
-            lbl = get_font(13).render(f"L{lesson['num']:02d}", True, fg)
+            lbl = get_font(13).render(self._step_label(lesson), True, fg)
             surface.blit(lbl, (bx + cell_w // 2 - lbl.get_width() // 2, bar_y + 5))
 
     def _draw_hintbar(self, surface: pygame.Surface) -> None:

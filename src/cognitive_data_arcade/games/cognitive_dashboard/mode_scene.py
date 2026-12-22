@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pygame
 
+from cognitive_data_arcade.data.lesson_catalogue import lesson_label
 from cognitive_data_arcade.engine.colors import (
     BG as _BG,
 )
@@ -110,6 +111,9 @@ class CognitiveDashboardModeScene(Scene):
     def next_scene(self) -> Scene | None:
         return self._next
 
+    def _subtitle_text(self) -> str:
+        return f"Lekcja {lesson_label(12)} -- Porównywanie zadań poznawczych"
+
     def draw(self, surface: pygame.Surface) -> None:
         surface.fill(_BG)
         w, h = surface.get_size()
@@ -117,7 +121,7 @@ class CognitiveDashboardModeScene(Scene):
         title = get_font(48).render("Cognitive Dashboard", True, _WHITE)
         surface.blit(title, (w // 2 - title.get_width() // 2, 100))
 
-        subtitle = get_font(26).render("Lekcja 12 -- Porównywanie zadań poznawczych", True, _DIM)
+        subtitle = get_font(26).render(self._subtitle_text(), True, _DIM)
         surface.blit(subtitle, (w // 2 - subtitle.get_width() // 2, 165))
 
         labels = ["Moje dane", "Zagraj teraz", "Dane syntetyczne"]

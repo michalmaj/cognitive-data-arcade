@@ -5,13 +5,13 @@ import pygame
 
 from cognitive_data_arcade.data.act_content import ACT_BRIDGES
 from cognitive_data_arcade.data.home_prompts import HOME_PROMPTS
+from cognitive_data_arcade.data.lesson_catalogue import MODULES
 from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.badges import _MODULE_BADGES, load_badge_icon
 from cognitive_data_arcade.engine.fonts import get_font, get_font_medium
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.profile.manager import ProfileManager
-from cognitive_data_arcade.ui.menu import _MODULES
 
 _W, _H = 1024, 640
 _BG = (13, 15, 26)
@@ -22,7 +22,7 @@ _ACCENT_LIGHT = (129, 140, 248)
 _TEXT = (240, 241, 255)
 _TEXT_DIM = colors.DIM
 _DONE_COLOR = (74, 222, 128)
-_NUM_MODULES = 6
+_NUM_MODULES = len(MODULES)
 
 
 class ModuleCompleteScene(Scene):
@@ -115,7 +115,7 @@ class ModuleCompleteScene(Scene):
         surface.blit(done_lbl, (cx - done_lbl.get_width() // 2, cy - 0))
 
         # module name
-        mname = _MODULES[self._module_idx][0] if lang == "pl" else _MODULES[self._module_idx][1]
+        mname = MODULES[self._module_idx].title(lang)
         name_surf = get_font_medium(30).render(mname, True, _TEXT)
         surface.blit(name_surf, (cx - name_surf.get_width() // 2, cy + 24))
 

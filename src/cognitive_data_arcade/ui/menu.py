@@ -2,567 +2,97 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine import audio, colors, display
+from cognitive_data_arcade.data.lesson_catalogue import (
+    LESSONS,
+    MODULES,
+    Lesson,
+    lesson_label,
+    row_of,
+)
+from cognitive_data_arcade.engine import audio, colors
 from cognitive_data_arcade.engine.badges import (
     _MODULE_BADGES,
     load_badge_icon,
     module_complete,
 )
-from cognitive_data_arcade.engine.fonts import fit_text, get_font, get_font_medium
+from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.engine.i18n import Strings, get_strings
 from cognitive_data_arcade.engine.scene import Scene
-from cognitive_data_arcade.engine.scrollbar import ScrollBar
 from cognitive_data_arcade.profile.manager import ProfileManager
+from cognitive_data_arcade.ui.menu_model import (
+    HINTBAR_H,
+    ROW_INDENT,
+    SIDEBAR_BOTTOM,
+    SIDEBAR_W,
+    TOPBAR_H,
+    SidebarItem,
+    clamp_row,
+    first_row_of_module,
+    item_at,
+    jump_module,
+    module_of_row,
+    sidebar_layout,
+    step_row,
+)
+from cognitive_data_arcade.ui.widgets import (
+    CHIP_H,
+    KEYCAP_H,
+    draw_button,
+    draw_chevron,
+    draw_chip,
+    draw_eyebrow,
+    draw_keycap,
+    draw_mini_bar,
+    keycap_size,
+    wrap_text,
+)
 
 # ── Layout ──────────────────────────────────────────────────────────────────
-_W, _H = 1024, 640
-_TOPBAR_H = 56
-_HINTBAR_H = 28
-_SIDEBAR_W = 340
-_SIDEBAR_H = _H - _TOPBAR_H - _HINTBAR_H  # 556
-_PANEL_X = _SIDEBAR_W + 1  # 341
-_PANEL_W = _W - _PANEL_X  # 683
-_SB_TRACK_W = 4
-_SB_X = _SIDEBAR_W - _SB_TRACK_W - 2  # 334
+_W, _H = 1024, 768
+_SIDEBAR_H = SIDEBAR_BOTTOM - TOPBAR_H  # 668
 
-# ── Palette ─────────────────────────────────────────────────────────────────
-_C_BG = (13, 15, 26)
-_C_SURFACE = (22, 24, 40)
-_C_SURFACE2 = (30, 32, 56)
-_C_ACCENT = (99, 102, 241)
-_C_ACCENT_LIGHT = (129, 140, 248)
-_C_ACCENT_BG = (20, 22, 52)
-_C_HOVER_BG = (19, 21, 34)
-_C_TEXT = (240, 241, 255)
-_C_TEXT_DIM = (90, 96, 144)
-_C_TEXT_DARK = (61, 64, 96)
-_C_TEXT_XDARK = (45, 48, 82)
+_BRAND_X = 24
+_CHIPS_RIGHT = _W - 24  # 1000
+_CHIP_GAP = 10
+_CHIP_PAD = 12
+_CHIP_INNER = 8
+_PROGRESS_BAR_W = 70
+_SUBTITLE_CLEARANCE = 16
+
+_PANEL_X = 388
+_PANEL_W = 588
+_PANEL_TOP = 96
+_BANNER_H = 44
+_DESC_W = 560
+_DESC_LINE_H = 26
+_TAG_PAD_X, _TAG_PAD_Y = 9, 3
+
+_HINT_X = 20
+
+_CIRCLE_X = 18  # left edge of the 26 px module number circle
+_CIRCLE_D = 26
+_HEADER_TEXT_X = _CIRCLE_X + _CIRCLE_D + 12  # 56
+_ROW_NAME_X = 92
+_MARK_X = 316  # chevrons, done ticks and type dots
+_MODULE_BAR_W = 60
 
 _TYPE_COLORS: dict[str, tuple[int, int, int]] = {
-    "arcade": _C_ACCENT,
-    "lab": (34, 211, 238),
-    "puzzle": (251, 191, 36),
+    "arcade": colors.ACCENT_LIGHT,
+    "lab": colors.LAB,
+    "puzzle": colors.PUZZLE,
 }
-_C_DONE = (74, 222, 128)
-
-# ── Lesson catalogue ──────────────────────────────────────────────────────────
-_LESSON_DATA: list[dict] = [
-    # ── Module 1 ──
-    {
-        "num": 1,
-        "name": "Big Data in Cognitive Science",
-        "type": "lab",
-        "desc_pl": (
-            "Skąd pochodzi big data w nauce kognitywnej?\n"
-            "Odkryj, jak dane z tysięcy uczestników\n"
-            "rozkładają się i co nam o nich mówią."
-        ),
-        "desc_en": (
-            "Where does cognitive big data come from?\n"
-            "Explore how data from thousands of participants\n"
-            "distributes and what patterns it reveals."
-        ),
-    },
-    {
-        "num": 2,
-        "name": "Reaction Time Lab",
-        "type": "arcade",
-        "desc_pl": (
-            "Jak szybko reagujesz na bodziec wizualny?\n"
-            "Naciśnij Spację, gdy zaświeci kółko - mierzysz\n"
-            "czas reakcji, kluczową zmienną w badaniach."
-        ),
-        "desc_en": (
-            "How fast do you react to a visual stimulus?\n"
-            "Press Space when the circle lights up and measure\n"
-            "reaction time, a key variable in research."
-        ),
-    },
-    {
-        "num": 3,
-        "name": "Event Log Detective",
-        "type": "puzzle",
-        "desc_pl": (
-            "Detektyw danych: zbadaj zdarzenia w logu\n"
-            "eksperymentu i wykryj co poszło nie tak.\n"
-            "Poznaj formaty danych w psychologii."
-        ),
-        "desc_en": (
-            "Data detective: investigate events in an\n"
-            "experiment log and find what went wrong.\n"
-            "Learn data formats used in psychology research."
-        ),
-    },
-    {
-        "num": 4,
-        "name": "Data Quality Lab",
-        "type": "lab",
-        "desc_pl": (
-            "Czy Twoje dane są gotowe do analizy?\n"
-            "Wykryj błędy, wartości odstające i braki\n"
-            "w surowym zbiorze danych z eksperymentu."
-        ),
-        "desc_en": (
-            "Are your data ready for analysis?\n"
-            "Detect errors, outliers and missing values\n"
-            "in a raw dataset from a psychology experiment."
-        ),
-    },
-    {
-        "num": 6,
-        "name": "EDA Sandbox",
-        "type": "lab",
-        "desc_pl": (
-            "Zanim uruchomisz model - poznaj swoje dane.\n"
-            "Eksploruj rozkłady, korelacje i wzorce\n"
-            "w interaktywnej piaskownicy EDA."
-        ),
-        "desc_en": (
-            "Before running a model - understand your data.\n"
-            "Explore distributions, correlations and patterns\n"
-            "in an interactive EDA sandbox."
-        ),
-    },
-    # ── Module 2 ──
-    {
-        "num": 7,
-        "name": "Stroop Challenge",
-        "type": "arcade",
-        "desc_pl": (
-            "Nazwij kolor tuszu - nie słowo!\n"
-            "Efekt Stroopa mierzy konflikt poznawczy\n"
-            "między automatycznym czytaniem a uwagą."
-        ),
-        "desc_en": (
-            "Name the ink colour - not the word!\n"
-            "The Stroop effect measures cognitive conflict\n"
-            "between automatic reading and attention."
-        ),
-    },
-    {
-        "num": 8,
-        "name": "Flanker Arena",
-        "type": "arcade",
-        "desc_pl": (
-            "Ignoruj otaczające strzałki, reaguj na środek.\n"
-            "Zadanie Eriksena testuje selektywną uwagę\n"
-            "i zdolność do ignorowania dystraktorów."
-        ),
-        "desc_en": (
-            "Ignore surrounding arrows, react to the centre.\n"
-            "The Eriksen Flanker tests selective attention\n"
-            "and the ability to suppress distractors."
-        ),
-    },
-    {
-        "num": 9,
-        "name": "Go/No-Go Guard",
-        "type": "arcade",
-        "desc_pl": (
-            "Reaguj na zielony sygnał, hamuj na czerwony.\n"
-            "Mierz czas reakcji i kontrolę impulsów -\n"
-            "kluczowe zmienne w badaniach nad uwagą."
-        ),
-        "desc_en": (
-            "React to green signals, stop for red ones.\n"
-            "Measure reaction time and impulse control -\n"
-            "key variables in attention and inhibition research."
-        ),
-    },
-    {
-        "num": 10,
-        "name": "N-Back Memory Grid",
-        "type": "arcade",
-        "desc_pl": (
-            "Czy ta figura pojawiała się N kroków temu?\n"
-            "N-Back obciąża pamięć roboczą i testuje\n"
-            "jej pojemność w czasie rzeczywistym."
-        ),
-        "desc_en": (
-            "Did that shape appear N steps ago?\n"
-            "N-Back loads working memory and tests\n"
-            "its capacity in real time."
-        ),
-    },
-    {
-        "num": 11,
-        "name": "Visual Search Lab",
-        "type": "arcade",
-        "desc_pl": (
-            "Znajdź cel ukryty wśród dystraktorów.\n"
-            "Czas przeszukiwania ujawnia strategie uwagi\n"
-            "i efektywność wzrokowego filtrowania."
-        ),
-        "desc_en": (
-            "Find the target hidden among distractors.\n"
-            "Search time reveals attentional strategies\n"
-            "and the efficiency of visual filtering."
-        ),
-    },
-    {
-        "num": 12,
-        "name": "Cognitive Dashboard",
-        "type": "lab",
-        "desc_pl": (
-            "Zestawienie Twoich wyników z wszystkich\n"
-            "gier kognitywnych. Porównaj swój profil\n"
-            "poznawczy z danymi referencyjnymi."
-        ),
-        "desc_en": (
-            "A summary of your results across all\n"
-            "cognitive games. Compare your cognitive\n"
-            "profile against reference data."
-        ),
-    },
-    # ── Module 3 ──
-    {
-        "num": 13,
-        "name": "Distribution Playground",
-        "type": "lab",
-        "desc_pl": (
-            "Zmień parametry, obserwuj jak zmienia się rozkład.\n"
-            "Normalne, Poissona, t-Studenta - intuicyjnie\n"
-            "zrozum kształty danych w psychologii."
-        ),
-        "desc_en": (
-            "Change parameters, watch the distribution shift.\n"
-            "Normal, Poisson, t-Student - build intuition\n"
-            "for data shapes in psychology research."
-        ),
-    },
-    {
-        "num": 14,
-        "name": "Correlation Trap",
-        "type": "lab",
-        "desc_pl": (
-            "Korelacja to nie przyczynowość! Odkryj\n"
-            "fałszywe zależności w danych i naucz się\n"
-            "odróżniać związek statystyczny od przyczynowego."
-        ),
-        "desc_en": (
-            "Correlation is not causation! Discover\n"
-            "spurious relationships in data and learn to\n"
-            "distinguish statistical from causal links."
-        ),
-    },
-    {
-        "num": 15,
-        "name": "Hypothesis Arena",
-        "type": "lab",
-        "desc_pl": (
-            "Testuj hipotezy na symulowanych danych.\n"
-            "Poznaj p-value, poziom istotności i moc testu -\n"
-            "filary wnioskowania statystycznego."
-        ),
-        "desc_en": (
-            "Test hypotheses on simulated data.\n"
-            "Learn p-values, significance levels and power -\n"
-            "the pillars of statistical inference."
-        ),
-    },
-    {
-        "num": 16,
-        "name": "Prediction Slider",
-        "type": "lab",
-        "desc_pl": (
-            "Przesuń suwakiem i przewiduj wyniki.\n"
-            "Odkryj, jak model liniowy minimalizuje błąd\n"
-            "i kiedy prognoza zawodzi."
-        ),
-        "desc_en": (
-            "Drag the slider and make predictions.\n"
-            "See how a linear model minimises error\n"
-            "and when predictions break down."
-        ),
-    },
-    # ── Module 4 ──
-    {
-        "num": 17,
-        "name": "Feature Hunter",
-        "type": "arcade",
-        "desc_pl": (
-            "Które cechy najbardziej wpływają na predykcję?\n"
-            "Odkryj ważność zmiennych przez eliminację\n"
-            "i zbuduj intuicję feature selection."
-        ),
-        "desc_en": (
-            "Which features most influence the prediction?\n"
-            "Discover variable importance through elimination\n"
-            "and build intuition for feature selection."
-        ),
-    },
-    {
-        "num": 18,
-        "name": "Classifier Battle",
-        "type": "arcade",
-        "desc_pl": (
-            "Wybierz klasyfikator, dostosuj hiperparametry.\n"
-            "Porównaj SVM, las losowy i sieć neuronową\n"
-            "na rzeczywistych danych psychologicznych."
-        ),
-        "desc_en": (
-            "Pick a classifier, tune hyperparameters.\n"
-            "Compare SVM, random forest and neural nets\n"
-            "on real psychology data."
-        ),
-    },
-    {
-        "num": 19,
-        "name": "Overfitting Monster",
-        "type": "arcade",
-        "desc_pl": (
-            "Czy Twój model zapamiętał dane treningowe?\n"
-            "Odkryj overfitting przez krzywą uczenia\n"
-            "i regularyzację jako lekarstwo."
-        ),
-        "desc_en": (
-            "Did your model memorise the training data?\n"
-            "Discover overfitting through learning curves\n"
-            "and regularisation as the cure."
-        ),
-    },
-    {
-        "num": 20,
-        "name": "Anomaly Alert",
-        "type": "arcade",
-        "desc_pl": (
-            "Wykryj anomalie w strumieniu danych.\n"
-            "Poznaj algorytmy detekcji wartości odstających\n"
-            "i zastosowania w analizie danych kognitywnych."
-        ),
-        "desc_en": (
-            "Detect anomalies in a data stream.\n"
-            "Learn outlier detection algorithms and their\n"
-            "applications in cognitive data analysis."
-        ),
-    },
-    # ── Module 5 ──
-    {
-        "num": 21,
-        "name": "Text Tokenizer Lab",
-        "type": "lab",
-        "desc_pl": (
-            "Jak komputer widzi tekst? Tokenizuj zdania,\n"
-            "usuń stop words, stwórz bag-of-words -\n"
-            "pierwsze kroki w NLP."
-        ),
-        "desc_en": (
-            "How does a computer see text? Tokenise sentences,\n"
-            "remove stop words, build a bag-of-words -\n"
-            "first steps in NLP."
-        ),
-    },
-    {
-        "num": 22,
-        "name": "Word Weight Factory",
-        "type": "lab",
-        "desc_pl": (
-            "TF-IDF waży słowa według ważności.\n"
-            "Odkryj, które słowa najlepiej opisują dokument\n"
-            "w zbiorze tekstów psychologicznych."
-        ),
-        "desc_en": (
-            "TF-IDF weights words by importance.\n"
-            "Discover which words best characterise a document\n"
-            "in a psychology text corpus."
-        ),
-    },
-    {
-        "num": 23,
-        "name": "Emotion Classifier",
-        "type": "lab",
-        "desc_pl": (
-            "Czy komputer rozpozna emocje w tekście?\n"
-            "Wytrenuj i oceń klasyfikator uczuć\n"
-            "na danych z opisów eksperymentów."
-        ),
-        "desc_en": (
-            "Can a computer recognise emotion in text?\n"
-            "Train and evaluate a sentiment classifier\n"
-            "on data from experiment descriptions."
-        ),
-    },
-    {
-        "num": 24,
-        "name": "Semantic Space Explorer",
-        "type": "lab",
-        "desc_pl": (
-            "Zbadaj przestrzeń semantyczną słów.\n"
-            "Odkryj jak word embeddings reprezentują\n"
-            "znaczenie i relacje językowe."
-        ),
-        "desc_en": (
-            "Explore the semantic space of words.\n"
-            "See how word embeddings represent\n"
-            "meaning and language relationships."
-        ),
-    },
-    {
-        "num": 25,
-        "name": "Topic Detective",
-        "type": "puzzle",
-        "desc_pl": (
-            "Jakie tematy kryją się w korpusie tekstów?\n"
-            "Użyj LDA do odkrycia ukrytych tematów\n"
-            "i zidentyfikuj kto o czym pisał."
-        ),
-        "desc_en": (
-            "What topics hide in a text corpus?\n"
-            "Use LDA to uncover latent topics\n"
-            "and identify who wrote about what."
-        ),
-    },
-    {
-        "num": 26,
-        "name": "Human vs Model",
-        "type": "arcade",
-        "desc_pl": (
-            "Czy model językowy przechytrzy Ciebie?\n"
-            "Porównaj swoje klasyfikacje z modelem\n"
-            "i odkryj gdzie AI wygrywa, a gdzie przegrywa."
-        ),
-        "desc_en": (
-            "Can a language model outsmart you?\n"
-            "Compare your classifications against a model's\n"
-            "and see where AI wins and where it fails."
-        ),
-    },
-    # ── Module 6 ──
-    {
-        "num": 27,
-        "name": "Social Network Simulator",
-        "type": "lab",
-        "desc_pl": (
-            "Jak informacja rozprzestrzenia się w sieci?\n"
-            "Symuluj model SIR na grafie społecznym\n"
-            "i obserwuj dynamikę szerzenia się treści."
-        ),
-        "desc_en": (
-            "How does information spread in a network?\n"
-            "Simulate an SIR model on a social graph\n"
-            "and watch the dynamics of content spread."
-        ),
-    },
-    {
-        "num": 28,
-        "name": "Misinformation Spread",
-        "type": "arcade",
-        "desc_pl": (
-            "Powstrzymaj fake newsy zanim się rozejdą!\n"
-            "Decyduj co moderować w sieci społecznej -\n"
-            "uczysz się o wirusowości dezinformacji."
-        ),
-        "desc_en": (
-            "Stop fake news before they spread!\n"
-            "Decide what to moderate in a social network -\n"
-            "learn about the virality of misinformation."
-        ),
-    },
-    {
-        "num": 29,
-        "name": "Recommendation Bubble",
-        "type": "lab",
-        "desc_pl": (
-            "Czy algorytmy rekomendacji tworzą bańkę filtrującą?\n"
-            "Symuluj personalizację treści i zmierz\n"
-            "jak komora pogłosowa informacyjna się nasila."
-        ),
-        "desc_en": (
-            "Do recommendation algorithms create filter bubbles?\n"
-            "Simulate content personalisation and measure\n"
-            "how information echo chambers intensify."
-        ),
-    },
-    {
-        "num": 30,
-        "name": "Bias Blind Spot",
-        "type": "puzzle",
-        "desc_pl": (
-            "Czy rozpoznasz bias w projekcie badania?\n"
-            "Zidentyfikuj ukryte założenia i błędy metodologiczne\n"
-            "w opisach eksperymentów naukowych."
-        ),
-        "desc_en": (
-            "Can you spot bias in a research design?\n"
-            "Identify hidden assumptions and methodological flaws\n"
-            "in scientific experiment descriptions."
-        ),
-    },
-    {
-        "num": 32,
-        "name": "The Architect's Trial",
-        "type": "arcade",
-        "desc_pl": (
-            "Finalne wyzwanie: zaprojektuj własne badanie.\n"
-            "Połącz wiedzę ze wszystkich modułów\n"
-            "i obróń swój projekt przed krytykami."
-        ),
-        "desc_en": (
-            "The final challenge: design your own study.\n"
-            "Combine knowledge from all modules\n"
-            "and defend your research design."
-        ),
-    },
-    {
-        "num": 31,
-        "name": "You Were the Dataset",
-        "type": "lab",
-        "desc_pl": (
-            "Przez cały kurs byłeś częścią datasetu.\n"
-            "Przeanalizuj swoje własne dane kognitywne\n"
-            "i napisz raport z badań nad sobą."
-        ),
-        "desc_en": (
-            "Throughout the course you were part of the dataset.\n"
-            "Analyse your own cognitive data collected\n"
-            "and write a report on your own research."
-        ),
-    },
-]
-
-# ── Module structure ──────────────────────────────────────────────────────────
-# (header_pl, header_en, start_idx_in_LESSON_DATA, count)
-_MODULES: list[tuple[str, str, int, int]] = [
-    ("Moduł 1 · Dane i Podstawy", "Module 1 · Data Basics", 0, 5),
-    ("Moduł 2 · Eksperymenty Kognitywne", "Module 2 · Cognitive Experiments", 5, 6),
-    ("Moduł 3 · Statystyka", "Module 3 · Statistics", 11, 4),
-    ("Moduł 4 · Machine Learning", "Module 4 · Machine Learning", 15, 4),
-    ("Moduł 5 · Język i NLP", "Module 5 · Language & NLP", 19, 6),
-    ("Moduł 6 · Sieci Etyka i Final", "Module 6 · Networks, Ethics & Finale", 25, 6),
-]
-
-# ── Virtual sidebar row list ───────────────────────────────────────────────────
-# Each entry: (kind, param, y_offset_px, height_px)
-#   kind="header" → param = module index (0-5)
-#   kind="item"   → param = _LESSON_DATA index (0-30)
-_H_MODULE_ROW = 32
-_H_ITEM_ROW = 36
-
-_VIRTUAL_ROWS: list[tuple[str, int, int, int]] = []
-_vy = 0
-for _mi, (_mpl, _men, _mstart, _mcount) in enumerate(_MODULES):
-    _VIRTUAL_ROWS.append(("header", _mi, _vy, _H_MODULE_ROW))
-    _vy += _H_MODULE_ROW
-    for _li in range(_mstart, _mstart + _mcount):
-        _VIRTUAL_ROWS.append(("item", _li, _vy, _H_ITEM_ROW))
-        _vy += _H_ITEM_ROW
-_VIRTUAL_H = _vy  # 1308
-
-# Lesson numbers follow the course README. Lesson 5 is absent because lessons 04 and 05
-# (Data Cleaning + Missing Values) are merged into a single game (entry 4, "Data Quality Lab").
-# Compatibility shim: keep _LESSONS for any remaining references
-_LESSONS = [(d["num"], d["name"]) for d in _LESSON_DATA]
 
 
-_ITEM_COLOR = (160, 160, 160)
+def _valid_module(idx: object) -> int | None:
+    """*idx* when it is a real module index (stale profile values give None)."""
+    if isinstance(idx, int) and not isinstance(idx, bool) and 0 <= idx < len(MODULES):
+        return idx
+    return None
 
 
-def _row_for_lesson(lesson_num: object) -> int:
-    """Return the menu row showing *lesson_num*, or 0 when it is not in the menu."""
-    for row, data in enumerate(_LESSON_DATA):
-        if data["num"] == lesson_num:
-            return row
-    return 0
+# Compatibility alias: (internal lesson number, name) in course order. Many per-game
+# tests import it; production code uses data/lesson_catalogue.py.
+_LESSONS = [(lesson.num, lesson.name) for lesson in LESSONS]
 
 
 class LessonMenuScene(Scene):
@@ -573,53 +103,62 @@ class LessonMenuScene(Scene):
         self._strings = strings
         profile = self._pm.load()
         if selected is None:
-            selected = _row_for_lesson(profile.last_lesson_num)
-        self._selected = selected
-        self._hovered: int | None = None
+            selected = row_of(profile.last_lesson_num) or 0
+        self._selected: int = clamp_row(selected)
+        self._completed: set[int] = set(profile.completed_lessons)
+        self._mouse_pos: tuple[int, int] | None = None
+        self._hovered: SidebarItem | None = None
+        self._layout: list[SidebarItem] = sidebar_layout(self.expanded_module)
         self._next: Scene | None = None
         self._done = False
         self._play_btn_rect: pygame.Rect | None = None
         self._teoria_btn_rect: pygame.Rect | None = None
-
-        self._scrollbar = ScrollBar(
-            total=_VIRTUAL_H,
-            visible=_SIDEBAR_H,
-            x=_SB_X,
-            y=_TOPBAR_H,
-            h=_SIDEBAR_H,
-            width=_SB_TRACK_W,
-        )
-        # Scroll so that the initially selected item is vertically centred
-        for kind, param, row_vy, _row_vh in _VIRTUAL_ROWS:
-            if kind == "item" and param == selected:
-                max_s = max(0, _VIRTUAL_H - _SIDEBAR_H)
-                center = row_vy - (_SIDEBAR_H // 2)
-                self._scrollbar.scroll_to(max(0, min(max_s, center)))
-                break
-
-        self._completed: set[int] = set(profile.completed_lessons)
+        self._banner_rect: pygame.Rect | None = None
+        self._banner_module: int | None = None
+        self._topbar_rects: dict[str, pygame.Rect] = {}
+        self._panel_rects: dict[str, pygame.Rect] = {}
+        self._hint_rects: list[pygame.Rect] = []
 
         audio.play_music("menu")
         pygame.font.init()
-        self._font_topbar_title = get_font_medium(28)
-        self._font_topbar_sub = get_font(16)
-        self._font_mod_header = get_font(13)
-        self._font_item_num = get_font(14)
-        self._font_item_name = get_font(18)
-        self._font_panel_module = get_font(14)
-        self._font_panel_badge = get_font(15)
-        self._font_panel_title = get_font_medium(38)
-        self._font_panel_desc = get_font(18)
-        self._font_btn = get_font_medium(18)
-        self._font_hintbar = get_font(14)
+        self._font_brand = get_font_px(22, "semibold")
+        self._font_subtitle = get_font_px(14)
+        self._font_chip = get_font_px(13)
+        self._font_header_name = get_font_px(15, "medium")
+        self._font_header_num = get_font_px(13, "medium")
+        self._font_caption = get_font_px(12)
+        self._font_row_num = get_font_px(13)
+        self._font_row_name = get_font_px(15)
+        self._font_tick = get_font_px(14)
+        self._font_run = get_font_px(13)
+        self._font_banner = get_font_px(14)
+        self._font_banner_title = get_font_px(14, "medium")
+        self._font_title = get_font_px(36, "semibold")
+        self._font_tag = get_font_px(13)
+        self._font_desc = get_font_px(17)
+        self._font_hint = get_font_px(13)
+
+    @property
+    def expanded_module(self) -> int:
+        """The module whose lessons are listed: the one holding the selected row."""
+        return module_of_row(self._selected)
+
+    def _select(self, row: int, *, sound: bool = False) -> None:
+        """Select *row*, rebuild the sidebar and re-resolve hover under the last mouse pos."""
+        if row == self._selected:
+            return
+        self._selected = row
+        self._layout = sidebar_layout(self.expanded_module)
+        self._hovered = item_at(self._layout, self._mouse_pos) if self._mouse_pos else None
+        if sound:
+            audio.play_sfx("navigate")
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.KEYDOWN:
             self._handle_key(event)
         elif event.type == pygame.MOUSEMOTION:
-            self._handle_mouse_motion(event)
-        elif event.type == pygame.MOUSEWHEEL:
-            self._scrollbar.handle_wheel(-event.y * _H_ITEM_ROW)
+            self._mouse_pos = event.pos
+            self._hovered = item_at(self._layout, event.pos)
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             self._handle_mouse_click(event)
 
@@ -627,28 +166,17 @@ class LessonMenuScene(Scene):
         if event.key == pygame.K_ESCAPE:
             self._done = True
         elif event.key == pygame.K_UP:
-            self._selected = max(0, self._selected - 1)
-            self._ensure_visible()
-            audio.play_sfx("navigate")
+            self._select(step_row(self._selected, -1), sound=True)
         elif event.key == pygame.K_DOWN:
-            self._selected = min(len(_LESSON_DATA) - 1, self._selected + 1)
-            self._ensure_visible()
-            audio.play_sfx("navigate")
+            self._select(step_row(self._selected, +1), sound=True)
+        elif event.key == pygame.K_LEFT:
+            self._select(jump_module(self._selected, -1, self._completed), sound=True)
+        elif event.key == pygame.K_RIGHT:
+            self._select(jump_module(self._selected, +1, self._completed), sound=True)
         elif event.key == pygame.K_RETURN:
             self._launch_selected_game()
         elif event.key == pygame.K_t:
-            if self._teoria_available():
-                lesson_num = _LESSON_DATA[self._selected]["num"]
-                from cognitive_data_arcade.ui.lesson_reader import LessonReaderScene
-
-                back = LessonMenuScene(self._pm, self._strings, self._selected)
-                self._next = LessonReaderScene(
-                    lesson_num,
-                    self._strings,
-                    back,
-                    play_factory=self._game_factory_for(lesson_num),
-                )
-                self._done = True
+            self._open_theory()
         elif event.key == pygame.K_p:
             from cognitive_data_arcade.ui.profile_screen import ProfileScene
 
@@ -683,76 +211,62 @@ class LessonMenuScene(Scene):
         elif event.key == pygame.K_z:
             self._launch_stroop_picker()
 
-    def _handle_mouse_motion(self, event: pygame.event.Event) -> None:
-        self._scrollbar.handle_mousemotion(event.pos, event.buttons)
-        x, y = event.pos
-        if 0 <= x < _SIDEBAR_W and _TOPBAR_H <= y < _TOPBAR_H + _SIDEBAR_H:
-            self._hovered = self._lesson_idx_at(y)
-        else:
-            self._hovered = None
-
     def _handle_mouse_click(self, event: pygame.event.Event) -> None:
-        x, y = event.pos
-        if 0 <= x < _SIDEBAR_W and _TOPBAR_H <= y < _TOPBAR_H + _SIDEBAR_H:
-            if self._scrollbar.handle_mousedown(event.pos):
-                return
-            vy = y - _TOPBAR_H + self._scrollbar.scroll
-            for kind, param, row_vy, row_vh in _VIRTUAL_ROWS:
-                if kind == "header" and row_vy <= vy < row_vy + row_vh:
-                    from cognitive_data_arcade.ui.act_intro_scene import make_act_intro
-                    from cognitive_data_arcade.ui.module_runner_scene import ModuleRunnerScene
-
-                    self._pm.set_current_module(param)
-                    _runner = ModuleRunnerScene(param, self._pm, self._strings)
-                    self._next = make_act_intro(self._pm, param, self._strings, back_scene=_runner)
-                    self._done = True
-                    return
-            idx = self._lesson_idx_at(y)
-            if idx is not None:
-                self._selected = idx
+        item = item_at(self._layout, event.pos)
+        if item is not None:
+            if item.kind == "lesson":
+                self._select(item.index)
+            elif item.kind == "header":
+                if item.index != self.expanded_module:
+                    self._select(first_row_of_module(item.index, self._completed))
+            else:
+                self._run_module(item.index)
             return
+        x, y = event.pos
+        if 0 <= x < SIDEBAR_W and TOPBAR_H <= y < SIDEBAR_BOTTOM:
+            return  # a gap between sidebar items
         if self._play_btn_rect and self._play_btn_rect.collidepoint(x, y):
             audio.play_sfx("select")
             self._launch_selected_game()
+        elif self._teoria_btn_rect and self._teoria_btn_rect.collidepoint(x, y):
+            self._open_theory()
         elif (
-            self._teoria_btn_rect
-            and self._teoria_btn_rect.collidepoint(x, y)
-            and self._teoria_available()
+            self._banner_rect
+            and self._banner_module is not None
+            and self._banner_rect.collidepoint(x, y)
         ):
-            lesson_num = _LESSON_DATA[self._selected]["num"]
-            from cognitive_data_arcade.ui.lesson_reader import LessonReaderScene
+            self._run_module(self._banner_module)
 
-            back = LessonMenuScene(self._pm, self._strings, self._selected)
-            self._next = LessonReaderScene(
-                lesson_num,
-                self._strings,
-                back,
-                play_factory=self._game_factory_for(lesson_num),
-            )
-            self._done = True
+    def _run_module(self, module_idx: int) -> None:
+        """Play the whole module in order: act intro (first time), then the runner."""
+        from cognitive_data_arcade.ui.act_intro_scene import make_act_intro
+        from cognitive_data_arcade.ui.module_runner_scene import ModuleRunnerScene
 
-    def _lesson_idx_at(self, screen_y: int) -> int | None:
-        vy = screen_y - _TOPBAR_H + self._scrollbar.scroll
-        for kind, param, row_vy, row_vh in _VIRTUAL_ROWS:
-            if kind == "item" and row_vy <= vy < row_vy + row_vh:
-                return param
-        return None
+        self._pm.set_current_module(module_idx)
+        runner = ModuleRunnerScene(module_idx, self._pm, self._strings)
+        self._next = make_act_intro(self._pm, module_idx, self._strings, back_scene=runner)
+        self._done = True
 
-    def _ensure_visible(self) -> None:
-        for kind, param, row_vy, row_vh in _VIRTUAL_ROWS:
-            if kind == "item" and param == self._selected:
-                scroll = self._scrollbar.scroll
-                if row_vy < scroll:
-                    self._scrollbar.scroll_to(row_vy)
-                elif row_vy + row_vh > scroll + _SIDEBAR_H:
-                    self._scrollbar.scroll_to(row_vy + row_vh - _SIDEBAR_H)
-                break
+    def _open_theory(self) -> None:
+        if not self._teoria_available():
+            return
+        from cognitive_data_arcade.ui.lesson_reader import LessonReaderScene
+
+        lesson_num = LESSONS[self._selected].num
+        back = LessonMenuScene(self._pm, self._strings, self._selected)
+        self._next = LessonReaderScene(
+            lesson_num,
+            self._strings,
+            back,
+            play_factory=self._game_factory_for(lesson_num),
+        )
+        self._done = True
 
     def _launch_selected_game(self) -> None:
         from cognitive_data_arcade.ui.game_launcher import game_factory_for_with_back
 
         audio.play_sfx("select")
-        lesson_num = _LESSON_DATA[self._selected]["num"]
+        lesson_num = LESSONS[self._selected].num
         back = LessonMenuScene(self._pm, self._strings, self._selected)
         scene = game_factory_for_with_back(lesson_num, self._pm, self._strings, back_scene=back)
         if scene is not None:
@@ -762,7 +276,7 @@ class LessonMenuScene(Scene):
     def _teoria_available(self) -> bool:
         from cognitive_data_arcade.engine.lesson_registry import lesson_available
 
-        lesson_num = _LESSON_DATA[self._selected]["num"]
+        lesson_num = LESSONS[self._selected].num
         return lesson_available(lesson_num)
 
     def _game_factory_for(self, lesson_num: int):
@@ -816,234 +330,296 @@ class LessonMenuScene(Scene):
         return self._next
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_C_BG)
+        surface.fill(colors.CANVAS)
         self._draw_topbar(surface)
         self._draw_sidebar(surface)
         self._draw_panel(surface)
         self._draw_hintbar(surface)
 
     def _draw_topbar(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _C_BG, (0, 0, _W, _TOPBAR_H))
-        pygame.draw.line(surface, _C_SURFACE, (0, _TOPBAR_H - 1), (_W, _TOPBAR_H - 1))
-
-        title = self._font_topbar_title.render("Cognitive Data Arcade", True, _C_TEXT)
-        ty = (_TOPBAR_H - title.get_height()) // 2
-        surface.blit(title, (28, ty))
-
-        sub = self._font_topbar_sub.render(self._strings.menu_topbar_subtitle, True, _C_TEXT_DARK)
-        surface.blit(sub, (28 + title.get_width() + 14, ty + 2))
-
-        badge_txt = self._font_topbar_sub.render(self._strings.menu_lang_badge, True, _C_TEXT_DARK)
-        bw = badge_txt.get_width() + 18
-        bh = badge_txt.get_height() + 8
-        bx = _W - bw - 20
-        by = (_TOPBAR_H - bh) // 2
-        pygame.draw.rect(surface, _C_SURFACE, (bx, by, bw, bh), border_radius=4)
-        pygame.draw.rect(surface, _C_SURFACE2, (bx, by, bw, bh), 1, border_radius=4)
-        surface.blit(badge_txt, (bx + 9, by + 4))
-
-        done_count = len(self._completed)
-        prog_txt = self._font_topbar_sub.render(
-            f"{done_count} / {len(_LESSON_DATA)}", True, _C_DONE if done_count > 0 else _C_TEXT_DARK
-        )
-        px = bx - prog_txt.get_width() - 20
-        py = (_TOPBAR_H - prog_txt.get_height()) // 2
-        surface.blit(prog_txt, (px, py))
-
+        pygame.draw.line(surface, colors.LINE, (0, TOPBAR_H - 1), (_W, TOPBAR_H - 1))
+        rects: dict[str, pygame.Rect] = {}
         profile = self._pm.load()
-        # Laid out right to left: language badge, progress, streak chip, continue hint.
-        left_x = px
-        if profile.streak_days > 0:
-            streak_surf = self._font_topbar_sub.render(
-                f"★ {profile.streak_days}d", True, colors.ACCENT_LIGHT
-            )
-            left_x = px - streak_surf.get_width() - 16
-            surface.blit(streak_surf, (left_x, (_TOPBAR_H - streak_surf.get_height()) // 2))
+        chip_y = (TOPBAR_H - CHIP_H) // 2
 
-        if profile.current_module_idx is not None:
-            midx = profile.current_module_idx
-            lang = self._strings.language
-            mname = _MODULES[midx][0] if lang == "pl" else _MODULES[midx][1]
-            hint_txt = f"Kontynuuj: {mname}" if lang == "pl" else f"Continue: {mname}"
-            hint_surf = self._font_topbar_sub.render(hint_txt, True, _C_ACCENT)
-            surface.blit(hint_surf, (left_x - hint_surf.get_width() - 24, py))
+        # Chips, right to left: language, progress, streak.
+        right = _CHIPS_RIGHT
+        lang_text = self._font_chip.render(self._strings.menu_lang_badge, True, colors.TEXT_2)
+        key_w = keycap_size("L")[0]
+        lang_w = 2 * _CHIP_PAD + lang_text.get_width() + _CHIP_INNER + key_w
+        rects["lang"] = pygame.Rect(right - lang_w, chip_y, lang_w, CHIP_H)
+        draw_chip(surface, rects["lang"])
+        cx = rects["lang"].left + _CHIP_PAD
+        surface.blit(lang_text, (cx, rects["lang"].centery - lang_text.get_height() // 2))
+        draw_keycap(
+            surface,
+            (cx + lang_text.get_width() + _CHIP_INNER, rects["lang"].centery - KEYCAP_H // 2),
+            "L",
+        )
+        right = rects["lang"].left - _CHIP_GAP
+
+        done = len(self._completed)
+        prog_text = self._font_chip.render(f"{done} / {len(LESSONS)}", True, colors.TEXT_2)
+        prog_w = 2 * _CHIP_PAD + prog_text.get_width() + _CHIP_INNER + _PROGRESS_BAR_W
+        rects["progress"] = pygame.Rect(right - prog_w, chip_y, prog_w, CHIP_H)
+        draw_chip(surface, rects["progress"])
+        cx = rects["progress"].left + _CHIP_PAD
+        cy = rects["progress"].centery
+        surface.blit(prog_text, (cx, cy - prog_text.get_height() // 2))
+        bar = pygame.Rect(cx + prog_text.get_width() + _CHIP_INNER, cy - 3, _PROGRESS_BAR_W, 6)
+        draw_mini_bar(surface, bar, done / len(LESSONS))
+        right = rects["progress"].left - _CHIP_GAP
+
+        streak = profile.streak_days
+        if isinstance(streak, int) and streak > 0:
+            label = (
+                self._strings.menu_streak_one
+                if streak == 1
+                else self._strings.menu_streak_many.format(n=streak)
+            )
+            streak_text = self._font_chip.render(label, True, colors.TEXT_2)
+            streak_w = 2 * _CHIP_PAD + 8 + _CHIP_INNER + streak_text.get_width()
+            rects["streak"] = pygame.Rect(right - streak_w, chip_y, streak_w, CHIP_H)
+            draw_chip(surface, rects["streak"])
+            cx = rects["streak"].left + _CHIP_PAD
+            cy = rects["streak"].centery
+            pygame.draw.circle(surface, colors.PUZZLE, (cx + 4, cy), 4)
+            surface.blit(streak_text, (cx + 8 + _CHIP_INNER, cy - streak_text.get_height() // 2))
+            right = rects["streak"].left - _CHIP_GAP
+
+        # Brand and subtitle, left; the subtitle gives way to the chips.
+        leftmost_chip = right + _CHIP_GAP
+        brand = self._font_brand.render("Cognitive Data Arcade", True, colors.TEXT)
+        rects["brand"] = surface.blit(brand, (_BRAND_X, (TOPBAR_H - brand.get_height()) // 2))
+        sub_x = rects["brand"].right + 12
+        sub_max = max(0, leftmost_chip - _SUBTITLE_CLEARANCE - sub_x)
+        sub_text = fit_text(self._font_subtitle, self._strings.menu_topbar_subtitle, sub_max)
+        sub = self._font_subtitle.render(sub_text, True, colors.TEXT_3)
+        rects["subtitle"] = surface.blit(sub, (sub_x, (TOPBAR_H - sub.get_height()) // 2 + 2))
+        self._topbar_rects = rects
+
+    # ── Sidebar ─────────────────────────────────────────────────────────────
 
     def _draw_sidebar(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _C_BG, (0, _TOPBAR_H, _SIDEBAR_W, _SIDEBAR_H))
+        expanded = self.expanded_module
+        for item in self._layout:
+            if item.kind == "header":
+                self._draw_module_header(surface, item, expanded)
+            elif item.kind == "lesson":
+                self._draw_lesson_row(surface, item)
+            else:
+                self._draw_run_button(surface, item)
         pygame.draw.line(
-            surface,
-            _C_SURFACE,
-            (_SIDEBAR_W, _TOPBAR_H),
-            (_SIDEBAR_W, _TOPBAR_H + _SIDEBAR_H - 1),
+            surface, colors.LINE, (SIDEBAR_W, TOPBAR_H), (SIDEBAR_W, SIDEBAR_BOTTOM - 1)
         )
 
-        scroll_px = self._scrollbar.scroll
+    def _draw_module_header(
+        self, surface: pygame.Surface, item: SidebarItem, expanded: int
+    ) -> None:
+        rect = item.rect
+        module = MODULES[item.index]
+        is_open = item.index == expanded
+        if item == self._hovered:
+            pygame.draw.rect(surface, colors.SURFACE, rect)
+        pygame.draw.line(
+            surface, colors.LINE, (rect.left, rect.bottom - 1), (rect.right - 1, rect.bottom - 1)
+        )
 
-        for kind, param, vy, vh in _VIRTUAL_ROWS:
-            sy = _TOPBAR_H + vy - scroll_px
-            if sy + vh <= _TOPBAR_H or sy >= _TOPBAR_H + _SIDEBAR_H:
-                continue
+        cy = rect.centery
+        icon = (
+            load_badge_icon(_MODULE_BADGES[item.index], size=_CIRCLE_D)
+            if module_complete(item.index, self._completed)
+            else None
+        )
+        if icon is not None:
+            surface.blit(icon, (_CIRCLE_X, cy - _CIRCLE_D // 2))
+        else:
+            fill, fg = (
+                (colors.ACCENT, colors.TEXT) if is_open else (colors.SURFACE_2, colors.TEXT_2)
+            )
+            centre = (_CIRCLE_X + _CIRCLE_D // 2, cy)
+            pygame.draw.circle(surface, fill, centre, _CIRCLE_D // 2)
+            num = self._font_header_num.render(str(item.index + 1), True, fg)
+            surface.blit(num, num.get_rect(center=centre))
 
-            if kind == "header":
-                label = self._strings.menu_modules[param]
-                if param > 0 and sy > _TOPBAR_H:
-                    pygame.draw.line(surface, _C_SURFACE, (0, sy), (_SIDEBAR_W, sy))
-                # Subtle permanent background to distinguish header from lesson rows
-                pygame.draw.rect(surface, _C_SURFACE2, (0, sy, _SIDEBAR_W, vh))
-                mx, my = display.mouse_pos()
-                mvy = my - _TOPBAR_H + scroll_px
-                if vy <= mvy < vy + vh:
-                    pygame.draw.rect(surface, _C_ACCENT_BG, (0, sy, _SIDEBAR_W, vh))
-                # Pill button signalling interactivity
-                pill_lbl = "▶ Start"
-                pill_surf = self._font_mod_header.render(pill_lbl, True, _C_TEXT)
-                pill_px, pill_py = 10, 4
-                pill_w = pill_surf.get_width() + pill_px * 2
-                pill_h = pill_surf.get_height() + pill_py * 2
-                pill_x = _SIDEBAR_W - pill_w - 12
-                pill_y = sy + (vh - pill_h) // 2
-                icon = (
-                    load_badge_icon(_MODULE_BADGES[param], size=20)
-                    if module_complete(param, self._completed)
-                    else None
-                )
-                label_max = pill_x - 20 - 8 - (26 if icon else 0)
-                label = fit_text(self._font_mod_header, label, label_max)
-                txt = self._font_mod_header.render(label, True, _C_TEXT_DIM)
-                mid_y_h = sy + (vh - txt.get_height()) // 2
-                surface.blit(txt, (20, mid_y_h))
-                if icon:
-                    ix = 20 + txt.get_width() + 6
-                    surface.blit(icon, (ix, sy + (vh - 20) // 2))
-                pygame.draw.rect(
-                    surface, _C_ACCENT, (pill_x, pill_y, pill_w, pill_h), border_radius=4
-                )
-                surface.blit(pill_surf, (pill_x + pill_px, pill_y + pill_py))
+        lang = self._strings.language
+        name = self._font_header_name.render(module.name(lang), True, colors.TEXT)
+        done, total = self._module_progress(item.index)
+        caption = self._font_caption.render(self._module_caption(item.index), True, colors.TEXT_3)
+        block_h = name.get_height() + 2 + caption.get_height()
+        name_y = cy - block_h // 2
+        surface.blit(name, (_HEADER_TEXT_X, name_y))
+        cap_y = name_y + name.get_height() + 2
+        surface.blit(caption, (_HEADER_TEXT_X, cap_y))
+        bar = pygame.Rect(
+            _HEADER_TEXT_X + caption.get_width() + 8,
+            cap_y + caption.get_height() // 2 - 3,
+            _MODULE_BAR_W,
+            6,
+        )
+        draw_mini_bar(surface, bar, done / total)
 
-            else:
-                i = param
-                d = _LESSON_DATA[i]
-                is_active = i == self._selected
-                is_hover = i == self._hovered
+        draw_chevron(surface, (_MARK_X, cy), "down" if is_open else "right", colors.TEXT_3)
 
-                if is_active:
-                    pygame.draw.rect(surface, _C_ACCENT_BG, (0, sy, _SIDEBAR_W, vh))
-                    pygame.draw.rect(surface, _C_ACCENT, (0, sy, 3, vh))
-                elif is_hover:
-                    pygame.draw.rect(surface, _C_HOVER_BG, (0, sy, _SIDEBAR_W, vh))
+    def _module_progress(self, module_idx: int) -> tuple[int, int]:
+        lessons = MODULES[module_idx].lessons
+        return sum(1 for lesson in lessons if lesson.num in self._completed), len(lessons)
 
-                num_color = _C_ACCENT if is_active else _C_TEXT_XDARK
-                name_color = (
-                    _C_TEXT if is_active else (_C_TEXT_DIM if not is_hover else (110, 120, 160))
-                )
+    def _module_caption(self, module_idx: int) -> str:
+        """Header caption, e.g. "3 / 5 ukończone", shown on every module header."""
+        done, total = self._module_progress(module_idx)
+        return self._strings.menu_module_progress_fmt.format(done=done, total=total)
 
-                num_surf = self._font_item_num.render(f"{i + 1:02d}", True, num_color)
-                name_surf = self._font_item_name.render(d["name"], True, name_color)
-                mid_y = sy + vh // 2
+    def _draw_lesson_row(self, surface: pygame.Surface, item: SidebarItem) -> None:
+        rect = item.rect
+        lesson: Lesson = LESSONS[item.index]
+        selected = item.index == self._selected
+        if selected:
+            pygame.draw.rect(surface, colors.ACCENT_BG, rect)
+            pygame.draw.rect(surface, colors.ACCENT, (rect.left, rect.top, 3, rect.h))
+        elif item == self._hovered:
+            pygame.draw.rect(surface, colors.SURFACE, rect)
 
-                surface.blit(num_surf, (20, mid_y - num_surf.get_height() // 2))
-                surface.blit(name_surf, (48, mid_y - name_surf.get_height() // 2))
+        cy = rect.centery
+        num = self._font_row_num.render(lesson_label(lesson.num), True, colors.TEXT_3)
+        surface.blit(num, (ROW_INDENT, cy - num.get_height() // 2))
+        name_color = colors.TEXT if selected else colors.TEXT_2
+        name = self._font_row_name.render(lesson.name, True, name_color)
+        surface.blit(name, (_ROW_NAME_X, cy - name.get_height() // 2))
 
-                lesson_num = d["num"]
-                if lesson_num in self._completed:
-                    pygame.draw.circle(surface, _C_DONE, (_SIDEBAR_W - 16, mid_y), 5)
-                else:
-                    dot_color = _TYPE_COLORS[d["type"]]
-                    pygame.draw.circle(surface, dot_color, (_SIDEBAR_W - 16, mid_y), 4)
+        if lesson.num in self._completed:
+            tick = self._font_tick.render("✓", True, colors.DONE)
+            surface.blit(tick, tick.get_rect(center=(_MARK_X, cy)))
+        else:
+            pygame.draw.circle(surface, _TYPE_COLORS[lesson.type], (_MARK_X, cy), 4)
 
-        self._scrollbar.draw(surface)
+    def _draw_run_button(self, surface: pygame.Surface, item: SidebarItem) -> None:
+        rect = item.rect
+        fill = colors.SURFACE_2 if item == self._hovered else colors.SURFACE
+        pygame.draw.rect(surface, fill, rect, border_radius=8)
+        pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=8)
+        label = "▶ " + self._strings.menu_run_module_fmt.format(n=item.index + 1)
+        text = self._font_run.render(label, True, colors.ACCENT_LIGHT)
+        surface.blit(text, text.get_rect(center=rect.center))
+
+    # ── Lesson panel ────────────────────────────────────────────────────────
 
     def _draw_panel(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _C_BG, (_PANEL_X, _TOPBAR_H, _PANEL_W, _SIDEBAR_H))
-
-        d = _LESSON_DATA[self._selected]
+        lesson = LESSONS[self._selected]
         lang = self._strings.language
+        rects: dict[str, pygame.Rect] = {}
+        x0, y = _PANEL_X, _PANEL_TOP
 
-        mod_label = ""
-        for mi, (_m_pl, _m_en, start, count) in enumerate(_MODULES):
-            if start <= self._selected < start + count:
-                mod_label = self._strings.menu_modules[mi]
-                break
+        self._banner_module = _valid_module(self._pm.load().current_module_idx)
+        self._banner_rect = None
+        if self._banner_module is not None:
+            self._banner_rect = self._draw_banner(surface, y, self._banner_module)
+            rects["banner"] = self._banner_rect
+            y = self._banner_rect.bottom + 32
 
-        x0 = _PANEL_X + 36
-        y = _TOPBAR_H + max(20, (_SIDEBAR_H - 200) // 2)
+        rects["eyebrow"] = draw_eyebrow(surface, (x0, y), MODULES[lesson.module_idx].title(lang))
+        y = rects["eyebrow"].bottom + 8
 
-        mod_surf = self._font_panel_module.render(mod_label, True, _C_TEXT_DARK)
-        surface.blit(mod_surf, (x0, y))
-        y += mod_surf.get_height() + 10
+        title_text = fit_text(self._font_title, lesson.name, _PANEL_W)
+        title = self._font_title.render(title_text, True, colors.TEXT)
+        rects["title"] = surface.blit(title, (x0, y))
+        y = rects["title"].bottom + 10
 
-        lesson_label = f"{self._strings.menu_lesson_prefix} {self._selected + 1}"
-        bl_surf = self._font_panel_badge.render(lesson_label, True, _C_TEXT_DARK)
-        bw = bl_surf.get_width() + 18
-        bh = bl_surf.get_height() + 8
-        pygame.draw.rect(surface, _C_SURFACE, (x0, y, bw, bh), border_radius=4)
-        pygame.draw.rect(surface, _C_SURFACE2, (x0, y, bw, bh), 1, border_radius=4)
-        surface.blit(bl_surf, (x0 + 9, y + 4))
+        rects["tags"] = self._draw_tags(surface, (x0, y), lesson)
+        y = rects["tags"].bottom + 16
 
-        tx = x0 + bw + 8
-        panel_dot_color = _C_DONE if d["num"] in self._completed else _TYPE_COLORS[d["type"]]
-        pygame.draw.circle(surface, panel_dot_color, (tx + 5, y + bh // 2), 5)
-        type_surf = self._font_panel_badge.render(d["type"], True, _C_ACCENT_LIGHT)
-        surface.blit(type_surf, (tx + 14, y + 4))
-        y += bh + 16
+        desc = " ".join(lesson.desc(lang).split())
+        lines = wrap_text(desc, self._font_desc, _DESC_W)
+        desc_w = 0
+        for i, line in enumerate(lines):
+            surf = self._font_desc.render(line, True, colors.TEXT_2)
+            line_y = y + i * _DESC_LINE_H + (_DESC_LINE_H - surf.get_height()) // 2
+            surface.blit(surf, (x0, line_y))
+            desc_w = max(desc_w, surf.get_width())
+        rects["desc"] = pygame.Rect(x0, y, desc_w, len(lines) * _DESC_LINE_H)
+        y = rects["desc"].bottom + 26
 
-        title_surf = self._font_panel_title.render(d["name"], True, _C_TEXT)
-        surface.blit(title_surf, (x0, y))
-        y += title_surf.get_height() + 14
-
-        desc = d["desc_pl"] if lang == "pl" else d["desc_en"]
-        for line in desc.split("\n"):
-            line_surf = self._font_panel_desc.render(line, True, _C_TEXT_DIM)
-            surface.blit(line_surf, (x0, y))
-            y += line_surf.get_height() + 3
-        y += 14
-
-        self._play_btn_rect = self._draw_panel_button(
-            surface, x0, y, self._strings.label_play_game, primary=True
+        rects["play"] = draw_button(
+            surface, (x0, y), self._strings.label_play_game, "primary", keycap="Enter"
         )
-        teoria_ok = self._teoria_available()
-        self._teoria_btn_rect = self._draw_panel_button(
+        rects["theory"] = draw_button(
             surface,
-            x0 + self._play_btn_rect.width + 10,
-            y,
+            (rects["play"].right + 12, y),
             self._strings.label_theory_lesson,
-            primary=False,
-            disabled=not teoria_ok,
+            "secondary" if self._teoria_available() else "disabled",
+            keycap="T",
         )
+        self._play_btn_rect = rects["play"]
+        self._teoria_btn_rect = rects["theory"]
+        self._panel_rects = rects
 
-    def _draw_panel_button(
-        self,
-        surface: pygame.Surface,
-        x: int,
-        y: int,
-        label: str,
-        primary: bool,
-        disabled: bool = False,
-    ) -> pygame.Rect:
-        txt_color = (
-            _C_TEXT
-            if primary and not disabled
-            else _C_ACCENT_LIGHT
-            if not disabled
-            else _C_TEXT_DARK
+    def _draw_banner(self, surface: pygame.Surface, y: int, module_idx: int) -> pygame.Rect:
+        """The "continue course" banner for the module the student is playing through."""
+        rect = pygame.Rect(_PANEL_X, y, _PANEL_W, _BANNER_H)
+        pygame.draw.rect(surface, colors.ACCENT_BG, rect, border_radius=10)
+        pygame.draw.rect(surface, colors.ACCENT_BORDER, rect, 1, border_radius=10)
+        label = self._font_banner.render(self._strings.menu_continue_label, True, colors.TEXT_2)
+        surface.blit(label, (rect.left + 16, rect.centery - label.get_height() // 2))
+        arrow = self._font_banner.render("▶", True, colors.ACCENT_LIGHT)
+        arrow_x = rect.right - 16 - arrow.get_width()
+        surface.blit(arrow, (arrow_x, rect.centery - arrow.get_height() // 2))
+        title_x = rect.left + 16 + label.get_width() + 6
+        title_text = fit_text(
+            self._font_banner_title,
+            MODULES[module_idx].title(self._strings.language),
+            arrow_x - 12 - title_x,
         )
-        txt = self._font_btn.render(label, True, txt_color)
-        w = txt.get_width() + 44
-        h = 40
-        rect = pygame.Rect(x, y, w, h)
-        bg = _C_ACCENT if primary and not disabled else _C_SURFACE
-        pygame.draw.rect(surface, bg, rect, border_radius=6)
-        if not primary:
-            pygame.draw.rect(surface, _C_SURFACE2, rect, 1, border_radius=6)
-        surface.blit(txt, (x + 22, y + (h - txt.get_height()) // 2))
+        title = self._font_banner_title.render(title_text, True, colors.TEXT)
+        surface.blit(title, (title_x, rect.centery - title.get_height() // 2))
         return rect
 
+    def _draw_tags(
+        self, surface: pygame.Surface, pos: tuple[int, int], lesson: Lesson
+    ) -> pygame.Rect:
+        """Lesson number, type (with its colour dot) and, when done, the completed tag."""
+        type_label = {
+            "arcade": self._strings.menu_type_arcade,
+            "lab": self._strings.menu_type_lab,
+            "puzzle": self._strings.menu_type_puzzle,
+        }[lesson.type]
+        tags: list[tuple[str, tuple[int, int, int], tuple[int, int, int] | None]] = [
+            (f"{self._strings.menu_lesson_prefix} {lesson_label(lesson.num)}", colors.TEXT_2, None),
+            (type_label, colors.TEXT_2, _TYPE_COLORS[lesson.type]),
+        ]
+        if lesson.num in self._completed:
+            tags.append((self._strings.menu_tag_done, colors.DONE, None))
+
+        x, y = pos
+        area = pygame.Rect(x, y, 0, 0)
+        for text, color, dot in tags:
+            surf = self._font_tag.render(text, True, color)
+            dot_w = 8 + 6 if dot is not None else 0
+            rect = pygame.Rect(
+                x, y, 2 * _TAG_PAD_X + dot_w + surf.get_width(), surf.get_height() + 2 * _TAG_PAD_Y
+            )
+            pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=6)
+            tx = rect.left + _TAG_PAD_X
+            if dot is not None:
+                pygame.draw.circle(surface, dot, (tx + 4, rect.centery), 4)
+                tx += dot_w
+            surface.blit(surf, (tx, rect.top + _TAG_PAD_Y))
+            area = area.union(rect) if area.w else rect
+            x = rect.right + 8
+        return area
+
+    # ── Hint bar ────────────────────────────────────────────────────────────
+
     def _draw_hintbar(self, surface: pygame.Surface) -> None:
-        by = _H - _HINTBAR_H
-        pygame.draw.rect(surface, _C_BG, (0, by, _W, _HINTBAR_H))
-        pygame.draw.line(surface, _C_SURFACE, (0, by), (_W, by))
-        x = 20
-        for item in self._strings.menu_hintbar_items:
-            surf = self._font_hintbar.render(item, True, _C_TEXT_XDARK)
-            surface.blit(surf, (x, by + (_HINTBAR_H - surf.get_height()) // 2))
-            x += surf.get_width() + 20
+        top = _H - HINTBAR_H
+        pygame.draw.rect(surface, colors.CANVAS, (0, top, _W, HINTBAR_H))
+        pygame.draw.line(surface, colors.LINE, (0, top), (_W, top))
+        cy = top + HINTBAR_H // 2
+        x = _HINT_X
+        rects: list[pygame.Rect] = []
+        for key, label in self._strings.menu_hintbar_items:
+            cap = draw_keycap(surface, (x, cy - KEYCAP_H // 2), key)
+            text = self._font_hint.render(label, True, colors.TEXT_3)
+            text_rect = surface.blit(text, (cap.right + 6, cy - text.get_height() // 2))
+            rects.append(cap.union(text_rect))
+            x = text_rect.right + 18
+        self._hint_rects = rects

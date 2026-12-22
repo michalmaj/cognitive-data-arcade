@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pygame
 
+from cognitive_data_arcade.data.lesson_catalogue import lesson_label
 from cognitive_data_arcade.data.quiz_data import get_question
 from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.fonts import get_font
@@ -78,6 +79,12 @@ class QuizScene(Scene):
     def next_scene(self) -> Scene | None:
         return self._next
 
+    def _header_text(self) -> str:
+        num = lesson_label(self._lesson_num)
+        if self._strings.language == "pl":
+            return f"Lekcja {num} - pytanie kontrolne"
+        return f"Lesson {num} - checkpoint"
+
     def draw(self, surface: pygame.Surface) -> None:
         surface.fill(_BG)
         w, h = surface.get_size()
@@ -88,13 +95,7 @@ class QuizScene(Scene):
         # Header
         pygame.draw.rect(surface, _SURFACE, (0, 0, w, 52))
         pygame.draw.line(surface, _SURFACE2, (0, 52), (w, 52))
-        hdr = get_font(16).render(
-            f"Lekcja {self._lesson_num} - pytanie kontrolne"
-            if is_pl
-            else f"Lesson {self._lesson_num} - checkpoint",
-            True,
-            _DIM,
-        )
+        hdr = get_font(16).render(self._header_text(), True, _DIM)
         surface.blit(hdr, (32, 16))
 
         # Question

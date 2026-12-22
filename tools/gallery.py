@@ -218,13 +218,14 @@ _GENERIC_STEPS: tuple[int | None, ...] = (
 
 
 def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
+    from cognitive_data_arcade.data.lesson_catalogue import LESSONS
     from cognitive_data_arcade.games.feature_hunter import config as fh_config
     from cognitive_data_arcade.games.feature_hunter.phase_b import PhaseBScene
     from cognitive_data_arcade.games.stroop.info import get_game_info as stroop_info
     from cognitive_data_arcade.ui.game_launcher import game_factory_for_with_back
     from cognitive_data_arcade.ui.how_to_play_scene import HowToPlayScene
     from cognitive_data_arcade.ui.lesson_reader import LessonReaderScene
-    from cognitive_data_arcade.ui.menu import _LESSON_DATA, LessonMenuScene
+    from cognitive_data_arcade.ui.menu import LessonMenuScene
     from cognitive_data_arcade.ui.profile_screen import ProfileScene
 
     entries: list[tuple[str, SceneFactory, tuple[int | None, ...]]] = [
@@ -239,12 +240,12 @@ def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("fh-phase-b", lambda pm, s: PhaseBScene(fh_config.EASY, session_seed=1), _GENERIC_STEPS),
         *_shared_entries(),
     ]
-    for row, data in enumerate(_LESSON_DATA):
+    for lesson in LESSONS:
 
-        def _make(pm: object, s: object, num: int = data["num"]) -> object:
+        def _make(pm: object, s: object, num: int = lesson.num) -> object:
             return game_factory_for_with_back(num, pm, s, back_scene=LessonMenuScene(pm, s))  # type: ignore[arg-type]
 
-        entries.append((f"lesson-{row + 1:02d}", _make, _GENERIC_STEPS))
+        entries.append((f"lesson-{lesson.display_num:02d}", _make, _GENERIC_STEPS))
     return entries
 
 
@@ -288,7 +289,20 @@ def _shared_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
     def menu(pm: Any, s: Any) -> object:
         return LessonMenuScene(pm, s)
 
+    def menu_busy(pm: Any, s: Any) -> object:
+        """Worst case for the top bar and panel: all done, long streak, module running."""
+        from cognitive_data_arcade.data.lesson_catalogue import LESSONS
+
+        profile = pm.load()
+        profile.completed_lessons = [lesson.num for lesson in LESSONS]
+        profile.streak_days = 999
+        profile.current_module_idx = 5
+        pm.save(profile)
+        return LessonMenuScene(pm, s)
+
     return [
+        ("menu-busy", menu_busy, (None,)),
+        ("menu-module-3", lambda pm, s: LessonMenuScene(pm, s, 12), (None,)),
         ("syllabus", lambda pm, s: SyllabusScene(pm, s, menu(pm, s)), (None,)),
         ("act-intro", lambda pm, s: ActIntroScene(0, pm, s, menu(pm, s)), (None,)),
         ("quiz", lambda pm, s: QuizScene(1, pm, s, menu(pm, s)), (None, pygame.K_1)),

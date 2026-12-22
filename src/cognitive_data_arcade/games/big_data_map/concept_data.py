@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from cognitive_data_arcade.data.lesson_catalogue import lesson_by_num
+
 
 @dataclass(frozen=True)
 class LessonNode:
@@ -271,14 +273,7 @@ CONCEPT_NODES: list[LessonNode] = [
         "Niemożliwość sprawiedliwości Chouldechovej (2017): 3 kryteria nie mogą być spełnione jednocześnie.",
         "Chouldechova fairness impossibility (2017): 3 criteria cannot all be met simultaneously.",
     ),
-    LessonNode(
-        31,
-        "Byłeś\nDanetem",
-        "You Were\nthe Dataset",
-        6,
-        "Efekt Hawthorne'a (1924), Cambridge Analytica (2018), RODO (2018).",
-        "Hawthorne effect (1924), Cambridge Analytica (2018), GDPR (2018).",
-    ),
+    # Course order: the Architect's Trial (30) comes before You Were the Dataset (31).
     LessonNode(
         32,
         "Próba\nArchitekta",
@@ -287,10 +282,26 @@ CONCEPT_NODES: list[LessonNode] = [
         "Prawo Goodharta (1975), EU AI Act (2024) — etyka algorytmiczna w praktyce.",
         "Goodhart's Law (1975), EU AI Act (2024) — algorithmic ethics in practice.",
     ),
+    LessonNode(
+        31,
+        "Byłeś\nDanetem",
+        "You Were\nthe Dataset",
+        6,
+        "Efekt Hawthorne'a (1924), Cambridge Analytica (2018), RODO (2018).",
+        "Hawthorne effect (1924), Cambridge Analytica (2018), GDPR (2018).",
+    ),
 ]
 
-# Sequential display numbers 1-31 (lesson_num 6 -> display 5; lesson_num 32 -> display 31)
-DISPLAY_NUM: dict[int, int] = {node.lesson_num: idx + 1 for idx, node in enumerate(CONCEPT_NODES)}
+
+def _display_num(lesson_num: int) -> int:
+    lesson = lesson_by_num(lesson_num)
+    return lesson.display_num if lesson is not None else lesson_num
+
+
+# Course display numbers from the shared catalogue (lesson_num 6 -> 5; 32 -> 30; 31 -> 31)
+DISPLAY_NUM: dict[int, int] = {
+    node.lesson_num: _display_num(node.lesson_num) for node in CONCEPT_NODES
+}
 
 # ---------------------------------------------------------------------------
 # Conceptual edges with reasons.

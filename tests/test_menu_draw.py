@@ -31,30 +31,30 @@ def _make(lang="pl", selected=0):
     return LessonMenuScene(pm, strings, selected)
 
 
-def test_draw_does_not_crash_640():
+def test_draw_does_not_crash_768():
     pygame.init()
-    surface = pygame.Surface((1024, 640))
+    surface = pygame.Surface((1024, 768))
     scene = _make()
     scene.draw(surface)
 
 
 def test_draw_does_not_crash_selected_last():
     pygame.init()
-    surface = pygame.Surface((1024, 640))
+    surface = pygame.Surface((1024, 768))
     scene = _make(selected=30)
     scene.draw(surface)
 
 
 def test_draw_en_does_not_crash():
     pygame.init()
-    surface = pygame.Surface((1024, 640))
+    surface = pygame.Surface((1024, 768))
     scene = _make(lang="en")
     scene.draw(surface)
 
 
 def test_draw_sets_play_btn_rect():
     pygame.init()
-    surface = pygame.Surface((1024, 640))
+    surface = pygame.Surface((1024, 768))
     scene = _make()
     assert scene._play_btn_rect is None
     scene.draw(surface)
@@ -64,7 +64,7 @@ def test_draw_sets_play_btn_rect():
 
 def test_draw_sets_teoria_btn_rect():
     pygame.init()
-    surface = pygame.Surface((1024, 640))
+    surface = pygame.Surface((1024, 768))
     scene = _make()
     scene.draw(surface)
     assert scene._teoria_btn_rect is not None

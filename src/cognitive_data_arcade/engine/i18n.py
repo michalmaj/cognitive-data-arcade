@@ -158,7 +158,15 @@ class Strings:
     menu_lang_badge: str
     menu_lesson_prefix: str
     menu_hintbar_items: tuple
-    menu_modules: tuple
+    menu_module_progress_fmt: str
+    menu_run_module_fmt: str
+    menu_streak_one: str
+    menu_streak_many: str
+    menu_continue_label: str
+    menu_type_arcade: str
+    menu_type_lab: str
+    menu_type_puzzle: str
+    menu_tag_done: str
     # Event Log Detective
     eld_hint_key: str
     eld_report_title: str
@@ -172,6 +180,7 @@ class Strings:
     # App tutorial
     app_tutorial_title: str
     app_tutorial_nav: str
+    app_tutorial_module: str
     app_tutorial_enter: str
     app_tutorial_theory: str
     app_tutorial_profile: str
@@ -329,25 +338,27 @@ EN = Strings(
     label_theory_lesson="Theory",
     label_esc_close="Esc - close",
     menu_topbar_subtitle="31 games · 6 modules",
-    menu_lang_badge="EN · L change",
+    menu_lang_badge="EN",
     menu_lesson_prefix="Lesson",
     menu_hintbar_items=(
-        "↑↓  nav",
-        "Enter  play",
-        "T  theory",
-        "P  profile",
-        "S  syllabus",
-        "D  challenge",
-        "Esc  quit",
+        ("↑↓", "select"),
+        ("←→", "module"),
+        ("Enter", "play"),
+        ("T", "theory"),
+        ("P", "profile"),
+        ("S", "syllabus"),
+        ("D", "daily challenge"),
+        ("Esc", "quit"),
     ),
-    menu_modules=(
-        "MODULE 1 · DATA BASICS",
-        "MODULE 2 · COGNITIVE EXPERIMENTS",
-        "MODULE 3 · STATISTICS",
-        "MODULE 4 · MACHINE LEARNING",
-        "MODULE 5 · LANGUAGE & NLP",
-        "MODULE 6 · NETWORKS, ETHICS & FINALE",
-    ),
+    menu_module_progress_fmt="{done} / {total} completed",
+    menu_run_module_fmt="Play all of module {n} in order",
+    menu_streak_one="1-day streak",
+    menu_streak_many="{n}-day streak",
+    menu_continue_label="Continue course:",
+    menu_type_arcade="arcade",
+    menu_type_lab="lab",
+    menu_type_puzzle="puzzle",
+    menu_tag_done="✓ completed",
     eld_hint_key="H - hint",
     eld_report_title="EXPERIMENT REPORT",
     eld_score_fmt="Score: {correct}/{total}  [{diff} x{mult}] = {pts} pts",
@@ -358,6 +369,7 @@ EN = Strings(
     intro_hint="press any key",
     app_tutorial_title="How to use the menu",
     app_tutorial_nav="select lesson",
+    app_tutorial_module="switch module",
     app_tutorial_enter="play or read theory",
     app_tutorial_theory="theory directly",
     app_tutorial_profile="profile and progress",
@@ -516,25 +528,27 @@ PL = Strings(
     label_theory_lesson="Teoria",
     label_esc_close="Esc - zamknij",
     menu_topbar_subtitle="31 gier · 6 modułów",
-    menu_lang_badge="PL · L zmień",
+    menu_lang_badge="PL",
     menu_lesson_prefix="Lekcja",
     menu_hintbar_items=(
-        "↑↓  nawigacja",
-        "Enter  graj",
-        "T  teoria",
-        "P  profil",
-        "S  sylabus",
-        "D  wyzwanie",
-        "Esc  wyjdź",
+        ("↑↓", "wybór"),
+        ("←→", "moduł"),
+        ("Enter", "graj"),
+        ("T", "teoria"),
+        ("P", "profil"),
+        ("S", "sylabus"),
+        ("D", "wyzwanie dnia"),
+        ("Esc", "wyjście"),
     ),
-    menu_modules=(
-        "MODUŁ 1 · DANE I PODSTAWY",
-        "MODUŁ 2 · EKSPERYMENTY KOGNITYWNE",
-        "MODUŁ 3 · STATYSTYKA",
-        "MODUŁ 4 · MACHINE LEARNING",
-        "MODUŁ 5 · JĘZYK I NLP",
-        "MODUŁ 6 · SIECI ETYKA I FINAŁ",
-    ),
+    menu_module_progress_fmt="{done} / {total} ukończone",
+    menu_run_module_fmt="Przejdź cały moduł {n} po kolei",
+    menu_streak_one="1 dzień z rzędu",
+    menu_streak_many="{n} dni z rzędu",
+    menu_continue_label="Kontynuuj kurs:",
+    menu_type_arcade="zręcznościowa",
+    menu_type_lab="laboratorium",
+    menu_type_puzzle="łamigłówka",
+    menu_tag_done="✓ ukończona",
     eld_hint_key="H - wskazówka",
     eld_report_title="RAPORT EKSPERYMENTU",
     eld_score_fmt="Wynik: {correct}/{total}  [{diff} x{mult}] = {pts} pkt",
@@ -545,6 +559,7 @@ PL = Strings(
     intro_hint="naciśnij dowolny klawisz",
     app_tutorial_title="Jak używać menu",
     app_tutorial_nav="wybierz lekcję",
+    app_tutorial_module="zmień moduł",
     app_tutorial_enter="graj lub czytaj teorię",
     app_tutorial_theory="teoria od razu",
     app_tutorial_profile="profil i postęp",
