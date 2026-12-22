@@ -4,14 +4,23 @@ import csv
 import statistics
 from pathlib import Path
 
+from cognitive_data_arcade.data.lesson_catalogue import lesson_by_num, lesson_label
 from cognitive_data_arcade.games.you_were_the_dataset.game_state import ProfileData
 
+
+def _game_label(lesson_num: int) -> str:
+    """ "L06 Stroop Challenge": the course number and name the menu shows."""
+    lesson = lesson_by_num(lesson_num)
+    name = lesson.name if lesson is not None else ""
+    return f"L{lesson_label(lesson_num)} {name}"
+
+
 REQUIRED_GAMES: dict[str, str] = {
-    "reaction_time": "L02 Reaction Time Lab",
-    "stroop": "L07 Stroop Challenge",
-    "flanker": "L08 Flanker Arena",
-    "gono": "L09 Go/No-Go Guard",
-    "nback": "L10 N-Back Memory Grid",
+    "reaction_time": _game_label(2),
+    "stroop": _game_label(7),
+    "flanker": _game_label(8),
+    "gono": _game_label(9),
+    "nback": _game_label(10),
 }
 
 # Reference RT values (ms) spanning the typical human simple-RT range.

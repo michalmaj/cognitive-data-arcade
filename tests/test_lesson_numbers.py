@@ -36,3 +36,32 @@ def test_quiz_header_uses_display_number(tmp_path) -> None:
 
 def test_concept_map_ring_follows_course_order() -> None:
     assert [DISPLAY_NUM[node.lesson_num] for node in CONCEPT_NODES] == list(range(1, 32))
+
+
+def test_you_were_the_dataset_prerequisites_use_course_numbers() -> None:
+    from cognitive_data_arcade.games.you_were_the_dataset.profile_loader import REQUIRED_GAMES
+
+    assert list(REQUIRED_GAMES.values()) == [
+        "L02 Reaction Time Lab",
+        "L06 Stroop Challenge",
+        "L07 Flanker Arena",
+        "L08 Go/No-Go Guard",
+        "L09 N-Back Memory Grid",
+    ]
+
+
+def test_home_prompt_cites_correlation_trap_by_course_number() -> None:
+    from cognitive_data_arcade.data.home_prompts import HOME_PROMPTS
+
+    correlation_trap = lesson_by_num(14)
+    assert correlation_trap is not None and correlation_trap.display_num == 13
+    assert "lekcji 13" in HOME_PROMPTS[2]["pl"] and "lesson 13" in HOME_PROMPTS[2]["en"]
+
+
+def test_cognitive_dashboard_subtitle_uses_course_number(tmp_path) -> None:
+    from cognitive_data_arcade.games.cognitive_dashboard.mode_scene import (
+        CognitiveDashboardModeScene,
+    )
+
+    scene = CognitiveDashboardModeScene(ProfileManager(tmp_path / "p.json"), PL)
+    assert scene._subtitle_text().startswith("Lekcja 11")
