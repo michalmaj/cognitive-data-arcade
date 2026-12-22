@@ -213,7 +213,8 @@ def _render_chart(result: TokenizerState, state: SharedState) -> pygame.Surface:
         ax.axvline(x=1, color="#3a3a6a", linestyle="--", linewidth=0.8)
     ax.invert_yaxis()
     ax.set_title(f"Top {state.topn} tokenow", color="#787890", fontsize=9, pad=4)
-    fig.tight_layout(pad=0.5)
+    # Lay out at draw time, after figure_to_surface raises the font sizes.
+    fig.set_layout_engine("tight", pad=0.5)
     surf = figure_to_surface(fig, (_CHART_W, _CHART_H))
     plt.close(fig)
     return surf
