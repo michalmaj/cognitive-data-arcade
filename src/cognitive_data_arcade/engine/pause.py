@@ -25,6 +25,8 @@ _BORDER = (42, 42, 80)
 _KEY_COLOR = (39, 174, 96)
 
 _MENU_ITEMS = 5
+# Pause panel; tall enough that the resume hint clears the bottom border at Inter sizes.
+_PANEL_W, _PANEL_H = 340, 316
 
 
 @dataclass(frozen=True)
@@ -64,7 +66,7 @@ class PausableGame(Scene):
         from cognitive_data_arcade.engine.mouse import hit
 
         w, h = display.CANVAS_SIZE
-        panel_w, panel_h = 340, 300
+        panel_w, panel_h = _PANEL_W, _PANEL_H
         px = (w - panel_w) // 2
         py = (h - panel_h) // 2
         item_y = py + 72
@@ -179,7 +181,7 @@ class PausableGame(Scene):
 
     def _draw_pause_menu(self, surface: pygame.Surface) -> None:
         w, h = surface.get_size()
-        panel_w, panel_h = 340, 300
+        panel_w, panel_h = _PANEL_W, _PANEL_H
         px = (w - panel_w) // 2
         py = (h - panel_h) // 2
         pygame.draw.rect(surface, _BG_PANEL, (px, py, panel_w, panel_h), border_radius=8)
@@ -200,7 +202,8 @@ class PausableGame(Scene):
             surface.blit(surf, (px + panel_w // 2 - surf.get_width() // 2, item_y))
             item_y += 40
         hint = self._font_hint.render(self._strings.pause_hint_resume, True, _DIM)
-        surface.blit(hint, (px + panel_w // 2 - hint.get_width() // 2, py + panel_h - 28))
+        hint_y = py + panel_h - hint.get_height() - 10
+        surface.blit(hint, (px + panel_w // 2 - hint.get_width() // 2, hint_y))
 
     def _draw_keyref(self, surface: pygame.Surface) -> None:
         w, h = surface.get_size()
@@ -224,4 +227,5 @@ class PausableGame(Scene):
             surface.blit(desc_surf, (desc_x, ky))
             ky += 36
         hint = self._font_hint.render(self._strings.pause_hint_esc_back, True, _DIM)
-        surface.blit(hint, (px + panel_w // 2 - hint.get_width() // 2, py + panel_h - 28))
+        hint_y = py + panel_h - hint.get_height() - 10
+        surface.blit(hint, (px + panel_w // 2 - hint.get_width() // 2, hint_y))

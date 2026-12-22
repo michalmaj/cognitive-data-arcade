@@ -52,7 +52,7 @@ def test_pause_hover_uses_canvas_coordinates(fullscreen_window: None, tmp_path: 
     info = GameInfo(title="T", description_lines=["d"], key_bindings=[("ESC", "pauza")])
     game = PausableGame(_Stub(), info, _Stub, PL, pm)
     game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
-    # Second pause item, centred on the 1024x768 canvas: panel y 234, items from y 306, step 40.
+    # Second pause item, centred on the 1024x768 canvas: panel y 226, items from y 298, step 40.
     game.handle_event(
         pygame.event.Event(pygame.MOUSEMOTION, pos=(512, 352), rel=(0, 0), buttons=(0, 0, 0))
     )
