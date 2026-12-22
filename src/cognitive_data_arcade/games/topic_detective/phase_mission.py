@@ -4,6 +4,7 @@ import random
 
 import pygame
 
+from cognitive_data_arcade.engine.colors import readable_on
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.topic_detective.missions import Mission
@@ -261,7 +262,8 @@ class PhaseMissionScene(Scene):
             )
             pygame.draw.rect(surface, bg, rect, border_radius=6)
             pygame.draw.rect(surface, td["color"], rect, 2 if is_sel else 1, border_radius=6)
-            lbl = get_font(13).render(td["label_pl"], True, _WHITE if is_sel else _DIM)
+            lbl_col = _WHITE if is_sel else _DIM
+            lbl = get_font(13).render(td["label_pl"], True, readable_on(lbl_col, bg))
             surface.blit(
                 lbl, (rect.centerx - lbl.get_width() // 2, rect.centery - lbl.get_height() // 2)
             )
@@ -292,9 +294,10 @@ class PhaseMissionScene(Scene):
         if not self._answered:
             for rect, tk in self._topic_button_rects():
                 td = TOPICS[tk]
-                pygame.draw.rect(surface, tuple(c // 4 for c in td["color"]), rect, border_radius=6)
+                bg = (td["color"][0] // 4, td["color"][1] // 4, td["color"][2] // 4)
+                pygame.draw.rect(surface, bg, rect, border_radius=6)
                 pygame.draw.rect(surface, td["color"], rect, 1, border_radius=6)
-                lbl = get_font(13).render(td["label_pl"], True, _DIM)
+                lbl = get_font(13).render(td["label_pl"], True, readable_on(_DIM, bg))
                 surface.blit(
                     lbl, (rect.centerx - lbl.get_width() // 2, rect.centery - lbl.get_height() // 2)
                 )
@@ -307,7 +310,7 @@ class PhaseMissionScene(Scene):
             )
             res_surf = get_font(13).render(res_text, True, res_color)
             surface.blit(res_surf, (16, _BUTTONS_Y))
-            hint = get_font(11).render("Spacja = dalej", True, _GREY)
+            hint = get_font(11).render("Spacja = dalej", True, _DIM)
             surface.blit(hint, (16, _BUTTONS_Y + 24))
 
     def _draw_left_intruder(self, surface: pygame.Surface, y: int) -> None:
@@ -352,7 +355,7 @@ class PhaseMissionScene(Scene):
                 self._draw_probability_bars(surface, rx, rw)
 
     def _draw_right_fingerprints(self, surface: pygame.Surface, rx: int, rw: int) -> None:
-        hdr = get_font(10).render("ODCISKI PALCOW TEMATOW", True, _GREY)
+        hdr = get_font(10).render("ODCISKI PALCOW TEMATOW", True, _DIM)
         surface.blit(hdr, (rx + (rw - hdr.get_width()) // 2, _TOP_H + 6))
 
         card_h, card_gap = 80, 6
@@ -363,14 +366,13 @@ class PhaseMissionScene(Scene):
             cx = rx + 8
             cw = rw - 16
             color = td["color"]
-            pygame.draw.rect(
-                surface, tuple(c // 4 for c in color), (cx, cy, cw, card_h), border_radius=6
-            )
+            card_bg = (color[0] // 4, color[1] // 4, color[2] // 4)
+            pygame.draw.rect(surface, card_bg, (cx, cy, cw, card_h), border_radius=6)
             pygame.draw.rect(surface, color, (cx, cy, cw, card_h), 1, border_radius=6)
-            label = get_font(11).render(td["label_pl"].upper(), True, color)
+            label = get_font(11).render(td["label_pl"].upper(), True, readable_on(color, card_bg))
             surface.blit(label, (cx + 8, cy + 5))
             words_str = "  ".join(td["words"][:5])
-            wl = get_font(10).render(words_str, True, _DIM)
+            wl = get_font(10).render(words_str, True, readable_on(_DIM, card_bg))
             surface.blit(wl, (cx + 8, cy + 22))
             start_y += card_h + card_gap
 
