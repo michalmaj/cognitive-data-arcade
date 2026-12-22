@@ -9,6 +9,7 @@ from pathlib import Path
 import pygame
 
 from cognitive_data_arcade.engine import audio
+from cognitive_data_arcade.engine.colors import DIM
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
@@ -372,7 +373,7 @@ class NBackGame(Scene):
             )
             surface.blit(msg, (cx - msg.get_width() // 2, cy - 20))
 
-        hint = self._font_hint.render("A — position   L — letter", True, (100, 100, 150))
+        hint = self._font_hint.render("A — position   L — letter", True, DIM)
         surface.blit(hint, (cx - hint.get_width() // 2, h - 36))
 
     def is_done(self) -> bool:
