@@ -218,7 +218,7 @@ class PhaseCompleteScene(Scene):
             if self._round_score > 0:
                 delta = get_font(20).render(f"+{self._round_score} pkt", True, _GREEN)
                 surface.blit(delta, (16, _TOP_H + 430))
-            hint = get_font(11).render("SPACJA = nastepna runda", True, _GREY)
+            hint = get_font(11).render("SPACJA = nastepna runda", True, _DIM)
             surface.blit(hint, (16, _H - 28))
 
     def _draw_right_panel(self, surface: pygame.Surface) -> None:
@@ -231,9 +231,9 @@ class PhaseCompleteScene(Scene):
         cx = _MID + _MID // 2
 
         if self._state == "task":
-            lock = get_font(24).render("?", True, (60, 40, 80))
+            lock = get_font(24).render("?", True, _DIM)
             surface.blit(lock, (cx - lock.get_width() // 2, _H // 2 - 30))
-            wait = get_font(13).render("AI czeka...", True, (60, 40, 80))
+            wait = get_font(13).render("AI czeka...", True, _DIM)
             surface.blit(wait, (cx - wait.get_width() // 2, _H // 2 + 10))
 
         elif self._state == "ai_thinking":
