@@ -93,3 +93,7 @@ def test_reset_clears_cache() -> None:
     first = get_font(20)
     reset()
     assert get_font(20) is not first
+
+
+def test_space_grotesk_removed() -> None:
+    assert not list((assets_dir() / "fonts").glob("SpaceGrotesk*"))
