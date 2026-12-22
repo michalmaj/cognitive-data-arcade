@@ -247,3 +247,25 @@ def test_lesson_20_has_en_content():
 
     assert "en" in CONTENT
     assert len(CONTENT["en"]["theory"]) >= 3
+
+
+def test_round_result_insight_is_wrapped_not_cut():
+    import pygame
+
+    from cognitive_data_arcade.engine.fonts import get_font
+    from cognitive_data_arcade.games.anomaly_alert.phase_round_result import (
+        _CHART_H,
+        _CHART_Y,
+        _H,
+        _PANEL_X,
+        _insight_lines,
+    )
+    from cognitive_data_arcade.games.anomaly_alert.scenarios import SCENARIOS
+
+    pygame.init()
+    font = get_font(11)
+    for sc in SCENARIOS:
+        lines = _insight_lines(sc.insight_pl)
+        assert " ".join(lines) == " ".join(sc.insight_pl.split())
+        assert all(font.size(line)[0] <= _PANEL_X - 8 for line in lines)
+        assert _CHART_Y + _CHART_H + 4 + len(lines) * font.get_linesize() <= _H

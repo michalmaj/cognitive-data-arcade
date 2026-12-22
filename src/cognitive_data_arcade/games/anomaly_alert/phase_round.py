@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pygame
 
+from cognitive_data_arcade.engine.colors import PURPLE
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.anomaly_alert.detector import find_clicked_element
@@ -163,7 +164,7 @@ class PhaseRoundScene(Scene):
         pygame.draw.rect(surface, _PANEL, (_PANEL_X, 0, _W - _PANEL_X, _H))
 
         y = _TOP_H + 10
-        lbl = get_font(14).render("STATUS", True, (155, 89, 182))
+        lbl = get_font(14).render("STATUS", True, PURPLE)
         surface.blit(lbl, (_PANEL_X + 12, y))
         y += 28
 
