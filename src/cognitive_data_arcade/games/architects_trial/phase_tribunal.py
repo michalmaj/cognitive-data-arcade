@@ -249,7 +249,7 @@ class PhaseTribunalScene(Scene):
             pygame.draw.rect(surface, _PURPLE, aha_box, 1, border_radius=8)
             aha_s = get_font(14).render(_AHA, True, _PURPLE)
             surface.blit(aha_s, (_W // 2 - aha_s.get_width() // 2, 330))
-            hint = get_font(12).render("[SPACJA] -- wyniki", True, _DIM)
+            hint = get_font(12).render("[Spacja] -- wyniki", True, _DIM)
             surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 50))
 
     def draw(self, surface: pygame.Surface) -> None:

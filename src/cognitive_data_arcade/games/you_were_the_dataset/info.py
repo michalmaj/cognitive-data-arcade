@@ -14,9 +14,9 @@ def get_game_info(strings) -> GameInfo:
                 "Fazy 2-3: Twój kognitywny profil i AHA.",
             ],
             key_bindings=[
-                ("SPACJA", "przejdź dalej"),
+                ("Spacja", "przejdź dalej"),
                 ("Ctrl+D", "tryb developerski"),
-                ("ESC", "pauza"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -27,8 +27,8 @@ def get_game_info(strings) -> GameInfo:
             "Phases 2-3: Your cognitive profile and AHA.",
         ],
         key_bindings=[
-            ("SPACE", "advance"),
+            ("Space", "advance"),
             ("Ctrl+D", "developer mode"),
-            ("ESC", "pause"),
+            ("Esc", "pause"),
         ],
     )

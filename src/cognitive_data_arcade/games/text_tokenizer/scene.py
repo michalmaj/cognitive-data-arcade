@@ -160,7 +160,7 @@ class TextTokenizerLabScene(Scene):
             nav_surf.blit(lbl, (tx + 12, rect.y + (rect.h - lbl.get_height()) // 2))
             tx += tw + 6
 
-        hint = get_font(11).render("LEWO / PRAWO = zmień fazę", True, _DIM)
+        hint = get_font(11).render("← / → = zmień fazę", True, _DIM)
         nav_surf.blit(hint, (_W - hint.get_width() - 12, (_NAV_H - hint.get_height()) // 2))
         surface.blit(nav_surf, (0, _INPUT_BAR_H))
 

@@ -15,8 +15,8 @@ def get_game_info(strings: Strings) -> GameInfo:
                 "Zmień preprocessing i obserwuj zmiany w macierzy.",
             ],
             key_bindings=[
-                ("LEWO / PRAWO", "zmień krok"),
-                ("ESC", "pauza"),
+                ("← / →", "zmień krok"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -27,7 +27,7 @@ def get_game_info(strings: Strings) -> GameInfo:
             "Change preprocessing and observe matrix changes.",
         ],
         key_bindings=[
-            ("LEFT / RIGHT", "change step"),
-            ("ESC", "pause"),
+            ("← / →", "change step"),
+            ("Esc", "pause"),
         ],
     )

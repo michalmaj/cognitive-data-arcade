@@ -16,12 +16,12 @@ def get_game_info(strings: Strings) -> GameInfo:
             ],
             key_bindings=[
                 ("1 / 2 / 3", "poziom trudności"),
-                ("LEWO / PRAWO", "zmień poziom"),
-                ("ENTER", "start / zatwierdź"),
-                ("SPACJA", "flaguj wiersz"),
+                ("← / →", "zmień poziom"),
+                ("Enter", "start / zatwierdź"),
+                ("Spacja", "flaguj wiersz"),
                 ("H", "wskazówka dla bieżącego wiersza (Med.)"),
                 ("L", "legenda kolumn"),
-                ("ESC", "pauza"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -33,11 +33,11 @@ def get_game_info(strings: Strings) -> GameInfo:
         ],
         key_bindings=[
             ("1 / 2 / 3", "difficulty level"),
-            ("LEFT / RIGHT", "change level"),
-            ("ENTER", "start / confirm"),
-            ("SPACE", "flag row"),
+            ("← / →", "change level"),
+            ("Enter", "start / confirm"),
+            ("Space", "flag row"),
             ("H", "hint for current row (Medium)"),
             ("L", "column legend"),
-            ("ESC", "pause"),
+            ("Esc", "pause"),
         ],
     )

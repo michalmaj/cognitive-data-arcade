@@ -366,7 +366,7 @@ class CognitiveDashboardScene(Scene):
         title = get_font(42).render("Cognitive Dashboard", True, _WHITE)
         surface.blit(title, (40, 46))
 
-        esc_hint = get_font(24).render("ESC = pauza", True, _DIM)
+        esc_hint = get_font(24).render("Esc = pauza", True, _DIM)
         surface.blit(esc_hint, (w - esc_hint.get_width() - 20, 50))
 
         for i in range(4):
@@ -377,7 +377,7 @@ class CognitiveDashboardScene(Scene):
         elif self.show_synthetic_button():
             self._draw_synthetic_button(surface, w, h)
 
-        hint = get_font(22).render("strzałki + ENTER = zagraj / szczegóły zadania", True, _DIM)
+        hint = get_font(22).render("strzałki + Enter = zagraj / szczegóły zadania", True, _DIM)
         surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 34))
 
         # Overlays (drawn last, on top of everything)
@@ -411,7 +411,7 @@ class CognitiveDashboardScene(Scene):
         surface.blit(name, (rect.x + 16, rect.y + 14))
 
         if result is None:
-            lbl = get_font(24).render("ENTER = zagraj", True, tc)
+            lbl = get_font(24).render("Enter = zagraj", True, tc)
             surface.blit(lbl, (rect.x + 16, rect.y + 56))
         else:
             self._draw_tile_metrics(surface, rect, idx, result)

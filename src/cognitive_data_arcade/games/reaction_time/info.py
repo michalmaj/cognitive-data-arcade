@@ -10,23 +10,23 @@ def get_game_info(strings: Strings) -> GameInfo:
             title="Reaction Time Lab",
             description_lines=[
                 "Prosty czas reakcji to czas między pojawieniem się bodźca a naciśnięciem klawisza.",
-                "Obserwuj środkowe kółko. Gdy zaświeci — naciśnij SPACJĘ jak najszybciej.",
+                "Obserwuj środkowe kółko. Gdy zaświeci — naciśnij Spację jak najszybciej.",
                 "Ignoruj pozostałe kółka — to tylko rozpraszacze.",
             ],
             key_bindings=[
-                ("SPACJA", "reaguj gdy zaświeci kółko"),
-                ("ESC", "pauza"),
+                ("Spacja", "reaguj gdy zaświeci kółko"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
         title="Reaction Time Lab",
         description_lines=[
             "Simple reaction time is the time between a stimulus appearing and a key press.",
-            "Watch the centre circle. When it lights up, press SPACE as fast as possible.",
+            "Watch the centre circle. When it lights up, press Space as fast as possible.",
             "Ignore the other circles — they are distractors.",
         ],
         key_bindings=[
-            ("SPACE", "react when circle lights up"),
-            ("ESC", "pause"),
+            ("Space", "react when circle lights up"),
+            ("Esc", "pause"),
         ],
     )

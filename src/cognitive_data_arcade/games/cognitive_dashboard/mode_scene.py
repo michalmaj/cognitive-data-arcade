@@ -144,5 +144,5 @@ class CognitiveDashboardModeScene(Scene):
             surface.blit(lbl, (rect.centerx - lbl.get_width() // 2, rect.y + 26))
             surface.blit(desc, (rect.centerx - desc.get_width() // 2, rect.y + 68))
 
-        hint = get_font(22).render("strzałki + ENTER = wybór  |  ESC = wstecz", True, _DIM)
+        hint = get_font(22).render("strzałki + Enter = wybór  |  Esc = wstecz", True, _DIM)
         surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 44))

@@ -231,9 +231,9 @@ class ModuleCompleteScene(Scene):
                     surface.blit(ls, (cx - ls.get_width() // 2, line_y))
                     line_y += 26
             close_hint = get_font(13).render(
-                "ESC / kliknij ponownie aby zamknąć"
+                "Esc / kliknij ponownie aby zamknąć"
                 if lang == "pl"
-                else "ESC / click again to close",
+                else "Esc / click again to close",
                 True,
                 _TEXT_DIM,
             )

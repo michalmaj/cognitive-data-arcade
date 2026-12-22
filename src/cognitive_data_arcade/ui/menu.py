@@ -69,12 +69,12 @@ _LESSON_DATA: list[dict] = [
         "type": "arcade",
         "desc_pl": (
             "Jak szybko reagujesz na bodziec wizualny?\n"
-            "Naciśnij SPACJĘ gdy zaświeci kółko - mierzysz\n"
+            "Naciśnij Spację, gdy zaświeci kółko - mierzysz\n"
             "czas reakcji, kluczową zmienną w badaniach."
         ),
         "desc_en": (
             "How fast do you react to a visual stimulus?\n"
-            "Press SPACE when the circle lights up and measure\n"
+            "Press Space when the circle lights up and measure\n"
             "reaction time, a key variable in research."
         ),
     },
@@ -781,8 +781,8 @@ class LessonMenuScene(Scene):
             description_lines=[self._strings.daily_subtitle],
             key_bindings=[
                 ("A/B/C/D", "wybierz odpowiedź" if is_pl else "select answer"),
-                ("ENTER", "potwierdź" if is_pl else "confirm"),
-                ("SPACJA", "dalej" if is_pl else "next"),
+                ("Enter", "potwierdź" if is_pl else "confirm"),
+                ("Spacja", "dalej" if is_pl else "next"),
             ],
         )
 

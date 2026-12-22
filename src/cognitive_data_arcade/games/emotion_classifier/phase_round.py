@@ -202,7 +202,7 @@ class PhaseRoundScene(Scene):
 
         # SUBMIT button
         pygame.draw.rect(surface, _BUTTON_FILL, _SUBMIT_RECT, border_radius=8)
-        btn_lbl = get_font(15).render("ZATWIERDŹ (SPACJA)", True, _WHITE)
+        btn_lbl = get_font(15).render("ZATWIERDŹ (Spacja)", True, _WHITE)
         surface.blit(
             btn_lbl,
             (

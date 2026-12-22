@@ -18,7 +18,7 @@ def get_game_info(strings: Strings) -> GameInfo:
                 ("G", "Zielony"),
                 ("B", "Niebieski"),
                 ("Y", "Żółty"),
-                ("ESC", "pauza"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -33,6 +33,6 @@ def get_game_info(strings: Strings) -> GameInfo:
             ("G", "Green"),
             ("B", "Blue"),
             ("Y", "Yellow"),
-            ("ESC", "pause"),
+            ("Esc", "pause"),
         ],
     )

@@ -14,8 +14,8 @@ def get_game_info(strings: Strings) -> GameInfo:
                 "Zmieniaj ustawienia i obserwuj wyniki w czasie rzeczywistym.",
             ],
             key_bindings=[
-                ("LEWO / PRAWO", "zmień fazę"),
-                ("ESC", "pauza"),
+                ("← / →", "zmień fazę"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -26,7 +26,7 @@ def get_game_info(strings: Strings) -> GameInfo:
             "Adjust settings and observe results in real time.",
         ],
         key_bindings=[
-            ("LEFT / RIGHT", "change phase"),
-            ("ESC", "pause"),
+            ("← / →", "change phase"),
+            ("Esc", "pause"),
         ],
     )

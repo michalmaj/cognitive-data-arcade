@@ -150,7 +150,7 @@ class PhaseResultScene(Scene):
 
         btn = pygame.Rect(_W // 2 - 160, _H - 80, 320, 50)
         pygame.draw.rect(surface, _BLUE, btn, border_radius=8)
-        bl = get_font(16).render("GRAJ PONOWNIE (SPACJA)", True, _WHITE)
+        bl = get_font(16).render("GRAJ PONOWNIE (Spacja)", True, _WHITE)
         surface.blit(bl, (btn.centerx - bl.get_width() // 2, btn.centery - bl.get_height() // 2))
 
     def _draw_bar_chart(self, surface: pygame.Surface, top: int) -> None:

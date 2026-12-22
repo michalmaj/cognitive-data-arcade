@@ -241,13 +241,13 @@ EN = Strings(
     badge_names=types.MappingProxyType(_BADGE_NAMES_EN),
     rt_instructions=(
         "Watch the centre circle.\n"
-        "Press SPACE as fast as you can when it lights up.\n"
+        "Press Space as fast as you can when it lights up.\n"
         "Ignore the other circles.\n"
         "\n"
-        "Press SPACE to start."
+        "Press Space to start."
     ),
     rt_too_early="Too early!",
-    rt_between_blocks="Break - press SPACE to continue",
+    rt_between_blocks="Break - press Space to continue",
     rt_get_ready="Get ready…",
     rt_hint_space="Space - react",
     rt_too_slow="Too slow",
@@ -264,7 +264,7 @@ EN = Strings(
         "\n"
         "Active colour keys are shown at the bottom of the screen.\n"
         "\n"
-        "Press SPACE to start."
+        "Press Space to start."
     ),
     stroop_pick_preset="Choose difficulty",
     stroop_difficulty_easy="2 colors",
@@ -428,13 +428,13 @@ PL = Strings(
     badge_names=types.MappingProxyType(_BADGE_NAMES_PL),
     rt_instructions=(
         "Obserwuj środkowe kółko.\n"
-        "Naciśnij SPACJĘ jak najszybciej gdy zaświeci.\n"
+        "Naciśnij Spację jak najszybciej, gdy zaświeci.\n"
         "Ignoruj pozostałe kółka.\n"
         "\n"
-        "Naciśnij SPACJĘ aby zacząć."
+        "Naciśnij Spację, aby zacząć."
     ),
     rt_too_early="Zbyt wcześnie!",
-    rt_between_blocks="Przerwa - naciśnij SPACJĘ aby kontynuować",
+    rt_between_blocks="Przerwa - naciśnij Spację, aby kontynuować",
     rt_get_ready="Przygotuj się…",
     rt_hint_space="Spacja - reaguj",
     rt_too_slow="Za wolno",
@@ -451,7 +451,7 @@ PL = Strings(
         "\n"
         "Aktywne klawisze kolorów widoczne są na dole ekranu.\n"
         "\n"
-        "Naciśnij SPACJĘ aby zacząć."
+        "Naciśnij Spację, aby zacząć."
     ),
     stroop_pick_preset="Wybierz poziom",
     stroop_difficulty_easy="2 kolory",

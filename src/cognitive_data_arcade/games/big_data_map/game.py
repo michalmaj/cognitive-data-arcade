@@ -409,9 +409,9 @@ class BigDataMapGame(Scene):
             desc = f"{name} — {body}"
 
         if lang == "pl":
-            hint = "ENTER / 2x klik - szczegóły  |  kółko myszy - zoom  |  R - reset widoku  |  ESC - pauza"
+            hint = "Enter / 2x klik - szczegóły  |  kółko myszy - zoom  |  R - reset widoku  |  Esc - pauza"
         else:
-            hint = "ENTER / double-click - details  |  scroll - zoom  |  R - reset view  |  ESC - pause"
+            hint = "Enter / double-click - details  |  scroll - zoom  |  R - reset view  |  Esc - pause"
 
         if desc:
             surface.blit(self._font_info.render(desc, True, _TEXT_LIGHT), (16, bar_y + 6))

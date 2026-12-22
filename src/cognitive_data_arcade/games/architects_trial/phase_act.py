@@ -172,7 +172,7 @@ class PhaseActScene(Scene):
             )
 
         if not self._chosen:
-            hint = get_font(12).render("Kliknij kartę lub strzałki + ENTER", True, _DIM)
+            hint = get_font(12).render("Kliknij kartę lub strzałki + Enter", True, _DIM)
             surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 40))
 
     def is_done(self) -> bool:

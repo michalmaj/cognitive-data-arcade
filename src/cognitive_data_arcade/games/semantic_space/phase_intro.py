@@ -50,7 +50,7 @@ _SLIDES = [
             "Misje: znajdź sąsiadów, wykryj intruza,",
             "odkryj most semantyczny, rozwiąż analogie.",
             "",
-            "Naciśnij SPACJĘ lub kliknij, aby zacząć!",
+            "Naciśnij Spację lub kliknij, aby zacząć!",
         ],
     ),
 ]
@@ -117,7 +117,7 @@ class PhaseIntroScene(Scene):
         label = "Dalej" if self._slide < len(_SLIDES) - 1 else "Zacznij grę"
         lbl = get_font(20).render(label, True, _BLUE)
         surface.blit(lbl, (_W // 2 - lbl.get_width() // 2, _H - 74))
-        hint = get_font(14).render("SPACJA lub klik — dalej", True, _DIM)
+        hint = get_font(14).render("Spacja lub klik — dalej", True, _DIM)
         surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 28))
 
     def is_done(self) -> bool:

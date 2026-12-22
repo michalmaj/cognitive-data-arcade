@@ -101,7 +101,7 @@ class PhaseConsequencesScene(Scene):
             y += block_h + 12
 
         if self._t >= _ADVANCE_AFTER:
-            hint = get_font(13).render("[SPACJA] -- staje przed komisją", True, _PURPLE)
+            hint = get_font(13).render("[Spacja] -- staje przed komisją", True, _PURPLE)
             surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 50))
 
     def is_done(self) -> bool:

@@ -310,7 +310,7 @@ class VisualSearchGame(Scene):
             block_num = self._trial_idx // self._config.trials_per_block
             msg = self._font_fb.render(f"Koniec bloku {block_num} — {done}/{total}", True, _WHITE)
             hint = self._font_info.render(
-                "Teraz szukanie złożone. ENTER aby kontynuować.", True, _DIM
+                "Teraz szukanie złożone. Naciśnij Enter, aby kontynuować.", True, _DIM
             )
             surface.blit(msg, (cx - msg.get_width() // 2, cy - 40))
             surface.blit(hint, (cx - hint.get_width() // 2, cy + 40))
@@ -357,5 +357,5 @@ class VisualSearchGame(Scene):
             surface.blit(acc_s, (col_acc, y))
             y += 50
 
-        hint = self._font_info.render("ENTER / ESC — wyjdź", True, _DIM)
+        hint = self._font_info.render("Enter / Esc — wyjdź", True, _DIM)
         surface.blit(hint, (cx - hint.get_width() // 2, y + 40))

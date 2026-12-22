@@ -18,7 +18,7 @@ def get_game_info(strings: Strings) -> GameInfo:
                 ("LPM na słowie", "oznacz jako pozytywne"),
                 ("PPM na słowie", "oznacz jako negatywne"),
                 ("PPM na zdaniu", "podpowiedź o pułapce"),
-                ("SPACJA", "zatwierdź odpowiedź"),
+                ("Spacja", "zatwierdź odpowiedź"),
             ],
         )
     return GameInfo(
@@ -32,6 +32,6 @@ def get_game_info(strings: Strings) -> GameInfo:
             ("LMB on word", "tag as positive"),
             ("RMB on word", "tag as negative"),
             ("RMB on sentence", "show trap hint"),
-            ("SPACE", "submit answer"),
+            ("Space", "submit answer"),
         ],
     )

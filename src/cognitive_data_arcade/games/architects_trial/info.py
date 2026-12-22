@@ -15,9 +15,9 @@ def get_game_info(strings: Strings) -> GameInfo:
                 "Stań przed komisją etyczną.",
             ],
             key_bindings=[
-                ("Klik / strzałki + ENTER", "wybór"),
-                ("SPACJA", "przejdź dalej"),
-                ("ESC", "pauza"),
+                ("Klik / strzałki + Enter", "wybór"),
+                ("Spacja", "przejdź dalej"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -28,8 +28,8 @@ def get_game_info(strings: Strings) -> GameInfo:
             "Face the ethics committee.",
         ],
         key_bindings=[
-            ("Click / arrows + ENTER", "choose"),
-            ("SPACE", "advance"),
-            ("ESC", "pause"),
+            ("Click / arrows + Enter", "choose"),
+            ("Space", "advance"),
+            ("Esc", "pause"),
         ],
     )

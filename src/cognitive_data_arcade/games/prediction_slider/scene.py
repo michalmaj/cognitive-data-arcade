@@ -153,7 +153,7 @@ class PredictionSliderScene(Scene):
                 pygame.draw.line(
                     surface, _ORANGE, (tx + 4, _NAV_H - 3), (tx + tab_w - 4, _NAV_H - 3), 2
                 )
-        hint = font_sm.render("LEWO / PRAWO = zmień fazę", True, _DIM)
+        hint = font_sm.render("← / → = zmień fazę", True, _DIM)
         surface.blit(hint, (20, _NAV_H - 16))
         self._inner.fill(_BG)
         self._active.draw(self._inner)

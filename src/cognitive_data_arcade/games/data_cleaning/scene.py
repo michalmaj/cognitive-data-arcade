@@ -419,9 +419,9 @@ class DataCleaningScene(Scene):
 
         # Hint bar
         if lang == "pl":
-            hint = "[1/2/3] poziom  [strzałki] zmień  [L] legenda  [ENTER] start  [ESC] pauza"
+            hint = "[1/2/3] poziom  [strzałki] zmień  [L] legenda  [Enter] start  [Esc] pauza"
         else:
-            hint = "[1/2/3] difficulty  [arrows] change  [L] legend  [ENTER] start  [ESC] pause"
+            hint = "[1/2/3] difficulty  [arrows] change  [L] legend  [Enter] start  [Esc] pause"
         hs = self._font_hint.render(hint, True, _DIM)
         surface.blit(hs, (w // 2 - hs.get_width() // 2, h - 48))
 

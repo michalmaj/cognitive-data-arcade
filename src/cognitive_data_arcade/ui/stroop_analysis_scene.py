@@ -128,5 +128,5 @@ class StroopAnalysisScene(Scene):
         pygame.draw.rect(surface, _ORANGE, (_STATS_X - 4, badge_y, bw, bh), 1, border_radius=6)
         surface.blit(badge_surf, (_STATS_X + 8, badge_y + 8))
 
-        hint = self._font_label.render("ESC  back", True, _DIM)
+        hint = self._font_label.render("Esc  back", True, _DIM)
         surface.blit(hint, (14, h - _FOOTER_H))

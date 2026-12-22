@@ -154,8 +154,8 @@ class ConceptDetailScene(Scene):
         footer_y = _H - _FOOTER_H
         pygame.draw.line(surface, _DIVIDER, (0, footer_y), (_W, footer_y), 1)
         if lang == "pl":
-            hint = "BACKSPACE / ESC / kliknij — powrót do sieci pojęć"
+            hint = "Backspace / Esc / kliknij — powrót do sieci pojęć"
         else:
-            hint = "BACKSPACE / ESC / click — back to concept network"
+            hint = "Backspace / Esc / click — back to concept network"
         hint_surf = self._font_hint.render(hint, True, _TEXT_DIM)
         surface.blit(hint_surf, ((_W - hint_surf.get_width()) // 2, footer_y + 10))

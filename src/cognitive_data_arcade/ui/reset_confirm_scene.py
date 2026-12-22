@@ -170,7 +170,7 @@ class ResetConfirmScene(Scene):
             surface.blit(lbl_surf, (bx + 52, by + (btn_h - lbl_surf.get_height()) // 2))
             by += btn_h + btn_gap
 
-        hint = "ESC  anuluj" if is_pl else "ESC  cancel"
+        hint = "Esc  anuluj" if is_pl else "Esc  cancel"
         h_surf = get_font(14).render(hint, True, _DIM)
         surface.blit(h_surf, (px + pw // 2 - h_surf.get_width() // 2, py + ph - 28))
 
@@ -205,7 +205,7 @@ class ResetConfirmScene(Scene):
         yes_rect = pygame.Rect(bx, by, btn_w, btn_h)
         pygame.draw.rect(surface, (20, 20, 50), yes_rect, border_radius=8)
         pygame.draw.rect(surface, _RED, yes_rect, 2, border_radius=8)
-        yes_lbl = "TAK (ENTER)" if is_pl else "YES (ENTER)"
+        yes_lbl = "TAK (Enter)" if is_pl else "YES (Enter)"
         y_surf = get_font(18).render(yes_lbl, True, _RED)
         surface.blit(
             y_surf,
@@ -216,7 +216,7 @@ class ResetConfirmScene(Scene):
         no_rect = pygame.Rect(bx + btn_w + gap, by, btn_w, btn_h)
         pygame.draw.rect(surface, (20, 20, 50), no_rect, border_radius=8)
         pygame.draw.rect(surface, _GREEN, no_rect, 2, border_radius=8)
-        no_lbl = "NIE (ESC)" if is_pl else "NO (ESC)"
+        no_lbl = "NIE (Esc)" if is_pl else "NO (Esc)"
         n_surf = get_font(18).render(no_lbl, True, _GREEN)
         surface.blit(
             n_surf,

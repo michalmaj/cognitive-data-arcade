@@ -154,7 +154,7 @@ class PhaseSessionResultScene(Scene):
 
         play_btn = pygame.Rect(_W // 2 - 160, _H - 80, 320, 50)
         pygame.draw.rect(surface, _BUTTON_FILL, play_btn, border_radius=8)
-        play_lbl = get_font(16).render("GRAJ PONOWNIE (SPACJA)", True, _WHITE)
+        play_lbl = get_font(16).render("GRAJ PONOWNIE (Spacja)", True, _WHITE)
         surface.blit(
             play_lbl,
             (

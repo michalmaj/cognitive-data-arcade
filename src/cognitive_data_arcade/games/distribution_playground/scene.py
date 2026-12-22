@@ -144,7 +144,7 @@ class DistributionPlaygroundScene(Scene):
         surface.blit(font_nav.render("<", True, _WHITE), (20, 10))
         surface.blit(font_nav.render(">", True, _WHITE), (1024 - 36, 10))
 
-        surface.blit(font_sub.render("LEWO / PRAWO = zmień fazę", True, _DIM), (20, _NAV_H - 16))
+        surface.blit(font_sub.render("← / → = zmień fazę", True, _DIM), (20, _NAV_H - 16))
 
     def _draw_summary(self, surface: pygame.Surface) -> None:
         w, h = surface.get_width(), surface.get_height()

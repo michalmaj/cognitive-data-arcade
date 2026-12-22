@@ -15,7 +15,7 @@ def get_game_info(strings: Strings) -> GameInfo:
                 "Zrozum czym jest R² i reszty (residuals).",
             ],
             key_bindings=[
-                ("LEWO / PRAWO", "zmień fazę"),
+                ("← / →", "zmień fazę"),
                 ("PPM (faza C)", "pokaż/ukryj linię bazową"),
             ],
         )
@@ -28,7 +28,7 @@ def get_game_info(strings: Strings) -> GameInfo:
             "Understand R² and residuals.",
         ],
         key_bindings=[
-            ("LEFT / RIGHT", "switch phase"),
+            ("← / →", "switch phase"),
             ("RMB (phase C)", "show/hide baseline"),
         ],
     )

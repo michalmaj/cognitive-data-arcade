@@ -171,7 +171,7 @@ class OnboardingScene(Scene):
             ),
         )
 
-        hint = "TAB — zmień język" if self._language == "pl" else "TAB — switch language"
+        hint = "Tab — zmień język" if self._language == "pl" else "Tab — switch language"
         hint_surf = get_font(13).render(hint, True, _DIM)
         surface.blit(hint_surf, (cx - hint_surf.get_width() // 2, 600))
 

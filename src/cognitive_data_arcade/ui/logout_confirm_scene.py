@@ -103,7 +103,7 @@ class LogoutConfirmScene(Scene):
         yes_rect = pygame.Rect(bx, by, btn_w, btn_h)
         pygame.draw.rect(surface, (20, 20, 50), yes_rect, border_radius=8)
         pygame.draw.rect(surface, _RED, yes_rect, 2, border_radius=8)
-        yes_lbl = "TAK (ENTER)" if is_pl else "YES (ENTER)"
+        yes_lbl = "TAK (Enter)" if is_pl else "YES (Enter)"
         ys = get_font(17).render(yes_lbl, True, _RED)
         surface.blit(
             ys, (yes_rect.centerx - ys.get_width() // 2, yes_rect.centery - ys.get_height() // 2)
@@ -112,7 +112,7 @@ class LogoutConfirmScene(Scene):
         no_rect = pygame.Rect(bx + btn_w + gap, by, btn_w, btn_h)
         pygame.draw.rect(surface, (20, 20, 50), no_rect, border_radius=8)
         pygame.draw.rect(surface, _GREEN, no_rect, 2, border_radius=8)
-        no_lbl = "NIE (ESC)" if is_pl else "NO (ESC)"
+        no_lbl = "NIE (Esc)" if is_pl else "NO (Esc)"
         ns = get_font(17).render(no_lbl, True, _GREEN)
         surface.blit(
             ns, (no_rect.centerx - ns.get_width() // 2, no_rect.centery - ns.get_height() // 2)

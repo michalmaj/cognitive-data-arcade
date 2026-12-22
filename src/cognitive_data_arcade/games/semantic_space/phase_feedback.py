@@ -74,7 +74,7 @@ class PhaseFeedbackScene(Scene):
             a_surf = get_font(20).render(answers_str, True, _GREEN)
             surface.blit(a_surf, (_W // 2 - a_surf.get_width() // 2, 340))
 
-        hint = get_font(13).render("SPACJA / klik -- następna misja", True, _DIM)
+        hint = get_font(13).render("Spacja / klik -- następna misja", True, _DIM)
         surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 40))
 
     def is_done(self) -> bool:

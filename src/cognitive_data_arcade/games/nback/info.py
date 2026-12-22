@@ -17,7 +17,7 @@ def get_game_info(strings: Strings) -> GameInfo:
             key_bindings=[
                 ("A", "pozycja pasuje"),
                 ("L", "litera pasuje"),
-                ("ESC", "pauza"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -31,6 +31,6 @@ def get_game_info(strings: Strings) -> GameInfo:
         key_bindings=[
             ("A", "position matches"),
             ("L", "letter matches"),
-            ("ESC", "pause"),
+            ("Esc", "pause"),
         ],
     )

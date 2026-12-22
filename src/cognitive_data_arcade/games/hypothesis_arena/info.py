@@ -15,7 +15,7 @@ def get_game_info(strings: Strings) -> GameInfo:
                 "Zaprojektuj eksperymenty z odpowiednią mocą statystyczną.",
             ],
             key_bindings=[
-                ("LEWO / PRAWO", "zmień fazę"),
+                ("← / →", "zmień fazę"),
                 ("kółko myszy", "przewiń prawy panel"),
                 ("PPM", "kontekstowa pomoc"),
             ],
@@ -29,7 +29,7 @@ def get_game_info(strings: Strings) -> GameInfo:
             "Design experiments with adequate statistical power.",
         ],
         key_bindings=[
-            ("LEFT / RIGHT", "switch phase"),
+            ("← / →", "switch phase"),
             ("mouse wheel", "scroll right panel"),
             ("RMB", "contextual help"),
         ],

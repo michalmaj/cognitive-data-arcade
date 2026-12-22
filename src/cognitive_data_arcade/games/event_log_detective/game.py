@@ -367,9 +367,9 @@ class EventLogDetectiveGame(Scene):
             y += 36
 
         if lang == "pl":
-            hint = "ENTER / SPACJA — dalej"
+            hint = "Enter / Spacja — dalej"
         else:
-            hint = "ENTER / SPACE — continue"
+            hint = "Enter / Space — continue"
         hint_surf = self._font_hint.render(hint, True, _DIM)
         surface.blit(hint_surf, (w // 2 - hint_surf.get_width() // 2, h - 50))
 
@@ -421,14 +421,14 @@ class EventLogDetectiveGame(Scene):
         # Bottom hint
         if self._all_decided():
             if lang == "pl":
-                hint = "ENTER — raport   BACKSPACE — wróć"
+                hint = "Enter — raport   Backspace — wróć"
             else:
-                hint = "ENTER — report   BACKSPACE — back"
+                hint = "Enter — report   Backspace — back"
         else:
             if lang == "pl":
-                hint = "UP/DN — wybierz   ENTER — decyduj   BACKSPACE — wróć"
+                hint = "↑↓ — wybierz   Enter — decyduj   Backspace — wróć"
             else:
-                hint = "UP/DN — select   ENTER — decide   BACKSPACE — back"
+                hint = "↑↓ — select   Enter — decide   Backspace — back"
         hint_surf = self._font_hint.render(hint, True, _DIM)
         surface.blit(hint_surf, (w // 2 - hint_surf.get_width() // 2, h - 40))
 
@@ -478,9 +478,9 @@ class EventLogDetectiveGame(Scene):
                     hy += 28
 
         if lang == "pl":
-            back_hint = "BACKSPACE — wróć do mapy   ESC — pauza"
+            back_hint = "Backspace — wróć do mapy   Esc — pauza"
         else:
-            back_hint = "BACKSPACE — back to map   ESC — pause"
+            back_hint = "Backspace — back to map   Esc — pause"
         back_surf = self._font_hint.render(back_hint, True, _DIM)
         surface.blit(back_surf, (w // 2 - back_surf.get_width() // 2, h - 40))
 

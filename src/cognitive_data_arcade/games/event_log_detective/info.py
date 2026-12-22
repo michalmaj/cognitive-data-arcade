@@ -15,12 +15,12 @@ def get_game_info(strings: Strings) -> GameInfo:
                 "Easy = podgląd konsekwencji, Medium = wskazówka, Hard = brak pomocy.",
             ],
             key_bindings=[
-                ("UP/DOWN", "nawigacja"),
-                ("ENTER", "otwórz / potwierdź"),
+                ("↑↓", "nawigacja"),
+                ("Enter", "otwórz / potwierdź"),
                 ("1-4", "wybierz opcję"),
                 ("H", "wskazówka (Medium)"),
-                ("BACKSPACE", "wróć"),
-                ("ESC", "pauza"),
+                ("Backspace", "wróć"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -32,11 +32,11 @@ def get_game_info(strings: Strings) -> GameInfo:
             "Easy = consequence preview, Medium = hint available, Hard = no help.",
         ],
         key_bindings=[
-            ("UP/DOWN", "navigate"),
-            ("ENTER", "open / confirm"),
+            ("↑↓", "navigate"),
+            ("Enter", "open / confirm"),
             ("1-4", "select option"),
             ("H", "hint (Medium)"),
-            ("BACKSPACE", "go back"),
-            ("ESC", "pause"),
+            ("Backspace", "go back"),
+            ("Esc", "pause"),
         ],
     )

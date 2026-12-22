@@ -17,7 +17,7 @@ def get_game_info(strings: Strings) -> GameInfo:
             key_bindings=[
                 ("F", "brak targetu"),
                 ("J", "target obecny"),
-                ("ESC", "pauza"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -31,6 +31,6 @@ def get_game_info(strings: Strings) -> GameInfo:
         key_bindings=[
             ("F", "target absent"),
             ("J", "target present"),
-            ("ESC", "pause"),
+            ("Esc", "pause"),
         ],
     )
