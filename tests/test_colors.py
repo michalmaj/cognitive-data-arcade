@@ -63,3 +63,43 @@ def test_emotion_classifier_buttons_keep_white_label_readable() -> None:
 
     for mod in (phase_round, phase_session_result):
         assert contrast_ratio(colors.WHITE, mod._BUTTON_FILL) >= 4.5
+
+
+def test_engine_contrast_ratio_matches_wcag_extremes() -> None:
+    assert colors.contrast_ratio((0, 0, 0), (255, 255, 255)) == pytest.approx(21.0)
+    assert colors.contrast_ratio((99, 102, 241), (99, 102, 241)) == pytest.approx(1.0)
+
+
+def test_gallery_uses_the_engine_contrast_ratio() -> None:
+    assert contrast_ratio is colors.contrast_ratio
+
+
+def test_readable_on_keeps_a_colour_that_already_passes() -> None:
+    assert colors.readable_on(TEXT_2, BG) == TEXT_2
+
+
+@pytest.mark.parametrize(
+    "fg,bg",
+    [
+        ((99, 102, 241), BG),  # indigo label on the dark canvas
+        ((100, 100, 140), BG),  # old grey hint
+        ((240, 240, 240), (46, 204, 113)),  # white number on a bright green fill
+        ((231, 76, 60), (44, 62, 80)),  # red label on a slate button
+    ],
+)
+def test_readable_on_returns_a_passing_shade(
+    fg: tuple[int, int, int], bg: tuple[int, int, int]
+) -> None:
+    out = colors.readable_on(fg, bg)
+    assert colors.contrast_ratio(out, bg) >= 4.5
+
+
+def test_readable_on_moves_as_little_as_possible() -> None:
+    out = colors.readable_on((99, 102, 241), BG)
+    # a lighter indigo, still bluest channel first
+    assert out[2] > out[1] and out[2] > out[0]
+    assert all(o >= i for o, i in zip(out, (99, 102, 241)))
+
+
+def test_readable_on_honours_a_lower_minimum_for_large_text() -> None:
+    assert colors.readable_on((99, 102, 241), (10, 10, 20), minimum=3.0) == (99, 102, 241)

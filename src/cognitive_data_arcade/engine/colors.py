@@ -30,3 +30,56 @@ BLUE = (52, 152, 219)
 YELLOW = (241, 196, 15)
 CYAN = (26, 188, 156)
 PURPLE = (169, 112, 192)  # was (155, 89, 182), 3.9-4.2:1 as text on dark panels
+
+
+# ── Contrast helpers ────────────────────────────────────────────────────────
+
+RGB = tuple[int, int, int]
+
+
+def _channel(v: int) -> float:
+    c = v / 255
+    return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _luminance(c: RGB) -> float:
+    r, g, b = (_channel(v) for v in c[:3])
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast_ratio(a: RGB, b: RGB) -> float:
+    """WCAG 2.x contrast ratio between two RGB colours (1.0 – 21.0)."""
+    la, lb = _luminance(a), _luminance(b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _mix(a: RGB, b: RGB, t: float) -> RGB:
+    return (
+        round(a[0] + (b[0] - a[0]) * t),
+        round(a[1] + (b[1] - a[1]) * t),
+        round(a[2] + (b[2] - a[2]) * t),
+    )
+
+
+def readable_on(fg: RGB, bg: RGB, minimum: float = 4.5) -> RGB:
+    """Return *fg*, or the closest shade of it that reaches *minimum* contrast on *bg*.
+
+    The shade is *fg* mixed toward white or toward black, whichever needs the
+    smaller step. If neither direction reaches *minimum*, the end with the
+    higher contrast (white or black) is returned.
+    """
+    if contrast_ratio(fg, bg) >= minimum:
+        return fg
+    best: tuple[int, RGB] | None = None
+    for end in ((255, 255, 255), (0, 0, 0)):
+        for step in range(1, 101):
+            shade = _mix(fg, end, step / 100)
+            if contrast_ratio(shade, bg) >= minimum:
+                if best is None or step < best[0]:
+                    best = (step, shade)
+                break
+    if best is not None:
+        return best[1]
+    white, black = (255, 255, 255), (0, 0, 0)
+    return white if contrast_ratio(white, bg) >= contrast_ratio(black, bg) else black

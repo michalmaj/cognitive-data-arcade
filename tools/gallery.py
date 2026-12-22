@@ -34,6 +34,10 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 
 import pygame  # noqa: E402
 
+from cognitive_data_arcade.engine.colors import contrast_ratio  # noqa: E402
+
+__all__ = ["contrast_ratio", "compare", "find_issues", "render"]
+
 CANVAS_SIZE = (1024, 768)
 _FILL = (26, 26, 46)  # same as GameLoop's internal fill
 _UPDATES_PER_STEP = 30
@@ -63,23 +67,6 @@ class Issue:
 
 
 # ── Detector ────────────────────────────────────────────────────────────────
-
-
-def _channel(v: int) -> float:
-    c = v / 255
-    return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
-
-
-def _luminance(c: Color) -> float:
-    r, g, b = (_channel(v) for v in c[:3])
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-
-def contrast_ratio(a: Color, b: Color) -> float:
-    """WCAG 2.x contrast ratio between two RGB colours (1.0 – 21.0)."""
-    la, lb = _luminance(a), _luminance(b)
-    hi, lo = max(la, lb), min(la, lb)
-    return (hi + 0.05) / (lo + 0.05)
 
 
 def _is_shadow(a: TextBlit, b: TextBlit) -> bool:
