@@ -25,14 +25,14 @@ _C_ALGO = (230, 126, 34)
 _LINES = [
     ("Co robi algorytm rekomendacji z Twoimi preferencjami?", _DIM),
     ("", _DIM),
-    ("AKT 1 -- UZYTKOWNIK", _C_USER),
-    ("Klikaj kategorie, ktore Cie interesuja. Budujesz profil.", _DIM),
+    ("AKT 1 -- UŻYTKOWNIK", _C_USER),
+    ("Klikaj kategorie, które Cię interesują. Budujesz profil.", _DIM),
     ("", _DIM),
     ("AKT 2 -- KURATOR", _C_CURATOR),
-    ("Masz 5 zamian, zeby zdywersyfikowac kolejke rekomendacji.", _DIM),
+    ("Masz 5 zamian, żeby zdywersyfikować kolejkę rekomendacji.", _DIM),
     ("", _DIM),
     ("AKT 3 -- ALGORYTM", _C_ALGO),
-    ("Klikaj tresci dla max. engagement. Diversity jest ukryta.", _DIM),
+    ("Klikaj treści dla max. engagement. Diversity jest ukryta.", _DIM),
 ]
 
 
@@ -69,7 +69,7 @@ class PhaseIntroScene(Scene):
         btn = pygame.Rect(_W // 2 - 140, _H - 90, 280, 50)
         pygame.draw.rect(surface, _PANEL, btn, border_radius=8)
         pygame.draw.rect(surface, _WHITE, btn, 1, border_radius=8)
-        lbl = get_font(20).render("Zacznij gre  [dowolny klawisz]", True, _WHITE)
+        lbl = get_font(20).render("Zacznij grę  [dowolny klawisz]", True, _WHITE)
         surface.blit(lbl, (_W // 2 - lbl.get_width() // 2, _H - 74))
 
     def is_done(self) -> bool:

@@ -421,12 +421,12 @@ class EventLogDetectiveGame(Scene):
         # Bottom hint
         if self._all_decided():
             if lang == "pl":
-                hint = "ENTER — raport   BACKSPACE — wroc"
+                hint = "ENTER — raport   BACKSPACE — wróć"
             else:
                 hint = "ENTER — report   BACKSPACE — back"
         else:
             if lang == "pl":
-                hint = "UP/DN — wybierz   ENTER — decyduj   BACKSPACE — wroc"
+                hint = "UP/DN — wybierz   ENTER — decyduj   BACKSPACE — wróć"
             else:
                 hint = "UP/DN — select   ENTER — decide   BACKSPACE — back"
         hint_surf = self._font_hint.render(hint, True, _DIM)
@@ -478,7 +478,7 @@ class EventLogDetectiveGame(Scene):
                     hy += 28
 
         if lang == "pl":
-            back_hint = "BACKSPACE — wroc do mapy   ESC — pauza"
+            back_hint = "BACKSPACE — wróć do mapy   ESC — pauza"
         else:
             back_hint = "BACKSPACE — back to map   ESC — pause"
         back_surf = self._font_hint.render(back_hint, True, _DIM)

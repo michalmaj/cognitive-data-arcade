@@ -10,12 +10,12 @@ def get_game_info(strings: Strings) -> GameInfo:
             title="Topic Detective",
             description_lines=[
                 "Odkryj ukryte tematy w dokumentach tekstowych.",
-                "8 misji: nazwij temat, przypisz dokument, znajdz intruza.",
-                "Naucz się jak LDA koduje tematy jako rozklady slow.",
+                "8 misji: nazwij temat, przypisz dokument, znajdź intruza.",
+                "Naucz się jak LDA koduje tematy jako rozkłady słów.",
             ],
             key_bindings=[
-                ("Klik", "wybierz odpowiedz"),
-                ("SPACJA", "zatwierdz odpowiedz"),
+                ("Klik", "wybierz odpowiedź"),
+                ("SPACJA", "zatwierdź odpowiedź"),
                 ("ESC", "pauza"),
             ],
         )

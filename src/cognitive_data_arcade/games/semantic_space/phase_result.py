@@ -34,7 +34,7 @@ _AMBER = (240, 165, 0)
 _GREY = (60, 60, 80)
 
 _TYPE_LABELS = {
-    "neighbors": "Sasiedzi",
+    "neighbors": "Sąsiedzi",
     "odd_one_out": "Intruz",
     "bridge": "Most",
     "analogy": "Analogia",
@@ -46,11 +46,11 @@ _TYPE_COLORS = {
     "analogy": _PURPLE,
 }
 _AHA_INSIGHTS = [
-    "Embeddingi to nie slownik -- to geometria kontekstu.",
-    "Krol - mezczyzna + kobieta = krolowa. Matematyka znaczenia!",
-    "Klastry semantyczne istnieja bez etykiet -- emergencja.",
-    "Im wiecej tekstu, tym lepsza mapa. GPT-4 widzi kosmos slow.",
-    "Cosine similarity mierzy kat, nie odleglosc. Skala nie ma znaczenia.",
+    "Embeddingi to nie słownik -- to geometria kontekstu.",
+    "Król - mężczyzna + kobieta = królowa. Matematyka znaczenia!",
+    "Klastry semantyczne istnieją bez etykiet -- emergencja.",
+    "Im więcej tekstu, tym lepsza mapa. GPT-4 widzi kosmos słów.",
+    "Cosine similarity mierzy kąt, nie odległość. Skala nie ma znaczenia.",
 ]
 
 
@@ -140,7 +140,7 @@ class PhaseResultScene(Scene):
         score_lbl = get_font(36).render(f"{self._session_score} pkt", True, _AMBER)
         surface.blit(score_lbl, (_W // 2 - score_lbl.get_width() // 2, 72))
 
-        sub = get_font(13).render("Wyniki wedlug typu misji:", True, _DIM)
+        sub = get_font(13).render("Wyniki według typu misji:", True, _DIM)
         surface.blit(sub, (_W // 2 - sub.get_width() // 2, 118))
 
         self._draw_bar_chart(surface, 150)

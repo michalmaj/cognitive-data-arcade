@@ -12,11 +12,11 @@ def get_game_info(strings: Strings) -> GameInfo:
             description_lines=[
                 "Zaprojektuj system AI dla instytucji publicznej.",
                 "Podejmij 3 decyzje projektowe.",
-                "Staj przed komisja etyczna.",
+                "Stań przed komisją etyczną.",
             ],
             key_bindings=[
-                ("Klik / strzalki + ENTER", "wybor"),
-                ("SPACJA", "przejdz dalej"),
+                ("Klik / strzałki + ENTER", "wybór"),
+                ("SPACJA", "przejdź dalej"),
                 ("ESC", "pauza"),
             ],
         )

@@ -110,13 +110,13 @@ class PhaseRoundResultScene(Scene):
         # Verdict line
         best_clf_acc = max(clf_accs.values()) if clf_accs else 0.5
         if player_acc >= best_clf_acc:
-            self._verdict = "Wygrales!"
+            self._verdict = "Wygrałeś!"
             self._verdict_color = (46, 204, 113)
         elif player_acc >= best_clf_acc - 0.05:
             self._verdict = "Prawie!"
             self._verdict_color = (243, 156, 18)
         else:
-            self._verdict = "Przegrales."
+            self._verdict = "Przegrałeś."
             self._verdict_color = (231, 76, 60)
 
     def handle_event(self, event: pygame.event.Event) -> None:

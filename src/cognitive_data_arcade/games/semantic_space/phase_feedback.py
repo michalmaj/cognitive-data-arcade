@@ -68,13 +68,13 @@ class PhaseFeedbackScene(Scene):
         surface.blit(pts, (_W // 2 - pts.get_width() // 2, 240))
 
         if not self._is_correct and self._answers:
-            hint_lbl = get_font(16).render("Poprawna odpowiedz:", True, _DIM)
+            hint_lbl = get_font(16).render("Poprawna odpowiedź:", True, _DIM)
             surface.blit(hint_lbl, (_W // 2 - hint_lbl.get_width() // 2, 310))
             answers_str = "  |  ".join(self._answers[:3])
             a_surf = get_font(20).render(answers_str, True, _GREEN)
             surface.blit(a_surf, (_W // 2 - a_surf.get_width() // 2, 340))
 
-        hint = get_font(13).render("SPACJA / klik -- nastepna misja", True, _DIM)
+        hint = get_font(13).render("SPACJA / klik -- następna misja", True, _DIM)
         surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 40))
 
     def is_done(self) -> bool:

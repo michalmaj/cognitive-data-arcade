@@ -9,13 +9,13 @@ CONTENT: dict[str, dict[str, list[str]]] = {
             "Bateria testów neuropsychologicznych - podejście to wywodzi się z baterii Halsteada-Reitana (1955), jednego z pierwszych standaryzowanych zestawów testów oceniających funkcje mózgu. Luria w ZSRR rozwijał podobne podejście kliniczne niezależnie. Współczesne baterie komputerowe (np. Cambridge Neuropsychological Test Automated Battery, CANTAB) mogą mierzyć kilkanaście funkcji w ciągu godziny.",
             "Efekt Stroopa - interferencja słowo vs. kolor. Gdy kolor atramentu nie zgadza się ze znaczeniem słowa (np. słowo CZERWONY napisane zielonym atramentem), mózg musi aktywnie hamować automatyczne czytanie. Różnica RT między warunkiem niezgodnym a zgodnym mierzy kontrolę wykonawczą. Typowo 50-100 ms.",
             "Efekt Flankera - koszty uwagi selektywnej. Gdy strzałki flankujące wskazują w przeciwnym kierunku niż strzałka centralna, RT rośnie. Efekt Flankera jest zazwyczaj mniejszy niż efekt Stroopa (30-60 ms).",
-            "Go/No-Go - hamowanie jako osobny komponent. Fałszywe alarmy - naciśniecia na No-Go - mierzą impulsywność. Hit rate mierzy szybkość i czułość. To inne zdolności niż interferencja.",
+            "Go/No-Go - hamowanie jako osobny komponent. Fałszywe alarmy - naciśnięcia na No-Go - mierzą impulsywność. Hit rate mierzy szybkość i czułość. To inne zdolności niż interferencja.",
             "Jedność i różnorodność funkcji wykonawczych (Friedman i in., 2008) - badanie bliźniąt jednojajowych wykazało, że trzy komponenty EF (hamowanie, monitorowanie, przełączanie) mają wspólny czynnik genetyczny (ok. 99% genów wspólnych), ale każdy ma też unikalny komponent. Wysoki wynik w jednym zadaniu EF nie gwarantuje wysokiego wyniku w innym.",
             "Dlaczego RT jest punktem odniesienia? Prosty czas reakcji (jeden bodziec, jedna odpowiedź, brak konfliktu) daje baseline - minimalny czas przetwarzania sensoryczno-motorycznego. Efekty Stroopa i Flankera mierzone są względem tego baseline.",
         ],
         "notes": [
             "Kolejność zadań ma znaczenie. Efekty poznawcze mogą być większe na początku sesji (zimny mózg) lub pod koniec (zmęczenie). W profesjonalnych badaniach kolejność jest randomizowana między uczestnikami.",
-            "8 prób to za mało na pewne wnioski. W prawdziwych badaniach każde zadanie ma minimum 30-60 prób, żeby średnia RT była stabilna statystycznie. Z 8 prób widać tendencje, ale nie trafność diagnozy.",
+            "8 prób to za mało na pewne wnioski. W prawdziwych badaniach każde zadanie ma minimum 30-60 prób, żeby średnia RT była stabilna statystycznie. Z 8 prób widać tendencję, ale nie trafność diagnozy.",
             "Różnice między ludźmi są duże i normalne. Ktoś może mieć duży efekt Stroopa i mały efekt Flankera. Profile poznawcze są częścią indywidualnej zmienności. Wiek, zmęczenie, kofeina i trening wpływają na wyniki bardziej niż ogólna inteligencja.",
         ],
         "tasks": [

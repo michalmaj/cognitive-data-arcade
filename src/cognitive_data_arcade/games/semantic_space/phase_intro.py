@@ -24,33 +24,33 @@ _SLIDES = [
     (
         "Czym jest embedding?",
         [
-            "Kazde slowo to punkt w przestrzeni matematycznej.",
-            "Slowa uzywane w podobnych kontekstach laduja blisko siebie.",
-            "'kot' i 'pies' sa blizej siebie niz 'kot' i 'tablica'.",
+            "Każde słowo to punkt w przestrzeni matematycznej.",
+            "Słowa używane w podobnych kontekstach lądują blisko siebie.",
+            "'kot' i 'pies' są bliżej siebie niż 'kot' i 'tablica'.",
             "",
-            "Embeddingi koduja znaczenie jako geometrie.",
+            "Embeddingi kodują znaczenie jako geometrie.",
         ],
     ),
     (
-        "Podobne slowa = bliskie punkty",
+        "Podobne słowa = bliskie punkty",
         [
-            "Slowa zgrupowane sa w klastry tematyczne.",
-            "Emocje blisko emocji, zwierzeta blisko zwierzat.",
-            "Odleglosc miedzy punktami = niepodobienstwo semantyczne.",
+            "Słowa zgrupowane są w klastry tematyczne.",
+            "Emocje blisko emocji, zwierzęta blisko zwierząt.",
+            "Odległość między punktami = niepodobieństwo semantyczne.",
             "",
-            "Nawet analogie sa zakodowane: krol - mezczyzna + kobieta = krolowa.",
+            "Nawet analogie są zakodowane: król - mężczyzna + kobieta = królowa.",
         ],
     ),
     (
         "Twoje zadanie: 8 misji",
         [
-            "Eksploruj mape 50 polskich slow.",
-            "Kliknij wezel, zeby zobaczyc jego sasiadow.",
+            "Eksploruj mapę 50 polskich słów.",
+            "Kliknij węzeł, żeby zobaczyć jego sąsiadów.",
             "",
-            "Misje: znajdz sasiadow, wykryj intruza,",
-            "odkryj most semantyczny, rozwiaz analogie.",
+            "Misje: znajdź sąsiadów, wykryj intruza,",
+            "odkryj most semantyczny, rozwiąż analogie.",
             "",
-            "Nacisnij SPACJE lub kliknij, aby zaczac!",
+            "Naciśnij SPACJĘ lub kliknij, aby zacząć!",
         ],
     ),
 ]
@@ -114,7 +114,7 @@ class PhaseIntroScene(Scene):
         btn = pygame.Rect(_W // 2 - 140, _H - 90, 280, 50)
         pygame.draw.rect(surface, _PANEL, btn, border_radius=8)
         pygame.draw.rect(surface, _BLUE, btn, 2, border_radius=8)
-        label = "Dalej" if self._slide < len(_SLIDES) - 1 else "Zacznij gre"
+        label = "Dalej" if self._slide < len(_SLIDES) - 1 else "Zacznij grę"
         lbl = get_font(20).render(label, True, _BLUE)
         surface.blit(lbl, (_W // 2 - lbl.get_width() // 2, _H - 74))
         hint = get_font(14).render("SPACJA lub klik — dalej", True, _DIM)

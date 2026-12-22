@@ -335,7 +335,7 @@ class ModuleRunnerScene(Scene):
         pygame.draw.rect(surface, _SURFACE, (0, hint_y, _W, _HINTBAR_H))
         lang = self._strings.language
         if lang == "pl":
-            txt = "strzalki = prev/next  |  ENTER = Zagraj  |  T = Teoria  |  ESC = menu"
+            txt = "strzałki = prev/next  |  ENTER = Zagraj  |  T = Teoria  |  ESC = menu"
         else:
             txt = "arrows = prev/next  |  ENTER = Play  |  T = Theory  |  ESC = menu"
         hint = get_font(16).render(txt, True, _TEXT_DIM)

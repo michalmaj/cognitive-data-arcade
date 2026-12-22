@@ -137,9 +137,9 @@ class CorpusPanel:
         wlasny_rect = pygame.Rect(4, _DOCS_TOP + wi * _DOC_ROW_H, _PANEL_W - 8, _DOC_ROW_H - 2)
         if wlasny_rect.collidepoint(pos):
             self._tooltip_lines = [
-                "Wlasny tekst",
+                "Własny tekst",
                 "",
-                "Wpisz swoj tekst i obserwuj",
+                "Wpisz swój tekst i obserwuj",
                 "jak zmienia się macierze",
                 "BoW / TF / IDF / TF-IDF.",
             ]
@@ -147,9 +147,9 @@ class CorpusPanel:
             return
         # Checkboxes
         _chk_explanations = [
-            ["Lowercase", "", "Zamienia litery na male.", "'Ala' i 'ala' to ten sam token."],
-            ["Usun interpunkcje", "", "Usuwa kropki, przecinki.", "'slowo.' staje się 'slowo'."],
-            ["Usun stop words", "", "Usuwa slowa bez wartosci", "informacyjnej (i, w, z, ale...)."],
+            ["Lowercase", "", "Zamienia litery na małe.", "'Ala' i 'ala' to ten sam token."],
+            ["Usuń interpunkcję", "", "Usuwa kropki, przecinki.", "'słowo.' staje się 'słowo'."],
+            ["Usuń stop words", "", "Usuwa słowa bez wartości", "informacyjnej (i, w, z, ale...)."],
         ]
         for i, rect in enumerate(self._chk_rects):
             expanded = pygame.Rect(rect.x - 2, rect.y - 4, _PANEL_W - 12, rect.h + 8)
@@ -160,11 +160,11 @@ class CorpusPanel:
         # Lang toggle (only visible when custom active)
         if self._custom_active and self._lang_rect.collidepoint(pos):
             self._tooltip_lines = [
-                "Jezyk stop words",
+                "Język stop words",
                 "",
-                "PL = polski slownik slow",
-                "EN = angielski slownik slow",
-                "LPM = przelacz jezyk",
+                "PL = polski słownik słów",
+                "EN = angielski słownik słów",
+                "LPM = przełącz język",
             ]
             self._tooltip_panel_pos = pos
             return
@@ -172,9 +172,9 @@ class CorpusPanel:
             "Panel korpusu",
             "",
             "Wybierz dokument z listy",
-            "lub wpisz wlasny tekst.",
-            "Opcje filtruja tokeny",
-            "w calym potoku.",
+            "lub wpisz własny tekst.",
+            "Opcje filtrują tokeny",
+            "w całym potoku.",
         ]
         self._tooltip_panel_pos = pos
 
@@ -234,7 +234,7 @@ class CorpusPanel:
             1,
             border_radius=2,
         )
-        wlbl = get_font(11).render("+ Wlasny", True, _BLUE if active_custom else _DIM)
+        wlbl = get_font(11).render("+ Własny", True, _BLUE if active_custom else _DIM)
         surface.blit(wlbl, (10, wy + (_DOC_ROW_H - 2 - wlbl.get_height()) // 2))
 
         # Separator
@@ -297,5 +297,5 @@ class CorpusPanel:
                 for t in (text.lower().split() if self._state.lowercase else text.split())
             }
         )
-        stat = get_font(10).render(f"Slownik: ~{vocab_count} tokenow", True, _DIM)
+        stat = get_font(10).render(f"Słownik: ~{vocab_count} tokenów", True, _DIM)
         surface.blit(stat, (8, surface.get_height() - 20))

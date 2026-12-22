@@ -39,7 +39,7 @@ CONCEPT_NODES: list[LessonNode] = [
         "Big Data\nw Nauce",
         "Big Data\nin Science",
         1,
-        "Interaktywna mapa pojec laczaca metody Big Data z kognitywistyka.",
+        "Interaktywna mapa pojęć łącząca metody Big Data z kognitywistyką.",
         "Interactive concept map linking Big Data methods to cognitive science.",
     ),
     LessonNode(
@@ -47,7 +47,7 @@ CONCEPT_NODES: list[LessonNode] = [
         "RT\nLab",
         "RT\nLab",
         1,
-        "Pomiar czasu reakcji — podstawa chronometrii umyslowej od Dondersa (1868).",
+        "Pomiar czasu reakcji — podstawa chronometrii umysłowej od Dondersa (1868).",
         "Reaction time measurement — foundation of mental chronometry since Donders (1868).",
     ),
     LessonNode(
@@ -55,15 +55,15 @@ CONCEPT_NODES: list[LessonNode] = [
         "Event Log\nDetektyw",
         "Event Log\nDetective",
         1,
-        "Parsowanie i analiza logow zdarzen — surowe dane kognitywistyki.",
+        "Parsowanie i analiza logów zdarzeń — surowe dane kognitywistyki.",
         "Parsing and analysing event logs — the raw data of cognitive science.",
     ),
     LessonNode(
         4,
-        "Jakosc\nDanych",
+        "Jakość\nDanych",
         "Data\nQuality",
         1,
-        "Czyszczenie danych: brakujace wartosci, duplikaty, wartosci odstajace.",
+        "Czyszczenie danych: brakujące wartości, duplikaty, wartości odstające.",
         "Data cleaning: missing values, duplicates, outliers.",
     ),
     LessonNode(
@@ -80,7 +80,7 @@ CONCEPT_NODES: list[LessonNode] = [
         "Stroop\nChallenge",
         "Stroop\nChallenge",
         2,
-        "Efekt Stroopa: konflikt poznawczy mierzony od 1935 roku, >13 000 cytowan.",
+        "Efekt Stroopa: konflikt poznawczy mierzony od 1935 roku, >13 000 cytowań.",
         "Stroop effect: cognitive conflict measured since 1935, >13,000 citations.",
     ),
     LessonNode(
@@ -88,7 +88,7 @@ CONCEPT_NODES: list[LessonNode] = [
         "Flanker\nTask",
         "Flanker\nTask",
         2,
-        "Zadanie Flankera Eriksenow (1974): selekcja uwagi i hamowanie dystraktorow.",
+        "Zadanie Flankera Eriksenow (1974): selekcja uwagi i hamowanie dystraktorów.",
         "Eriksen Flanker Task (1974): attentional selection and distractor inhibition.",
     ),
     LessonNode(
@@ -96,7 +96,7 @@ CONCEPT_NODES: list[LessonNode] = [
         "Go /\nNo-Go",
         "Go /\nNo-Go",
         2,
-        "Kontrola hamowania: zdolnosc do zatrzymania automatycznej odpowiedzi.",
+        "Kontrola hamowania: zdolność do zatrzymania automatycznej odpowiedzi.",
         "Inhibitory control: the ability to stop an automatic response.",
     ),
     LessonNode(
@@ -104,7 +104,7 @@ CONCEPT_NODES: list[LessonNode] = [
         "N-Back",
         "N-Back",
         2,
-        "Pamiec robocza: Miller (1956) — 7+-2, Cowan (2001) — 4 chunki.",
+        "Pamięć robocza: Miller (1956) — 7+-2, Cowan (2001) — 4 chunki.",
         "Working memory: Miller (1956) 7+-2, Cowan (2001) 4 chunks.",
     ),
     LessonNode(
@@ -120,13 +120,13 @@ CONCEPT_NODES: list[LessonNode] = [
         "Kognitywny\nDashboard",
         "Cognitive\nDashboard",
         2,
-        "Profil funkcji wykonawczych laczacy wyniki Stroopa, Flankera i Go/No-Go.",
+        "Profil funkcji wykonawczych łączący wyniki Stroopa, Flankera i Go/No-Go.",
         "Executive function profile combining Stroop, Flanker, and Go/No-Go results.",
     ),
     # Module 3 - Statistics (lessons 13-16)
     LessonNode(
         13,
-        "Rozklady",
+        "Rozkłady",
         "Distributions",
         3,
         "Gauss (1809) do astronomii, Laplace CLT (1812) — podstawy wnioskowania.",
@@ -134,10 +134,10 @@ CONCEPT_NODES: list[LessonNode] = [
     ),
     LessonNode(
         14,
-        "Pulapka\nKorelacji",
+        "Pułapka\nKorelacji",
         "Correlation\nTrap",
         3,
-        "Pearson r (1896), Vigen falszywe korelacje (2015) — korelacja nie rowna się przyczynowosci.",
+        "Pearson r (1896), Vigen fałszywe korelacje (2015) — korelacja nie równa się przyczynowości.",
         "Pearson r (1896), Vigen spurious correlations (2015) — correlation does not equal causation.",
     ),
     LessonNode(
@@ -162,7 +162,7 @@ CONCEPT_NODES: list[LessonNode] = [
         "Feature\nHunter",
         "Feature\nHunter",
         4,
-        "Klatwa wymiarowosci Bellmana (1961), LASSO Tibshiraniego (1996).",
+        "Klątwa wymiarowości Bellmana (1961), LASSO Tibshiraniego (1996).",
         "Bellman's curse of dimensionality (1961), Tibshirani's LASSO (1996).",
     ),
     LessonNode(
@@ -186,7 +186,7 @@ CONCEPT_NODES: list[LessonNode] = [
         "Alert\nAnomalii",
         "Anomaly\nAlert",
         4,
-        "Isolation Forest (Liu 2008): anomalie izoluja się szybciej niz typowe punkty.",
+        "Isolation Forest (Liu 2008): anomalie izolują się szybciej niż typowe punkty.",
         "Isolation Forest (Liu 2008): anomalies isolate faster than typical points.",
     ),
     # Module 5 - NLP (lessons 21-26)
@@ -200,10 +200,10 @@ CONCEPT_NODES: list[LessonNode] = [
     ),
     LessonNode(
         22,
-        "Waga\nSlow",
+        "Waga\nSłów",
         "Word\nWeights",
         5,
-        "TF-IDF: IDF wynalazla Karen Sparck Jones (1972) — jeden z najwazniejszych wkladow w IR.",
+        "TF-IDF: IDF wynalazła Karen Sparck Jones (1972) — jeden z najważniejszych wkładów w IR.",
         "TF-IDF: IDF invented by Karen Sparck Jones (1972) — one of the most important IR contributions.",
     ),
     LessonNode(
@@ -216,7 +216,7 @@ CONCEPT_NODES: list[LessonNode] = [
     ),
     LessonNode(
         24,
-        "Przestrzen\nSemantyki",
+        "Przestrzeń\nSemantyki",
         "Semantic\nSpace",
         5,
         "Hipoteza dystrybucyjna Harrisa (1954), Word2Vec (2013), bias Bolukbasi (2016).",
@@ -224,15 +224,15 @@ CONCEPT_NODES: list[LessonNode] = [
     ),
     LessonNode(
         25,
-        "Detektyw\nTematow",
+        "Detektyw\nTematów",
         "Topic\nDetective",
         5,
-        "LDA: Blei, Ng, Jordan (2003), >40 000 cytowan, BERTopic (2022).",
+        "LDA: Blei, Ng, Jordan (2003), >40 000 cytowań, BERTopic (2022).",
         "LDA: Blei, Ng, Jordan (2003), >40,000 citations, BERTopic (2022).",
     ),
     LessonNode(
         26,
-        "Czlowiek\nvs Model",
+        "Człowiek\nvs Model",
         "Human\nvs Model",
         5,
         "Schemat Winograda (2011): GPT-4 ~90% vs mniejsze modele ~60%.",
@@ -241,10 +241,10 @@ CONCEPT_NODES: list[LessonNode] = [
     # Module 6 - Networks & Ethics (lessons 27-32)
     LessonNode(
         27,
-        "Siec\nSpoleczna",
+        "Sieć\nSpołeczna",
         "Social\nNetwork",
         6,
-        "Male swiaty Milgrama (1967), sieci bezskalowe Barabasiego (1999).",
+        "Małe światy Milgrama (1967), sieci bezskalowe Barabasiego (1999).",
         "Milgram small worlds (1967), Barabasi scale-free networks (1999).",
     ),
     LessonNode(
@@ -252,28 +252,28 @@ CONCEPT_NODES: list[LessonNode] = [
         "Dezinfor-\nmacja",
         "Misinfor-\nmation",
         6,
-        "SIR Kermacka i McKendricka (1927); falszywe newsy: R0 wyzsze niz prawdziwe.",
+        "SIR Kermacka i McKendricka (1927); fałszywe newsy: R0 wyższe niż prawdziwe.",
         "Kermack & McKendrick SIR (1927); false news has higher R0 than true news.",
     ),
     LessonNode(
         29,
-        "Banka\nRekomend.",
+        "Bańka\nRekomend.",
         "Recomm.\nBubble",
         6,
-        "Filtrowanie kolaboratywne Goldberga (1992), banka informacyjna Parisera (2011).",
+        "Filtrowanie kolaboratywne Goldberga (1992), bańka informacyjna Parisera (2011).",
         "Goldberg collaborative filtering (1992), Pariser filter bubble (2011).",
     ),
     LessonNode(
         30,
-        "Slepa\nStronnyczosc",
+        "Ślepa\nStronniczość",
         "Bias\nBlind Spot",
         6,
-        "Niemozliwosc sprawiedliwosci Chouldechovej (2017): 3 kryteria nie moga byc spelnione jednoczesnie.",
+        "Niemożliwość sprawiedliwości Chouldechovej (2017): 3 kryteria nie mogą być spełnione jednocześnie.",
         "Chouldechova fairness impossibility (2017): 3 criteria cannot all be met simultaneously.",
     ),
     LessonNode(
         31,
-        "Byles\nDanetem",
+        "Byłeś\nDanetem",
         "You Were\nthe Dataset",
         6,
         "Efekt Hawthorne'a (1924), Cambridge Analytica (2018), RODO (2018).",
@@ -281,7 +281,7 @@ CONCEPT_NODES: list[LessonNode] = [
     ),
     LessonNode(
         32,
-        "Proba\nArchitekta",
+        "Próba\nArchitekta",
         "Architect's\nTrial",
         6,
         "Prawo Goodharta (1975), EU AI Act (2024) — etyka algorytmiczna w praktyce.",
@@ -299,7 +299,7 @@ DISPLAY_NUM: dict[int, int] = {node.lesson_num: idx + 1 for idx, node in enumera
 EDGE_REASONS: dict[tuple[int, int], tuple[str, str]] = {
     # Module 1 internal
     (1, 2): (
-        "RT Lab mierzy czas reakcji - fundamentalna jednostke danych Big Data.",
+        "RT Lab mierzy czas reakcji - fundamentalna jednostkę danych Big Data.",
         "RT Lab measures reaction time — the fundamental unit of Big Data in cognitive science.",
     ),
     (1, 6): (
@@ -307,20 +307,20 @@ EDGE_REASONS: dict[tuple[int, int], tuple[str, str]] = {
         "EDA is the first step after collecting Big Data.",
     ),
     (2, 3): (
-        "Logi zdarzen rejestruja nacisnieccia klawiszy i czasy reakcji — te same dane co RT Lab.",
+        "Logi zdarzeń rejestrują naciśnięcia klawiszy i czasy reakcji — te same dane co RT Lab.",
         "Event logs record keypresses and reaction times — the same data as RT Lab.",
     ),
     (3, 4): (
-        "Dane z logow zdarzen wymagaja intensywnego czyszczenia przed analiza.",
+        "Dane z logów zdarzeń wymagają intensywnego czyszczenia przed analiza.",
         "Event log data requires intensive cleaning before analysis.",
     ),
     (4, 6): (
-        "EDA ujawnia brakujace wartosci, duplikaty i wartosci odstajace.",
+        "EDA ujawnia brakujące wartości, duplikaty i wartości odstające.",
         "EDA reveals missing values, duplicates, and outliers.",
     ),
     # RT Lab cross-module
     (2, 7): (
-        "Efekt Stroopa mierzy się przez czas reakcji — fundamentalne powiazanie.",
+        "Efekt Stroopa mierzy się przez czas reakcji — fundamentalne powiązanie.",
         "The Stroop effect is measured via reaction time — a fundamental link.",
     ),
     (2, 8): (
@@ -332,51 +332,51 @@ EDGE_REASONS: dict[tuple[int, int], tuple[str, str]] = {
         "Go/No-Go measures RT during inhibition of automatic responses.",
     ),
     (2, 12): (
-        "Dashboard agreguje czasy reakcji z trzech zadan poznawczych.",
+        "Dashboard agreguje czasy reakcji z trzech zadań poznawczych.",
         "The dashboard aggregates reaction times from three cognitive tasks.",
     ),
     (2, 31): (
-        "Czasy reakcji zebrane w kursie sa przykladem danych behawioralnych.",
+        "Czasy reakcji zebrane w kursie są przykładem danych behawioralnych.",
         "Course reaction times are a concrete example of behavioural data.",
     ),
     # Event Log cross-module
     (3, 21): (
-        "Wpisy logow to strumien tokenizowanego tekstu — naturalne wejscie do NLP.",
+        "Wpisy logów to strumien tokenizowanego tekstu — naturalne wejście do NLP.",
         "Log entries are a stream of tokenised text — natural input for NLP.",
     ),
     (3, 22): (
-        "TF-IDF mierzy waznosc zdarzen w logach systemowych.",
+        "TF-IDF mierzy ważność zdarzeń w logach systemowych.",
         "TF-IDF measures event importance in system logs.",
     ),
     # Data Quality cross-module
     (4, 13): (
-        "Modele statystyczne zakladaja czyste dane bez wartosci odstajacych.",
+        "Modele statystyczne zakładają czyste dane bez wartości odstających.",
         "Statistical models assume clean data without outliers.",
     ),
     (4, 20): (
-        "Wartosci anomalne sa zarowno problemem jakosci danych, jak i sygnalem.",
+        "Wartości anomalne są zarówno problemem jakości danych, jak i sygnałem.",
         "Anomalous values are both a data quality problem and a detection signal.",
     ),
     # Big Data cross-module
     (1, 27): (
-        "Sieci spoleczne sa glownym zrodlem danych Big Data na skale miliardow.",
+        "Sieci społeczne są głównym źródłem danych Big Data na skalę miliardów.",
         "Social networks are the main source of Big Data at billion-user scale.",
     ),
     (1, 29): (
-        "Big Data na skale miliardow uzytkownikow umozliwia algorytmy rekomendacji.",
+        "Big Data na skalę miliardów użytkowników umożliwia algorytmy rekomendacji.",
         "Big Data at billion-user scale makes recommendation algorithms possible.",
     ),
     (1, 31): (
-        "Big Data zbiera dane behawioralne bez wiedzy uzytkownika — zrodlo dylematow prywatnosci.",
+        "Big Data zbiera dane behawioralne bez wiedzy użytkownika — źródło dylematów prywatności.",
         "Big Data collects behavioural data without user awareness — the root of privacy dilemmas.",
     ),
     # EDA cross-module
     (6, 13): (
-        "EDA poprzedza modelowanie statystyczne i ujawnia rozklady danych.",
+        "EDA poprzedza modelowanie statystyczne i ujawnia rozkłady danych.",
         "EDA precedes statistical modelling and reveals data distributions.",
     ),
     (6, 14): (
-        "EDA jako pierwsza ujawnia korelacje w danych — w tym zludne.",
+        "EDA jako pierwsza ujawnia korelacje w danych — w tym złudne.",
         "EDA is first to reveal correlations in data — including spurious ones.",
     ),
     (6, 17): (
@@ -385,28 +385,28 @@ EDGE_REASONS: dict[tuple[int, int], tuple[str, str]] = {
     ),
     # Module 2 internal
     (7, 8): (
-        "Oba zadania mierza selektywna uwage — zdolnosc do ignorowania dystraktorow.",
+        "Oba zadania mierzą selektywną uwagę — zdolność do ignorowania dystraktorów.",
         "Both tasks measure selective attention — the ability to ignore distractors.",
     ),
     (8, 9): (
-        "Flanker i Go/No-Go wymagaja hamowania automatycznej odpowiedzi.",
+        "Flanker i Go/No-Go wymagają hamowania automatycznej odpowiedzi.",
         "Flanker and Go/No-Go both require inhibiting automatic responses.",
     ),
     (9, 10): (
-        "Go/No-Go i N-Back mierza funkcje wykonawcze z roznych perspektyw.",
+        "Go/No-Go i N-Back mierzą funkcje wykonawcze z różnych perspektyw.",
         "Go/No-Go and N-Back measure executive functions from different perspectives.",
     ),
     (10, 11): (
-        "N-Back i Visual Search angazuja uwage wzrokowa i pamiec robocza.",
+        "N-Back i Visual Search angażują uwagę wzrokowa i pamięć robocza.",
         "N-Back and Visual Search both engage visual attention and working memory.",
     ),
     (11, 12): (
-        "Visual Search uzupelnia profil uwagi w dashboardzie kognitywnym.",
+        "Visual Search uzupełnia profil uwagi w dashboardzie kognitywnym.",
         "Visual Search completes the attention profile in the cognitive dashboard.",
     ),
     # Cognitive tasks cross-module
     (7, 12): (
-        "Stroop jest jednym z trzech testow funkcji wykonawczych w dashboardzie.",
+        "Stroop jest jednym z trzech testów funkcji wykonawczych w dashboardzie.",
         "Stroop is one of three executive function tests in the dashboard.",
     ),
     (7, 15): (
@@ -414,87 +414,87 @@ EDGE_REASONS: dict[tuple[int, int], tuple[str, str]] = {
         "Hypotheses about the Stroop effect are tested statistically on RT data.",
     ),
     (8, 12): (
-        "Flanker jest jednym z trzech testow funkcji wykonawczych w dashboardzie.",
+        "Flanker jest jednym z trzech testów funkcji wykonawczych w dashboardzie.",
         "Flanker is one of three executive function tests in the dashboard.",
     ),
     (9, 12): (
-        "Go/No-Go jest jednym z trzech testow funkcji wykonawczych w dashboardzie.",
+        "Go/No-Go jest jednym z trzech testów funkcji wykonawczych w dashboardzie.",
         "Go/No-Go is one of three executive function tests in the dashboard.",
     ),
     (10, 12): (
-        "N-Back mierzy pamiec robocza — kluczowa skladowa dashboardu.",
+        "N-Back mierzy pamięć roboczą — kluczowa składowa dashboardu.",
         "N-Back measures working memory — a key component of the dashboard.",
     ),
     (10, 17): (
-        "Pojemnosc pamieci roboczej jest cecha predykcyjna w uczeniu maszynowym.",
+        "Pojemność pamięci roboczej jest cechą predykcyjną w uczeniu maszynowym.",
         "Working memory capacity is a predictive feature in machine learning.",
     ),
     (11, 13): (
-        "Rozklady czasow przeszukiwania wzrokowego opisuje się statystycznie.",
+        "Rozkłady czasów przeszukiwania wzrokowego opisuje się statystycznie.",
         "Visual search time distributions are described statistically.",
     ),
     (12, 17): (
-        "Cechy z dashboardu kognitywnego (RT, bledy) staja się wejsciem do ML.",
+        "Cechy z dashboardu kognitywnego (RT, błędy) stają się wejściem do ML.",
         "Dashboard features (RT, errors) become input data for machine learning.",
     ),
     # Module 3 internal
     (13, 14): (
-        "Korelacja Pearsona zaklada rozklad normalny zmiennych.",
+        "Korelacja Pearsona zakłada rozkład normalny zmiennych.",
         "Pearson correlation assumes normally distributed variables.",
     ),
     (14, 15): (
-        "Test korelacji jest szczegolnym przypadkiem testowania hipotez.",
+        "Test korelacji jest szczególnym przypadkiem testowania hipotez.",
         "Correlation testing is a special case of hypothesis testing.",
     ),
     (15, 16): (
-        "Regresja wymaga testowania istotnosci wspolczynnikow statystycznych.",
+        "Regresja wymaga testowania istotności współczynników statystycznych.",
         "Regression requires testing the statistical significance of coefficients.",
     ),
     # Stats cross-module
     (13, 15): (
-        "Testy statystyczne zakladaja znane rozklady danych — normalnosc i wariancje.",
+        "Testy statystyczne zakładają znane rozkłady danych — normalność i wariancję.",
         "Statistical tests assume known data distributions — normality and variance.",
     ),
     (13, 16): (
-        "Regresja liniowa zaklada rozklad normalny reszt — warunek statystyczny.",
+        "Regresja liniowa zakłada rozkład normalny reszt — warunek statystyczny.",
         "Linear regression assumes normally distributed residuals — a statistical condition.",
     ),
     (13, 21): (
-        "Prawo Zipfa jest rozkladem potegowym — laczy statystyke z lingwistyka.",
+        "Prawo Zipfa jest rozkładem potęgowym — łączy statystykę z lingwistyka.",
         "Zipf's law is a power-law distribution — linking statistics to linguistics.",
     ),
     (14, 30): (
-        "Proxy features to korelacje zastepcze — zrodlo stronnyczosci algorytmicznej.",
+        "Proxy features to korelacje zastępcze — źródło stronniczości algorytmicznej.",
         "Proxy features are surrogate correlations — a source of algorithmic bias.",
     ),
     (15, 18): (
-        "Testy statystyczne oceniaja istotnosc roznic miedzy klasyfikatorami.",
+        "Testy statystyczne oceniają istotność różnic między klasyfikatorami.",
         "Statistical tests assess the significance of differences between classifiers.",
     ),
     (15, 30): (
-        "Niemozliwosc sprawiedliwosci jest matematycznym twierdzeniem jak test statystyczny.",
+        "Niemożliwość sprawiedliwości jest matematycznym twierdzeniem jak test statystyczny.",
         "Fairness impossibility is a mathematical theorem analogous to a statistical test.",
     ),
     (15, 32): (
-        "Prawo Goodharta jest analogiem p-hackingu — optymalizacja miary niszczy jej wartosc.",
+        "Prawo Goodharta jest analogiem p-hackingu — optymalizacja miary niszczy jej wartość.",
         "Goodhart's Law is the analogue of p-hacking — optimising a measure destroys its value.",
     ),
     # Module 4 internal
     (17, 18): (
-        "Selekcja cech jest niezbedna przed trenowaniem klasyfikatora.",
+        "Selekcja cech jest niezbędna przed trenowaniem klasyfikatora.",
         "Feature selection is necessary before training a classifier.",
     ),
     (18, 19): (
-        "Kazdy klasyfikator moze przeuczyc się na zbiorze treningowym.",
+        "Każdy klasyfikator może przeuczyć się na zbiorze treningowym.",
         "Every classifier can overfit on the training set.",
     ),
     (19, 20): (
-        "Przeuczony model falszywie klasyfikuje wiele normalnych punktow jako anomalie.",
+        "Przeuczony model fałszywie klasyfikuje wiele normalnych punktów jako anomalie.",
         "An overfitted model falsely flags many normal points as anomalies.",
     ),
     # ML cross-module
     (16, 17): (
-        "LASSO to regularyzacja regresji — selekcja cech przez zerowanie wspolczynnikow.",
+        "LASSO to regularyzacja regresji — selekcja cech przez zerowanie współczynników.",
         "LASSO is regression regularisation — feature selection via coefficient zeroing.",
     ),
     (16, 18): (
@@ -502,7 +502,7 @@ EDGE_REASONS: dict[tuple[int, int], tuple[str, str]] = {
         "Regression and classification are the two fundamental machine learning tasks.",
     ),
     (16, 29): (
-        "Filtrowanie kolaboratywne to faktoryzacja macierzy — forma regresji.",
+        "Filtrowanie kolaboratywne to faktoryzacją macierzy — forma regresji.",
         "Collaborative filtering is matrix factorisation — a form of regression.",
     ),
     (17, 19): (
@@ -510,45 +510,45 @@ EDGE_REASONS: dict[tuple[int, int], tuple[str, str]] = {
         "Feature selection reduces overfitting by limiting dimensionality.",
     ),
     (18, 26): (
-        "Porownywanie klasyfikatora z ludzka ocena to kluczowy test wydajnosci NLP.",
+        "Porównywanie klasyfikatora z ludzką oceną to kluczowy test wydajności NLP.",
         "Comparing a classifier to human judgement is a key NLP performance test.",
     ),
     (19, 30): (
-        "Trade-off wariancji i obciazenia jest analogiem trade-offu w metrykach sprawiedliwosci.",
+        "Trade-off wariancji i obciążenia jest analogiem trade-offu w metrykach sprawiedliwości.",
         "The variance-bias trade-off mirrors the fairness metrics trade-off.",
     ),
     (20, 28): (
-        "Anomalnie szybkie rozprzestrzenianie się tresci jest sygnalem dezinformacji.",
+        "Anomalnie szybkie rozprzestrzenianie się treści jest sygnałem dezinformacji.",
         "Anomalously fast content spread is a signal of misinformation.",
     ),
     (20, 29): (
-        "Anomalne zachowanie uzytkownika jest sygnalem manipulacji rekomendacjami.",
+        "Anomalne zachowanie użytkownika jest sygnałem manipulacji rekomendacjami.",
         "Anomalous user behaviour signals recommendation system manipulation.",
     ),
     # Module 5 internal
     (21, 22): (
-        "Tokenizacja poprzedza obliczanie wag TF-IDF dla slow.",
+        "Tokenizacja poprzedza obliczanie wag TF-IDF dla słów.",
         "Tokenisation precedes computing TF-IDF weights for words.",
     ),
     (22, 23): (
-        "TF-IDF jako cechy wejsciowe do klasyfikatora sentymentu.",
+        "TF-IDF jako cechy wejściowe do klasyfikatora sentymentu.",
         "TF-IDF as input features for a sentiment classifier.",
     ),
     (23, 24): (
-        "Embeddingi poprawiaja dokladnosc klasyfikacji sentymentu ponad TF-IDF.",
+        "Embeddingi poprawiają dokładność klasyfikacji sentymentu ponad TF-IDF.",
         "Embeddings improve sentiment classification accuracy beyond TF-IDF.",
     ),
     (24, 25): (
-        "BERTopic uzywa embedddingow do klastrowania tematow.",
+        "BERTopic używa embeddingów do klastrowania tematów.",
         "BERTopic uses embeddings to cluster topics.",
     ),
     (25, 26): (
-        "Modele tematow i modele jezykowe razem umozliwiaja rozumienie tekstu.",
+        "Modele tematów i modele językowe razem umożliwiają rozumienie tekstu.",
         "Topic models and language models together enable text understanding.",
     ),
     # NLP cross-module
     (21, 25): (
-        "Tokenizacja jest pierwszym krokiem modelowania tematow.",
+        "Tokenizacja jest pierwszym krokiem modelowania tematów.",
         "Tokenisation is the first step of topic modelling.",
     ),
     (22, 24): (
@@ -556,69 +556,69 @@ EDGE_REASONS: dict[tuple[int, int], tuple[str, str]] = {
         "TF-IDF and embeddings are two complementary text representations.",
     ),
     (22, 25): (
-        "TF-IDF wazenia slow stosuje się przy modelowaniu tematow LDA.",
+        "TF-IDF ważenia słów stosuje się przy modelowaniu tematów LDA.",
         "TF-IDF word weighting is applied in LDA topic modelling.",
     ),
     (23, 26): (
-        "Klasyfikacja sentymentu vs ocena czlowieka — kluczowe porownanie w NLP.",
+        "Klasyfikacja sentymentu vs ocena człowieka — kluczowe porównanie w NLP.",
         "Sentiment classification vs human judgement — a key NLP comparison.",
     ),
     (23, 28): (
-        "Analiza sentymentu wykrywa emocjonalne naladowanie dezinformacji.",
+        "Analiza sentymentu wykrywa emocjonalne naładowanie dezinformacji.",
         "Sentiment analysis detects the emotional charge of misinformation.",
     ),
     (24, 26): (
-        "Przestrzen semantyczna pozwala algorytmicznie mierzyc rozumienie jezyka.",
+        "Przestrzeń semantyczna pozwala algorytmicznie mierzyć rozumienie języka.",
         "Semantic space enables algorithmic measurement of language understanding.",
     ),
     (25, 28): (
-        "Klastry tematyczne dezinformacji identyfikuje się modelowaniem tematow.",
+        "Klastry tematyczne dezinformacji identyfikuje się modelowaniem tematów.",
         "Misinformation topic clusters are identified via topic modelling.",
     ),
     (25, 29): (
-        "Rekomendacje oparte na tematach tworza banki informacyjne.",
+        "Rekomendacje oparte na tematach tworzą bańki informacyjne.",
         "Topic-based recommendations create information filter bubbles.",
     ),
     (26, 32): (
-        "Pytanie o przewage czlowieka vs AI lezy w centrum etyki algorytmicznej.",
+        "Pytanie o przewagę człowieka vs AI leży w centrum etyki algorytmicznej.",
         "The question of human vs AI advantage is central to algorithmic ethics.",
     ),
     # Module 6 internal
     (27, 28): (
-        "Sieci spoleczne sa medium rozprzestrzeniania się dezinformacji.",
+        "Sieci społeczne są medium rozprzestrzeniania się dezinformacji.",
         "Social networks are the medium through which misinformation spreads.",
     ),
     (28, 29): (
-        "Algorytmy rekomendacji amplifikuja zasieg dezinformacji.",
+        "Algorytmy rekomendacji amplifikują zasięg dezinformacji.",
         "Recommendation algorithms amplify the reach of misinformation.",
     ),
     (29, 30): (
-        "Algorytmy rekomendacji moga dyskryminowac grupy mniejszosciowe.",
+        "Algorytmy rekomendacji mogą dyskryminować grupy mniejszościowe.",
         "Recommendation algorithms can discriminate against minority groups.",
     ),
     (30, 31): (
-        "Dane behawioralne sa uzywane w stronniczych decyzjach algorytmicznych.",
+        "Dane behawioralne są używane w stronniczych decyzjach algorytmicznych.",
         "Behavioural data is used in biased algorithmic decisions.",
     ),
     (31, 32): (
-        "Prywatnosc danych behawioralnych i odpowiedzialnosc AI to dwie strony tej samej monety.",
+        "Prywatność danych behawioralnych i odpowiedzialność AI to dwie strony tej samej monety.",
         "Behavioural data privacy and AI accountability are two sides of the same coin.",
     ),
     # Networks & Ethics cross-module
     (27, 29): (
-        "Grafy sieci spolecznej sa podstawa filtrowania kolaboratywnego.",
+        "Grafy sieci społecznej są podstawa filtrowania kolaboratywnego.",
         "Social network graphs are the basis of collaborative filtering.",
     ),
     (27, 30): (
-        "Metryki centralnosci sieci moga reprodukowac nierownosci reprezentacji.",
+        "Metryki centralności sieci mogą reprodukować nierówności reprezentacji.",
         "Network centrality metrics can reproduce representation inequalities.",
     ),
     (28, 31): (
-        "Dane behawioralne zebrane przez platformy umozliwiaja targetowanie dezinformacji.",
+        "Dane behawioralne zebrane przez platformy umożliwiają targetowanie dezinformacji.",
         "Behavioural data collected by platforms enables misinformation targeting.",
     ),
     (30, 32): (
-        "Stronnyczosc algorytmiczna jest centralnym problemem etycznym EU AI Act.",
+        "Stronniczość algorytmiczna jest centralnym problemem etycznym EU AI Act.",
         "Algorithmic bias is the central ethical problem addressed by the EU AI Act.",
     ),
 }

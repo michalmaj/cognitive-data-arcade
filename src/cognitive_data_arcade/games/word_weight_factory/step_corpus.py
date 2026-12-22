@@ -74,16 +74,16 @@ class StepCorpusScene(Scene):
                     self._tooltip = [
                         f'Stop word: "{tok}"',
                         "",
-                        "To czesto wystepujace slowo",
-                        "bez wartosci informacyjnej.",
-                        "Wlacz 'Rm stops' aby je usunac.",
+                        "To często występujące słowo",
+                        "bez wartości informacyjnej.",
+                        "Włącz 'Rm stops' aby je usunąć.",
                     ]
                 else:
                     self._tooltip = [
                         f'Token: "{tok}"',
                         "",
-                        "Ten token trafi do slownika.",
-                        "Bedzie kolumna w macierzy BoW.",
+                        "Ten token trafi do słownika.",
+                        "Będzie kolumna w macierzy BoW.",
                     ]
                 self._tooltip_pos = pos
                 return
@@ -95,7 +95,7 @@ class StepCorpusScene(Scene):
             "Zielony = wejdzie do macierzy.",
             "Szary   = stop word (pomijany).",
             "",
-            "PPM na tokenie = szczegoly",
+            "PPM na tokenie = szczegóły",
         ]
         self._tooltip_pos = pos
 
@@ -178,7 +178,7 @@ class StepCorpusScene(Scene):
         # Insight banner
         n_vocab = len(matrix.vocab)
         insight = (
-            f"Slownik rosnie z kazdym nowym dokumentem. Teraz jest {n_vocab} tokenow wspolnych."
+            f"Słownik rośnie z każdym nowym dokumentem. Teraz jest {n_vocab} tokenów wspólnych."
         )
         iy = _STEP_H - 40
         pygame.draw.rect(surface, (20, 15, 35), (0, iy - 6, _W, 46))

@@ -13,6 +13,7 @@ Visual refresh, part 1 — engine-wide typography. Students said the app looked 
 - **Charts** — in-game Matplotlib charts use Inter with a 13 px floor for tick labels, titles and legends, enforced in `figure_to_surface`.
 - **Contrast** — `colors.DIM` is brightened to `(129, 136, 180)` and `PURPLE` to `(169, 112, 192)` so hints and secondary text meet WCAG AA (4.5:1) on the dark background. New design tokens (`SURFACE`, `LINE`, `TEXT_3`, …) and helpers `contrast_ratio()` / `readable_on()` live in `engine/colors.py`. Text that overflowed, overlapped or lacked contrast after the font change was fixed in the menu, profile, pause overlay, syllabus, quiz, act intro, session summary and other shared screens, and in 17 games.
 - **Fullscreen** — F11 now keeps the 1024×768 layout, scaled uniformly with black bars (letterbox), instead of stretching it. Mouse positions are mapped back to the canvas, so clicks, hovers and slider drags land where they appear.
+- **Polish diacritics** — Polish text that students read (menus, how-to-play screens, in-game labels and feedback, scenario and concept texts, lessons) now uses ą, ć, ę, ł, ń, ó, ś, ź, ż instead of plain ASCII ("Jezyk" → "Język"). Game data that games compute on (corpora, stop-word lists, lexicons, tokenizer presets) is unchanged for now.
 - **Real symbols** — ASCII stand-ins (`->`, `>=`, `*`, `>>`, `ESC`, `UP/DN`) are replaced with →, ≥, ★, ▶, Esc, ↑↓ where Inter supports them.
 
 ### Removed

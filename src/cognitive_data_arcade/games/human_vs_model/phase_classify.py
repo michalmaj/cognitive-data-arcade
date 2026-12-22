@@ -216,13 +216,13 @@ class PhaseClassifyScene(Scene):
             )
 
         if self._state == "task":
-            hint = get_font(11).render("kliknij odpowiedz", True, _DIM)
+            hint = get_font(11).render("kliknij odpowiedź", True, _DIM)
             surface.blit(hint, (16, _H - 28))
         elif self._state == "reveal":
             if self._round_score > 0:
                 delta = get_font(20).render(f"+{self._round_score} pkt", True, _GREEN)
                 surface.blit(delta, (16, _TOP_H + 380))
-            hint = get_font(11).render("SPACJA = nastepna runda", True, _DIM)
+            hint = get_font(11).render("SPACJA = następna runda", True, _DIM)
             surface.blit(hint, (16, _H - 28))
 
     def _draw_right_panel(self, surface: pygame.Surface) -> None:
@@ -247,14 +247,14 @@ class PhaseClassifyScene(Scene):
         elif self._state == "reveal":
             ch = self._challenge
             ai_color = _GREEN if ch.model_answer == ch.answer else _RED
-            ai_verdict = "poprawnie" if ch.model_answer == ch.answer else "BLAD"
+            ai_verdict = "poprawnie" if ch.model_answer == ch.answer else "BŁĄD"
             ai_lbl = get_font(16).render(f"AI: {ch.model_answer}", True, ai_color)
             surface.blit(ai_lbl, (cx - ai_lbl.get_width() // 2, _TOP_H + 60))
             verdict = get_font(13).render(f"({ai_verdict})", True, ai_color)
             surface.blit(verdict, (cx - verdict.get_width() // 2, _TOP_H + 86))
 
             if self._beat_ai:
-                beat = get_font(14).render("POBILES AI!  +5 bonus", True, _AMBER)
+                beat = get_font(14).render("POBIŁEŚ AI!  +5 bonus", True, _AMBER)
                 surface.blit(beat, (cx - beat.get_width() // 2, _TOP_H + 116))
 
             # Explanation (word-wrapped)

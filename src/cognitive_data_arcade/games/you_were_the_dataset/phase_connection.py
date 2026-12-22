@@ -25,16 +25,16 @@ _W, _H = 1024, 768
 _CARDS = [
     (
         [
-            "Skad pochodzi ta wiedza?",
+            "Skąd pochodzi ta wiedza?",
             "",
-            "Kazde klikniecie SPACJI",
+            "Każde kliknięcie SPACJI",
             "→ plik CSV → obliczenie → ten wynik.",
         ],
         0,
     ),
     (
         [
-            "Byles jednoczesnie:",
+            "Byłeś jednocześnie:",
             "",
             "  naukowcem -- kto zbiera dane",
             "  i uczestnikiem -- kto je generuje.",
@@ -45,11 +45,11 @@ _CARDS = [
         [
             "Dane to nie liczby.",
             "",
-            "Dane to slad zachowania.",
+            "Dane to ślad zachowania.",
             "Twojego zachowania.",
             "",
-            "Teraz wiesz skad AI wie",
-            "co wiesz, czego chcesz, kim jestes.",
+            "Teraz wiesz skąd AI wie",
+            "co wiesz, czego chcesz, kim jesteś.",
         ],
         6000,
     ),

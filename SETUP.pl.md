@@ -162,7 +162,7 @@ cp -r assets/ /tmp/cda-test/
 cd /tmp/cda-test && ./CognitiveDataArcade
 ```
 
-Aplikacja musi uruchamiac sie z pustego katalogu, ktory nie jest katalogiem repozytorium. Jesli poprawnie laduje zasoby i otwiera menu, build jest gotowy do dystrybucji.
+Aplikacja musi uruchamiać się z pustego katalogu, który nie jest katalogiem repozytorium. Jeśli poprawnie ładuje zasoby i otwiera menu, build jest gotowy do dystrybucji.
 
 ### Co jest dystrybuowane
 
@@ -171,4 +171,4 @@ CognitiveDataArcade        ← zbudowany przez skrypt
 assets/                    ← skopiowany z repozytorium
 ```
 
-Dane uzytkownika sa zapisywane do `~/.cognitive_data_arcade` i nigdy nie sa przechowywane w folderze `assets/`.
+Dane użytkownika są zapisywane do `~/.cognitive_data_arcade` i nigdy nie są przechowywane w folderze `assets/`.

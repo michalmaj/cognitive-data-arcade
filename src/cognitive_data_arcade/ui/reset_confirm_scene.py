@@ -20,17 +20,17 @@ _GREEN = (46, 204, 113)
 
 # One row per reset option: (label_pl, label_en, accent_color)
 _OPTIONS = [
-    ("Wyczysc punkty i odznaki", "Clear points and badges", _AMBER),
-    ("Zresetuj postep modulow", "Reset module progress", (220, 130, 30)),
-    ("Pelny reset", "Full reset", _RED),
-    ("Usun pliki CSV", "Delete CSV files", (190, 87, 190)),
+    ("Wyczyść punkty i odznaki", "Clear points and badges", _AMBER),
+    ("Zresetuj postęp modułów", "Reset module progress", (220, 130, 30)),
+    ("Pełny reset", "Full reset", _RED),
+    ("Usuń pliki CSV", "Delete CSV files", (190, 87, 190)),
 ]
 
 _CONFIRM_TEXTS_PL = [
-    "Wyczysc {ap} pkt i {nb} odznak?",
-    "Zresetowac postep modulow?",
-    "UWAGA! To usunie caly postep! Jestes pewien?",
-    "Usunac wszystkie pliki CSV? (profil zostaje)",
+    "Wyczyść {ap} pkt i {nb} odznak?",
+    "Zresetować postęp modułów?",
+    "UWAGA! To usunie cały postęp! Jesteś pewien?",
+    "Usunąć wszystkie pliki CSV? (profil zostaje)",
 ]
 _CONFIRM_TEXTS_EN = [
     "Clear {ap} pts and {nb} badges?",
@@ -149,7 +149,7 @@ class ResetConfirmScene(Scene):
 
     def _draw_choosing(self, surface: pygame.Surface, px: int, py: int, pw: int, ph: int) -> None:
         is_pl = self._strings.language == "pl"
-        title = "Resetuj postep" if is_pl else "Reset Progress"
+        title = "Resetuj postęp" if is_pl else "Reset Progress"
         t_surf = get_font(28).render(title, True, _WHITE)
         surface.blit(t_surf, (px + pw // 2 - t_surf.get_width() // 2, py + 20))
 

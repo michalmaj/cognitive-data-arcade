@@ -33,9 +33,9 @@ _PANELS = [
     {
         "key": "parity",
         "color": PURPLE,
-        "title": "Rzecznik rownosci",
+        "title": "Rzecznik równości",
         "quote": (
-            "Wskaznik zatwierdzenia gr. A: 71%, gr. B: 38%.",
+            "Wskaźnik zatwierdzenia gr. A: 71%, gr. B: 38%.",
             "To dyskryminacja. Wymagam parytetu demograficznego.",
         ),
         "criterion": "Parytet demograficzny",
@@ -45,10 +45,10 @@ _PANELS = [
         "color": (39, 174, 96),
         "title": "Bank",
         "quote": (
-            "Model ma 82% trafnosci.",
-            "Obnizenie progu dla gr. B zniszczy portfel kredytowy.",
+            "Model ma 82% trafności.",
+            "Obniżenie progu dla gr. B zniszczy portfel kredytowy.",
         ),
-        "criterion": "Rowne szanse (FPR)",
+        "criterion": "Równe szanse (FPR)",
     },
     {
         "key": "calibration",
@@ -56,7 +56,7 @@ _PANELS = [
         "title": "Prawnik / EU AI Act",
         "quote": (
             "Kalibracja jest wymogiem prawnym.",
-            "Parytet i rowne szanse nie moga byc egzekwowane naraz.",
+            "Parytet i równe szanse nie mogą być egzekwowane naraz.",
         ),
         "criterion": "Kalibracja",
     },
@@ -72,11 +72,11 @@ _TABLE_TOP = 330
 _TABLE_LEFT = 60
 
 _METRICS = ["parity", "opportunity", "calibration"]
-_METRIC_LABELS = ["Parytet dem.", "Rowne szanse", "Kalibracja"]
+_METRIC_LABELS = ["Parytet dem.", "Równe szanse", "Kalibracja"]
 
 _AHA = (
     "To nie bug -- twierdzenie matematyczne (Chouldechova 2017).",
-    "Nie istnieje algorytm spelniajacy wszystkie 3 kryteria naraz.",
+    "Nie istnieje algorytm spełniający wszystkie 3 kryteria naraz.",
     "Ta decyzja jest polityczna, nie techniczna.",
 )
 
@@ -152,7 +152,7 @@ class PhaseRegulatorScene(Scene):
         f13 = get_font(13)
         f11 = get_font(11)
 
-        hdr = f13.render(f"KONSEKWENCJE -- wybor: {self._chosen.upper()}", True, _GOLD)
+        hdr = f13.render(f"KONSEKWENCJE -- wybór: {self._chosen.upper()}", True, _GOLD)
         surface.blit(hdr, (_TABLE_LEFT, _TABLE_TOP))
 
         y = _TABLE_TOP + 30
@@ -164,7 +164,7 @@ class PhaseRegulatorScene(Scene):
             surface.blit(ls, (_TABLE_LEFT, y))
             y += 22
 
-        acc_s = f11.render(f"Dokladnosc modelu: {row['accuracy'] * 100:.0f}%", True, _WHITE)
+        acc_s = f11.render(f"Dokładność modelu: {row['accuracy'] * 100:.0f}%", True, _WHITE)
         surface.blit(acc_s, (_TABLE_LEFT, y + 6))
 
         ay = y + 36
@@ -175,7 +175,7 @@ class PhaseRegulatorScene(Scene):
 
         pygame.draw.rect(surface, _PANEL, _BTN_ADV, border_radius=6)
         pygame.draw.rect(surface, _WHITE, _BTN_ADV, 1, border_radius=6)
-        bl = f13.render("Przejdz do wynikow  [klik]", True, _WHITE)
+        bl = f13.render("Przejdź do wyników  [klik]", True, _WHITE)
         surface.blit(
             bl,
             (
@@ -192,7 +192,7 @@ class PhaseRegulatorScene(Scene):
 
         if not self._show_table:
             instr = get_font(13).render(
-                "Kliknij panel interesariusza, aby wybrac jego kryterium.", True, _DIM
+                "Kliknij panel interesariusza, aby wybrać jego kryterium.", True, _DIM
             )
             surface.blit(instr, (_W // 2 - instr.get_width() // 2, 58))
 

@@ -42,7 +42,7 @@ _TYPE_COLORS = {
     "analogy": (155, 89, 182),
 }
 _TYPE_LABELS = {
-    "neighbors": "ZNAJDZ SASIADOW",
+    "neighbors": "ZNAJDŹ SĄSIADÓW",
     "odd_one_out": "INTRUZ W KLASTRZE",
     "bridge": "MOST SEMANTYCZNY",
     "analogy": "ANALOGIA WEKTOROWA",
@@ -266,7 +266,7 @@ class PhaseMissionScene(Scene):
         color = _TYPE_COLORS[m.type]
 
         if m.type == "neighbors":
-            desc = get_font(13).render("Kliknij 3 slowa najblizsze:", True, _DIM)
+            desc = get_font(13).render("Kliknij 3 słowa najbliższe:", True, _DIM)
             surface.blit(desc, (16, y))
             y += 28
             box = pygame.Rect(16, y, _LEFT_W - 32, 44)
@@ -292,17 +292,17 @@ class PhaseMissionScene(Scene):
                 surface.blit(sl, (16, y))
                 y += 22
         elif m.type == "odd_one_out":
-            desc = get_font(13).render("Ktory wezel nie pasuje do grupy?", True, _DIM)
+            desc = get_font(13).render("Który węzeł nie pasuje do grupy?", True, _DIM)
             surface.blit(desc, (16, y))
             y += 28
-            note = get_font(11).render("(tylko 4 wezly sa aktywne)", True, _DIM)
+            note = get_font(11).render("(tylko 4 węzły są aktywne)", True, _DIM)
             surface.blit(note, (16, y))
             y += 24
         elif m.type == "bridge":
-            desc = get_font(13).render("Znajdz slowo laczace dwa klastry:", True, _DIM)
+            desc = get_font(13).render("Znajdź słowo łączące dwa klastry:", True, _DIM)
             surface.blit(desc, (16, y))
             y += 28
-            note = get_font(11).render("Szukaj wezla na granicy kolorow.", True, _DIM)
+            note = get_font(11).render("Szukaj węzła na granicy kolorów.", True, _DIM)
             surface.blit(note, (16, y))
             y += 24
             if self._selected:
@@ -332,7 +332,7 @@ class PhaseMissionScene(Scene):
             btn = pygame.Rect(16, _H - 64, _LEFT_W - 32, 44)
             pygame.draw.rect(surface, (30, 30, 60), btn, border_radius=6)
             pygame.draw.rect(surface, _TYPE_COLORS[self._mission.type], btn, 2, border_radius=6)
-            bl = get_font(14).render("ZATWIERDZ (SPACJA)", True, _WHITE)
+            bl = get_font(14).render("ZATWIERDŹ (SPACJA)", True, _WHITE)
             surface.blit(
                 bl, (btn.centerx - bl.get_width() // 2, btn.centery - bl.get_height() // 2)
             )
@@ -345,7 +345,7 @@ class PhaseMissionScene(Scene):
         surface.blit(formula, (_LEFT_W // 2 - formula.get_width() // 2, y))
         y += 36
 
-        note = get_font(11).render("Kliknij poprawna odpowiedz:", True, _DIM)
+        note = get_font(11).render("Kliknij poprawna odpowiedź:", True, _DIM)
         surface.blit(note, (16, y))
         y += 24
 

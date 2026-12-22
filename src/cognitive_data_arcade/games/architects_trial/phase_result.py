@@ -32,15 +32,15 @@ _VERDICT_COLORS = {
 }
 
 _DOMAIN_TAGS = {
-    "social": "[Opieka spoleczna]",
+    "social": "[Opieka społeczna]",
     "hiring": "[Rekrutacja AI]",
     "triage": "[Triage SOR]",
 }
 
 _WORST_COMMENTS = {
-    "fairness": "System wykazal nieproporcjonalny wplyw na grupy chronione.",
-    "compliance": "Projekt nie spelnia pelnych wymagan regulacyjnych.",
-    "effectiveness": "Skutecznosc systemu pozostawia pole do poprawy.",
+    "fairness": "System wykazał nieproporcjonalny wpływ na grupy chronione.",
+    "compliance": "Projekt nie spełnia pełnych wymagań regulacyjnych.",
+    "effectiveness": "Skuteczność systemu pozostawia pole do poprawy.",
 }
 
 
@@ -98,7 +98,7 @@ class PhaseResultScene(Scene):
         criteria = [
             ("Fairness", self._state.fairness_score, (239, 68, 68)),
             ("Compliance", self._state.compliance_score, (96, 165, 250)),
-            ("Skutecznosc", self._state.effectiveness_score, (34, 197, 94)),
+            ("Skuteczność", self._state.effectiveness_score, (34, 197, 94)),
         ]
         bar_w, bar_h = 220, 20
         bx = _W // 2 - (3 * bar_w + 2 * 24) // 2

@@ -54,7 +54,7 @@ def test_classifier_round_result_has_verdict() -> None:
     }
     scene = PhaseRoundResultScene(result, session_score=85, round_results=[result])
     assert hasattr(scene, "_verdict")
-    assert scene._verdict in ("Wygrales!", "Prawie!", "Przegrales.")
+    assert scene._verdict in ("Wygrałeś!", "Prawie!", "Przegrałeś.")
 
 
 def test_overfitting_round_result_has_gap_verdict() -> None:

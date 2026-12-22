@@ -21,7 +21,7 @@ from cognitive_data_arcade.games.distribution_playground.phase_c import PhaseCSc
 _NAV_BG = (18, 18, 45)
 _ACTIVE = (243, 156, 18)
 _NAV_H = 48
-_PHASE_NAMES = ["Eksploracja", "Zgadywanie", "Porownanie"]
+_PHASE_NAMES = ["Eksploracja", "Zgadywanie", "Porównanie"]
 
 
 class DistributionPlaygroundScene(Scene):
@@ -144,7 +144,7 @@ class DistributionPlaygroundScene(Scene):
         surface.blit(font_nav.render("<", True, _WHITE), (20, 10))
         surface.blit(font_nav.render(">", True, _WHITE), (1024 - 36, 10))
 
-        surface.blit(font_sub.render("LEWO / PRAWO = zmien faze", True, _DIM), (20, _NAV_H - 16))
+        surface.blit(font_sub.render("LEWO / PRAWO = zmień fazę", True, _DIM), (20, _NAV_H - 16))
 
     def _draw_summary(self, surface: pygame.Surface) -> None:
         w, h = surface.get_width(), surface.get_height()
@@ -170,7 +170,7 @@ class DistributionPlaygroundScene(Scene):
             (f"Czas sesji: {mins}m {secs}s", font_b, (160, 160, 200)),
             (f"Fazy odwiedzone: {visited} / 3", font_b, (160, 160, 200)),
             ("", font_b, (0, 0, 0)),
-            ("Nacisnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
+            ("Naciśnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
         ]
         y = py + 20
         for text, font, color in lines:

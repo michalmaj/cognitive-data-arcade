@@ -10,13 +10,13 @@ def get_game_info(strings: Strings) -> GameInfo:
         return GameInfo(
             title="Misinformation Spread",
             description_lines=[
-                "Zagraj jako Spreader: zaraz siec dezinformacja.",
-                "Potem jako Fact-Checker: zatrzymaj epidemie klikanem.",
-                "Odkryj, czemu sianie jest latwe, a leczenie trudne.",
+                "Zagraj jako Spreader: zaraź sieć dezinformacją.",
+                "Potem jako Fact-Checker: zatrzymaj epidemię klikaniem.",
+                "Odkryj, czemu sianie jest łatwe, a leczenie trudne.",
             ],
             key_bindings=[
-                ("Klik na wezel", "zaraz (Spreader) lub wylecz (Fact-Checker)"),
-                ("SPACJA", "pomin ekran przejscia"),
+                ("Klik na węzeł", "zaraź (Spreader) lub wylecz (Fact-Checker)"),
+                ("SPACJA", "pomiń ekran przejścia"),
                 ("ESC", "pauza"),
             ],
         )

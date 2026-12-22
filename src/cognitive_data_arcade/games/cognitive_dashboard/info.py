@@ -10,12 +10,12 @@ def get_game_info(strings: Strings) -> GameInfo:
         return GameInfo(
             title="Cognitive Dashboard",
             description_lines=[
-                "Porownaj swoja wydajnosc w 4 klasycznych zadaniach poznawczych.",
-                "Zagraj w kazde zadanie (8 prob) lub wygeneruj dane syntetyczne.",
-                "Na koncu zobaczysz swoj profil poznawczy.",
+                "Porównaj swoją wydajność w 4 klasycznych zadaniach poznawczych.",
+                "Zagraj w każde zadanie (8 prób) lub wygeneruj dane syntetyczne.",
+                "Na końcu zobaczysz swój profil poznawczy.",
             ],
             key_bindings=[
-                ("strzalki + ENTER", "wybierz i zagraj zadanie"),
+                ("strzałki + ENTER", "wybierz i zagraj zadanie"),
                 ("S", "dane syntetyczne"),
                 ("ESC", "menu"),
             ],

@@ -32,7 +32,7 @@ def test_active_docs_with_custom_returns_five():
     state = CorpusState(custom_text="hello world test")
     docs = state.active_docs()
     assert len(docs) == 5
-    assert docs[-1][0] == "Wlasny"
+    assert docs[-1][0] == "Własny"
 
 
 from cognitive_data_arcade.games.word_weight_factory.engine import WeightEngine

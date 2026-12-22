@@ -137,7 +137,7 @@ FEATURE_BANK: list[Feature] = [
         0.40,
         "Wiek (lata)",
         "Czas reakcji (ms)",
-        "RT rośnie z wiekiem — spowalnianie przetwarzania poznawczego pojawia sie stopniowo juz od wczesnej doroslosci.",
+        "RT rośnie z wiekiem — spowalnianie przetwarzania poznawczego pojawia się stopniowo już od wczesnej dorosłości.",
     ),
     Feature(
         "Lata edukacji",

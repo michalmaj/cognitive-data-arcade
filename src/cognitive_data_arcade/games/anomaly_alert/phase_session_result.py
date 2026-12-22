@@ -147,11 +147,11 @@ class PhaseSessionResultScene(Scene):
         surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
 
         if self._total >= 240:
-            col, rank = _GOLD, "Zloto"
+            col, rank = _GOLD, "Złoto"
         elif self._total >= 150:
             col, rank = _AMBER, "Srebro"
         else:
-            col, rank = (180, 100, 60), "Braz"
+            col, rank = (180, 100, 60), "Brąz"
 
         sc = get_font(42).render(f"{self._total} pkt", True, col)
         surface.blit(sc, (12, 62))

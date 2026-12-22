@@ -31,7 +31,7 @@ CONTENT: dict[str, dict[str, list[str]]] = {
         "tasks": [
             "Otwórz plik CSV z ~/.cognitive_data_arcade/data/generated/ i policz łączną liczbę prób. Następnie zastosuj filtry, aby znaleźć: (1) próby z RT < 100 ms, (2) próby z RT > 2000 ms, (3) próby z brakującym RT.",
             "Wypełnij tabelę wykluczeń: liczba i procent dla każdej kategorii. Oblicz łączny wskaźnik wykluczenia. Czy jest powyżej, czy poniżej 5%?",
-            "Wpisz w Pythonie: załaduj CSV przez pandas, zastosuj trzy maski (mask_anticipation, mask_lapse, mask_timeout) i wydrukuj: Razem / Wykluczone (%) / Wlaczone. Sprawdź, czy liczby zgadzają się z ręcznym liczeniem.",
+            "Wpisz w Pythonie: załaduj CSV przez pandas, zastosuj trzy maski (mask_anticipation, mask_lapse, mask_timeout) i wydrukuj: Razem / Wykluczone (%) / Włączone. Sprawdź, czy liczby zgadzają się z ręcznym liczeniem.",
             "Wczytaj plik CSV sesji Stroopa. Policz próby z timeoutem łącznie i osobno dla każdego warunku. Czy rozkład jest równomierny?",
             "Oblicz średnią i medianę RT osobno dla każdego warunku. Jaka jest różnica między nimi? Co ta różnica mówi o kształcie rozkładu?",
             "Zastosuj dwie reguły wykluczenia: (a) |z| > 3, (b) RT < 100 ms lub RT > 3 000 ms. Porównaj liczbę wykluczonych prób i wartość efektu Stroopa przed i po wykluczeniu.",

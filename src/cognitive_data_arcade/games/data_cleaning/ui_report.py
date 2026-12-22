@@ -91,7 +91,7 @@ def draw_report(
 
     # Bottom hint: player uses ESC to open pause menu and Restart from there
     esc_hint = (
-        "Press ESC for menu" if strings.language != "pl" else "Nacisnij ESC, aby otworzyc menu"
+        "Press ESC for menu" if strings.language != "pl" else "Naciśnij ESC, aby otworzyć menu"
     )
     esc_surf = font_hint.render(esc_hint, True, _DIM)
     surface.blit(esc_surf, (w // 2 - esc_surf.get_width() // 2, h - 36))

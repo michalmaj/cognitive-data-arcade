@@ -5,7 +5,7 @@ from __future__ import annotations
 CONTENT: dict[str, dict[str, list[str]]] = {
     "pl": {
         "theory": [
-            "Zadanie Eriksena Flankera (1974) - środkowa strzałka to cel, otaczające ją strzałki to flankers. Kongruentny (>>>): szybki. Inkongruentny (<><): wolniejszy. Zadanie: ignoruj flankers, odpowiedz na cel.",
+            "Zadanie Eriksena Flankera (1974) - środkowa strzałka to cel, otaczające ją strzałki to flankers. Kongruentny (>>>): szybki. Inkongruentny (<><): wolniejszy. Zadanie: ignoruj flankers, odpowiedź na cel.",
             "Artykuł opublikowali razem Barbara i Charles Eriksen - małżeństwo pracujące w University of Illinois. Barbara Eriksen (z domu Hamm) była współautorką oryginalnej pracy z 1974 roku, choć w cytowaniach często pojawia się samo nazwisko Charles'a.",
             "Flanker effect - RT(inkongruentny) - RT(kongruentny). Mierzy zdolność do selektywnej uwagi i hamowania dystraktorów. Typowe wartości: 20-80 ms. Duży efekt = trudność z ignorowaniem bodźców otoczenia.",
             "Skąd nazwa 'flanker' - flanker to żołnierz osłaniający skrzydła formacji. W zadaniu flankers 'otaczają' cel tak jak żołnierze flankujący chronią centrum szyku bojowego.",

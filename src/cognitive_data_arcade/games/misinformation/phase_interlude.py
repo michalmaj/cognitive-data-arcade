@@ -66,18 +66,18 @@ class PhaseInterludeScene(Scene):
 
         if self._act == "spreader":
             cel_met = self._act_score >= 60
-            met_txt = "CEL OSIAGNIETY!" if cel_met else "cel nie osiagniety"
+            met_txt = "CEL OSIĄGNIĘTY!" if cel_met else "cel nie osiągnięty"
             lines = [
-                (f"Zaraziles {self._act_score}% sieci!", (231, 76, 60)),
+                (f"Zaraziłeś {self._act_score}% sieci!", (231, 76, 60)),
                 (f"[cel ≥60%:  {met_txt}]", (180, 180, 180)),
                 ("", (0, 0, 0)),
-                ("Teraz sprobuj to zatrzymac...", (52, 152, 219)),
+                ("Teraz spróbuj to zatrzymać...", (52, 152, 219)),
             ]
         else:
             # last two scores: spreader was session_scores[-2], factchecker = act_score
             spread_score = self._session_scores[-2] if len(self._session_scores) >= 2 else 0
             lines = [
-                (f"Runda {self._round_idx + 1} zakonczona.", (240, 240, 240)),
+                (f"Runda {self._round_idx + 1} zakończona.", (240, 240, 240)),
                 (
                     f"Spreader: {spread_score}%     Fact-Checker: {self._act_score}%",
                     (180, 180, 180),
@@ -85,7 +85,7 @@ class PhaseInterludeScene(Scene):
             ]
             if self._round_idx < 2:
                 lines.append(("", (0, 0, 0)))
-                lines.append(("Nastepna runda...", (200, 160, 60)))
+                lines.append(("Następna runda...", (200, 160, 60)))
 
         y = _H // 2 - len(lines) * 24
         for text, color in lines:
@@ -94,7 +94,7 @@ class PhaseInterludeScene(Scene):
                 surface.blit(surf, (_W // 2 - surf.get_width() // 2, y))
             y += 48
 
-        hint = get_font(13).render("SPACJA aby kontynuowac", True, (80, 80, 100))
+        hint = get_font(13).render("SPACJA aby kontynuować", True, (80, 80, 100))
         surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 54))
 
     def is_done(self) -> bool:

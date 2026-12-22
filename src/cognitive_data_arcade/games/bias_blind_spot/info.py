@@ -11,12 +11,12 @@ def get_game_info(strings: Strings) -> GameInfo:
             title="Bias Blind Spot",
             description_lines=[
                 "Akt 1: Analizuj decyzje algorytmu kredytowego.",
-                "Akt 2: Usuwaj cechy -- obserwuj bias i dokladnosc.",
-                "Akt 3: Wybierz kryterium sprawiedliwosci.",
+                "Akt 2: Usuwaj cechy -- obserwuj bias i dokładność.",
+                "Akt 3: Wybierz kryterium sprawiedliwości.",
             ],
             key_bindings=[
-                ("Klik na karty/panele", "wybor"),
-                ("SPACJA", "przejdz dalej"),
+                ("Klik na karty/panele", "wybór"),
+                ("SPACJA", "przejdź dalej"),
                 ("ESC", "pauza"),
             ],
         )

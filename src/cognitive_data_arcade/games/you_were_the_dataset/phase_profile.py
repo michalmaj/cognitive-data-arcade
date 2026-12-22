@@ -52,7 +52,7 @@ def _bar(
 
 
 def _draw_card_rt(surface: pygame.Surface, p: ProfileData) -> None:
-    label = get_font(13).render("TWOJ CZAS REAKCJI BAZOWY", True, _DIM)
+    label = get_font(13).render("TWÓJ CZAS REAKCJI BAZOWY", True, _DIM)
     surface.blit(label, (_W // 2 - label.get_width() // 2, _CARD_Y + 30))
     big = get_font(56).render(f"{p.rt_median_ms:.0f} ms", True, _C_RT)
     surface.blit(big, (_W // 2 - big.get_width() // 2, _CARD_Y + 70))
@@ -64,9 +64,9 @@ def _draw_card_rt(surface: pygame.Surface, p: ProfileData) -> None:
     surface.blit(lo_lbl, (_CARD_X + 40, _CARD_Y + 180))
     surface.blit(hi_lbl, (_CARD_X + _CARD_W - 80 - hi_lbl.get_width() + 40, _CARD_Y + 180))
     if p.rt_percentile >= 50:
-        interp = f"Szybciej niz {p.rt_percentile}% wynikow referencyjnych."
+        interp = f"Szybciej niż {p.rt_percentile}% wyników referencyjnych."
     else:
-        interp = f"Wolniej niz {100 - p.rt_percentile}% wynikow referencyjnych."
+        interp = f"Wolniej niż {100 - p.rt_percentile}% wyników referencyjnych."
     txt = get_font(16).render(interp, True, _DIM)
     surface.blit(txt, (_W // 2 - txt.get_width() // 2, _CARD_Y + 210))
 
@@ -77,7 +77,7 @@ def _draw_card_stroop(surface: pygame.Surface, p: ProfileData) -> None:
     big = get_font(56).render(f"+{p.stroop_effect_ms:.0f} ms", True, _C_STROOP)
     surface.blit(big, (_W // 2 - big.get_width() // 2, _CARD_Y + 70))
     txt = get_font(15).render(
-        "Tyle czasu zajmuje Twojemu mozgowi ignorowanie mylacego bodzca.", True, _DIM
+        "Tyle czasu zajmuje Twojemu mózgowi ignorowanie mylącego bodźca.", True, _DIM
     )
     surface.blit(txt, (_W // 2 - txt.get_width() // 2, _CARD_Y + 160))
 
@@ -87,7 +87,7 @@ def _draw_card_flanker(surface: pygame.Surface, p: ProfileData) -> None:
     surface.blit(label, (_W // 2 - label.get_width() // 2, _CARD_Y + 30))
     big = get_font(56).render(f"+{p.flanker_effect_ms:.0f} ms", True, _C_FLANKER)
     surface.blit(big, (_W // 2 - big.get_width() // 2, _CARD_Y + 70))
-    txt = get_font(15).render("Jak bardzo rozpraszacze spowalniaja Twoje decyzje.", True, _DIM)
+    txt = get_font(15).render("Jak bardzo rozpraszacze spowalniają Twoje decyzje.", True, _DIM)
     surface.blit(txt, (_W // 2 - txt.get_width() // 2, _CARD_Y + 160))
 
 
@@ -98,17 +98,17 @@ def _draw_card_gono(surface: pygame.Surface, p: ProfileData) -> None:
     big = get_font(56).render(f"{pct:.1f}% FA", True, _C_GONO)
     surface.blit(big, (_W // 2 - big.get_width() // 2, _CARD_Y + 70))
     if pct < 10:
-        interp = "Doskonala kontrola impulsow."
+        interp = "Doskonała kontrola impulsów."
     elif pct < 25:
-        interp = "Przecietna inhibicja."
+        interp = "Przeciętna inhibicja."
     else:
-        interp = "Hamowanie impulsu sprawialo Ci trudnosc."
+        interp = "Hamowanie impulsu sprawiało Ci trudność."
     txt = get_font(15).render(interp, True, _DIM)
     surface.blit(txt, (_W // 2 - txt.get_width() // 2, _CARD_Y + 160))
 
 
 def _draw_card_nback(surface: pygame.Surface, p: ProfileData) -> None:
-    label = get_font(13).render("TWOJA PAMIEC ROBOCZA (N-BACK)", True, _DIM)
+    label = get_font(13).render("TWOJA PAMIĘĆ ROBOCZA (N-BACK)", True, _DIM)
     surface.blit(label, (_W // 2 - label.get_width() // 2, _CARD_Y + 30))
     big = get_font(56).render(f"N = {p.nback_max_level}", True, _C_NBACK)
     surface.blit(big, (_W // 2 - big.get_width() // 2, _CARD_Y + 70))
@@ -120,7 +120,7 @@ def _draw_card_nback(surface: pygame.Surface, p: ProfileData) -> None:
         lbl = get_font(18).render(str(n), True, _WHITE)
         surface.blit(lbl, (nx - lbl.get_width() // 2, _CARD_Y + 165))
     txt = get_font(15).render(
-        f"Twoja pamiec robocza przechowuje jednoczesnie {p.nback_max_level} elem.",
+        f"Twoja pamięć robocza przechowuje jednocześnie {p.nback_max_level} elem.",
         True,
         _DIM,
     )
@@ -181,7 +181,7 @@ class PhaseProfileScene(Scene):
         _DRAW_FUNCS[self._state.current_card](surface, self._state.profile)
         # Footer hint
         if self._state.current_card < len(_DRAW_FUNCS) - 1:
-            hint_txt = "Spacja → nastepna karta"
+            hint_txt = "Spacja → następna karta"
         else:
             hint_txt = "Spacja → dalej"
         hint = get_font(13).render(hint_txt, True, _DIM)

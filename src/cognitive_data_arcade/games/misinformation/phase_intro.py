@@ -25,17 +25,17 @@ _W, _H = 1024, 768
 _PANEL = (22, 12, 28)
 
 _LINES = [
-    ("Dezinformacja rozchodzi się w sieciach spolecznych jak epidemia.", _DIM),
+    ("Dezinformacja rozchodzi się w sieciach społecznych jak epidemia.", _DIM),
     ("", _DIM),
     ("AKT 1 -- SPREADER", _RED),
-    ("Klikaj szare wezly, zeby je zarazic dezinformacja.", _DIM),
-    ("Auto-SIR rozchodzi infekcje co 0.5s.  Cel: zarazic ≥60%.", _DIM),
+    ("Klikaj szare węzły, żeby je zarazić dezinformacja.", _DIM),
+    ("Auto-SIR rozchodzi infekcje co 0.5s.  Cel: zarazić ≥60%.", _DIM),
     ("", _DIM),
     ("AKT 2 -- FACT-CHECKER", _BLUE),
-    ("Klikaj czerwone wezly, zeby je wyleczyc.", _DIM),
-    ("SIR nie zatrzymuje się!  Cel: zdrowych pozostac ≥80%.", _DIM),
+    ("Klikaj czerwone węzły, żeby je wyleczyć.", _DIM),
+    ("SIR nie zatrzymuje się!  Cel: zdrowych pozostać ≥80%.", _DIM),
     ("", _DIM),
-    ("3 rundy -- coraz wieksza, bardziej bezskalowa siec.", _DIM),
+    ("3 rundy -- coraz większa, bardziej bezskalowa sieć.", _DIM),
 ]
 
 
@@ -79,7 +79,7 @@ class PhaseIntroScene(Scene):
         btn = pygame.Rect(_W // 2 - 140, _H - 90, 280, 50)
         pygame.draw.rect(surface, _PANEL, btn, border_radius=8)
         pygame.draw.rect(surface, _WHITE, btn, 1, border_radius=8)
-        lbl = get_font(20).render("Zacznij gre  [dowolny klawisz]", True, _WHITE)
+        lbl = get_font(20).render("Zacznij grę  [dowolny klawisz]", True, _WHITE)
         surface.blit(lbl, (_W // 2 - lbl.get_width() // 2, _H - 74))
 
     def is_done(self) -> bool:

@@ -29,11 +29,11 @@ _DOMAINS = [
     (
         "social",
         "[S]",
-        "Opieka spoleczna",
+        "Opieka społeczna",
         "Oceniasz ryzyko dla dzieci na podstawie danych miejskich.",
     ),
     ("hiring", "[H]", "Rekrutacja AI", "Selekcjonujesz CV na stanowiska w magistracie."),
-    ("triage", "[T]", "Triage SOR", "Priorytyzujesz pacjentow na szpitalnym oddziale ratunkowym."),
+    ("triage", "[T]", "Triage SOR", "Priorytyzujesz pacjentów na szpitalnym oddziale ratunkowym."),
 ]
 
 _CARD_W, _CARD_H = 270, 220
@@ -90,7 +90,7 @@ class PhaseDomainPickerScene(Scene):
     def draw(self, surface: pygame.Surface) -> None:
         surface.fill(_BG)
         pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title = get_font(22).render("Wybierz projekt ktory budujesz", True, _WHITE)
+        title = get_font(22).render("Wybierz projekt który budujesz", True, _WHITE)
         surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
 
         for i, (rect, (_, badge, name, desc)) in enumerate(zip(self._rects, _DOMAINS)):
@@ -123,10 +123,10 @@ class PhaseDomainPickerScene(Scene):
                 ls = f12.render(line, True, readable_on(_DIM, bg))
                 surface.blit(ls, (rect.x + 8, y))
 
-        hint = get_font(13).render("Replay: sprobuj innych domen po zakonczeniu", True, _DIM)
+        hint = get_font(13).render("Replay: spróbuj innych domen po zakończeniu", True, _DIM)
         surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 40))
 
-        nav = get_font(13).render("Kliknij lub strzalki + ENTER", True, _DIM)
+        nav = get_font(13).render("Kliknij lub strzałki + ENTER", True, _DIM)
         surface.blit(nav, (_W // 2 - nav.get_width() // 2, _H - 60))
 
     def is_done(self) -> bool:

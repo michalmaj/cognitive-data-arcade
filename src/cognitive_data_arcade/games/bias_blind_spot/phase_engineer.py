@@ -46,13 +46,13 @@ _FEAT_GAP = 12
 
 _TRAIN_BTN = pygame.Rect(420, 560, 200, 50)
 
-_HINT_ZIP = "Wskazowka: zip_code r=0.71 -- sprobuj go usunac"
-_HINT_DEBT = "Wskazowka: debt_ratio r=0.41 -- kolejne proxy"
+_HINT_ZIP = "Wskazówka: zip_code r=0.71 -- spróbuj go usunąć"
+_HINT_DEBT = "Wskazówka: debt_ratio r=0.41 -- kolejne proxy"
 
 _REVEAL = [
-    "Usunalem zip_code -- bias spada, ale nie znika.",
-    "Usunalem kolejne proxy. Bias maleje, dokladnosc spada.",
-    "Nie mozna jednoczesnie: usunac bias i zachowac dokladnosc.",
+    "Usunąłem zip_code -- bias spada, ale nie znika.",
+    "Usunąłem kolejne proxy. Bias maleje, dokładność spada.",
+    "Nie można jednocześnie: usunąć bias i zachować dokładność.",
 ]
 
 
@@ -110,13 +110,13 @@ class PhaseEngineerScene(Scene):
             bias_reduction = STARTING_BIAS - self._bias
             self._state.score_engineer = compute_score_engineer(bias_reduction, self._accuracy)
             lines = [
-                ("Runda 3 zakonczona.", _C_ENG),
+                ("Runda 3 zakończona.", _C_ENG),
                 (
-                    f"Finalny bias: {self._bias:.0f}pp -- Dokladnosc: {self._accuracy * 100:.0f}%",
+                    f"Finalny bias: {self._bias:.0f}pp -- Dokładność: {self._accuracy * 100:.0f}%",
                     _DIM,
                 ),
                 ("", (0, 0, 0)),
-                ("SPACJA aby kontynuowac", (60, 60, 80)),
+                ("SPACJA aby kontynuować", (60, 60, 80)),
             ]
             from cognitive_data_arcade.games.bias_blind_spot.phase_interlude import (
                 PhaseInterludeScene,
@@ -138,13 +138,13 @@ class PhaseEngineerScene(Scene):
     def draw(self, surface: pygame.Surface) -> None:
         surface.fill(_BG)
         pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title = get_font(20).render(f"Akt 2: Inzynier -- Runda {self._round}/3", True, _WHITE)
+        title = get_font(20).render(f"Akt 2: Inżynier -- Runda {self._round}/3", True, _WHITE)
         surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
 
         f13 = get_font(13)
         f11 = get_font(11)
 
-        feat_label = f11.render("DOSTEPNE CECHY -- kliknij aby usunac:", True, _DIM)
+        feat_label = f11.render("DOSTĘPNE CECHY -- kliknij aby usunąć:", True, _DIM)
         surface.blit(feat_label, (_FEAT_LEFT, _FEAT_TOP - 22))
 
         for i, feat in enumerate(FEATURES):
@@ -193,7 +193,7 @@ class PhaseEngineerScene(Scene):
             pygame.draw.rect(surface, bias_col, (sx, sy, bar_w, 18), border_radius=3)
         sy += 30
 
-        acc_s = f13.render(f"Dokladnosc: {self._accuracy * 100:.0f}%", True, _WHITE)
+        acc_s = f13.render(f"Dokładność: {self._accuracy * 100:.0f}%", True, _WHITE)
         surface.blit(acc_s, (sx, sy))
         sy += 40
 
@@ -223,7 +223,7 @@ class PhaseEngineerScene(Scene):
             )
 
         if self._show_advance:
-            sp = f11.render("SPACJA -- nastepna runda", True, (80, 80, 100))
+            sp = f11.render("SPACJA -- następna runda", True, (80, 80, 100))
             surface.blit(sp, (_W // 2 - sp.get_width() // 2, _H - 40))
 
     def is_done(self) -> bool:

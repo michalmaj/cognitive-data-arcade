@@ -22,31 +22,31 @@ _SLIDES = [
     (
         "Co to jest LDA?",
         [
-            "Wyobraz sobie detektywa ktory szuka ukrytych wzorcow w tekstach.",
+            "Wyobraź sobie detektywa który szuka ukrytych wzorców w tekstach.",
             "LDA odkrywa tematy automatycznie -- bez etykiet,",
-            "tylko z wspolwystepowania slow.",
+            "tylko z współwystępowania słów.",
             "",
-            "Temat to nie kategoria. To rozklad prawdopodobienstwa nad slowami.",
+            "Temat to nie kategoria. To rozkład prawdopodobieństwa nad słowami.",
         ],
     ),
     (
         "Odcisk palca tematu",
         [
-            "Kazdy temat to lista slow z wagami.",
-            "Top-5 slow to 'odcisk palca' -- widoczny w panelu bocznym.",
+            "Każdy temat to lista słów z wagami.",
+            "Top-5 słów to 'odcisk palca' -- widoczny w panelu bocznym.",
             "",
             "Sport: bieg, medal, trening, zawodnik, turniej.",
-            "LDA sam wyliczyl te odciski z korpusu tekstow.",
+            "LDA sam wyliczył te odciski z korpusu tekstów.",
         ],
     ),
     (
         "Dokument = mieszanina",
         [
-            "Jeden artykul moze byc w 70% o sporcie i 20% o zdrowiu.",
-            "LDA zwraca rozklad -- nie pojedyncza etykiete.",
+            "Jeden artykuł może być w 70% o sporcie i 20% o zdrowiu.",
+            "LDA zwraca rozkład -- nie pojedynczą etykietę.",
             "",
-            "Twoim zadaniem: 8 misji detektywa tematow.",
-            "Nacisnij SPACJE lub kliknij, zeby zaczac!",
+            "Twoim zadaniem: 8 misji detektywa tematów.",
+            "Naciśnij SPACJĘ lub kliknij, żeby zacząć!",
         ],
     ),
 ]
@@ -109,7 +109,7 @@ class PhaseIntroScene(Scene):
         btn = pygame.Rect(_W // 2 - 140, _H - 90, 280, 50)
         pygame.draw.rect(surface, _PANEL, btn, border_radius=8)
         pygame.draw.rect(surface, _GOLD, btn, 2, border_radius=8)
-        label = "Dalej" if self._slide < len(_SLIDES) - 1 else "Zacznij gre"
+        label = "Dalej" if self._slide < len(_SLIDES) - 1 else "Zacznij grę"
         lbl = get_font(20).render(label, True, _GOLD)
         surface.blit(lbl, (_W // 2 - lbl.get_width() // 2, _H - 74))
         hint = get_font(14).render("SPACJA lub klik — dalej", True, _DIM)

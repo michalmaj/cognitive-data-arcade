@@ -11,10 +11,10 @@ def get_game_info(strings) -> GameInfo:
             description_lines=[
                 "Faza 0: Zbierz dane z poprzednich gier.",
                 "Faza 1: Wielki reveal.",
-                "Fazy 2-3: Twoj kognitywny profil i AHA.",
+                "Fazy 2-3: Twój kognitywny profil i AHA.",
             ],
             key_bindings=[
-                ("SPACJA", "przejdz dalej"),
+                ("SPACJA", "przejdź dalej"),
                 ("Ctrl+D", "tryb developerski"),
                 ("ESC", "pauza"),
             ],

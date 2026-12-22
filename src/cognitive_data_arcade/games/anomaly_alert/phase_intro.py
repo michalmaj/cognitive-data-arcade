@@ -22,15 +22,15 @@ _W, _H = 1024, 768
 _PANEL = (18, 18, 42)
 
 _LINES = [
-    "Wykrywanie anomalii w danych to kluczowa umiejetnosc analityczna.",
-    "W kazdej z 6 rund zobaczysz inny typ wykresu.",
+    "Wykrywanie anomalii w danych to kluczowa umiejętność analityczna.",
+    "W każdej z 6 rund zobaczysz inny typ wykresu.",
     "",
-    "Kliknij lewym przyciskiem na punkty, ktore wygladaja podejrzanie.",
-    "Kliknij ponownie, aby odznaczac. Zatwierdz wybor przyciskiem.",
+    "Kliknij lewym przyciskiem na punkty, które wyglądają podejrzanie.",
+    "Kliknij ponownie, aby odznaczać. Zatwierdź wybór przyciskiem.",
     "",
-    "Prawa mysz (PPM) na wykresie otwiera podpowiedz.",
-    "Za kazde trafione 20 pkt, za falszywy alarm -5 pkt.",
-    "Bonus +10 pkt za ukonczenie rundy w mniej niz 45 sekund.",
+    "Prawa mysz (PPM) na wykresie otwiera podpowiedź.",
+    "Za każde trafione 20 pkt, za fałszywy alarm -5 pkt.",
+    "Bonus +10 pkt za ukończenie rundy w mniej niż 45 sekund.",
 ]
 
 
@@ -73,7 +73,7 @@ class PhaseIntroScene(Scene):
         btn = pygame.Rect(_W // 2 - 130, _H - 90, 260, 50)
         pygame.draw.rect(surface, _PANEL, btn, border_radius=8)
         pygame.draw.rect(surface, _BLUE, btn, 2, border_radius=8)
-        lbl = get_font(20).render("Zacznij gre", True, _BLUE)
+        lbl = get_font(20).render("Zacznij grę", True, _BLUE)
         surface.blit(lbl, (_W // 2 - lbl.get_width() // 2, _H - 74))
 
     def is_done(self) -> bool:

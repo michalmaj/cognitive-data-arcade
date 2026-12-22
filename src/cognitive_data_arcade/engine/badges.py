@@ -137,7 +137,7 @@ _MODULE_BADGES: list[ModuleBadge] = [
     ModuleBadge(
         "mod_4", "module_4_machine_learning.png", "Machine Learning", "Machine Learning", 3
     ),
-    ModuleBadge("mod_5", "module_5_nlp.png", "Jezyk i NLP", "Language & NLP", 4),
+    ModuleBadge("mod_5", "module_5_nlp.png", "Język i NLP", "Language & NLP", 4),
     ModuleBadge("mod_6", "module_6_networks_ethics.png", "Sieci i Etyka", "Networks & Ethics", 5),
 ]
 _SPECIAL_BADGES: list[ModuleBadge] = [

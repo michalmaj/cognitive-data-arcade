@@ -266,7 +266,7 @@ class BigDataMapGame(Scene):
             self._draw_summary(surface)
 
     def _draw_title(self, surface: pygame.Surface) -> None:
-        rendered = self._font_title.render("Siec Pojec - Cognitive Data Arcade", True, _ORANGE)
+        rendered = self._font_title.render("Sieć Pojęć - Cognitive Data Arcade", True, _ORANGE)
         surface.blit(rendered, (16, (_TITLE_H - rendered.get_height()) // 2))
 
     def _draw_module_labels(self, surface: pygame.Surface) -> None:
@@ -409,7 +409,7 @@ class BigDataMapGame(Scene):
             desc = f"{name} — {body}"
 
         if lang == "pl":
-            hint = "ENTER / 2x klik - szczegoly  |  kolko myszy - zoom  |  R - reset widoku  |  ESC - pauza"
+            hint = "ENTER / 2x klik - szczegóły  |  kółko myszy - zoom  |  R - reset widoku  |  ESC - pauza"
         else:
             hint = "ENTER / double-click - details  |  scroll - zoom  |  R - reset view  |  ESC - pause"
 
@@ -442,9 +442,9 @@ class BigDataMapGame(Scene):
         lines = [
             ("Podsumowanie sesji", font_h, (200, 200, 240)),
             (f"Czas sesji: {mins}m {secs}s", font_b, (160, 160, 200)),
-            (f"Wezlow odwiedzonych: {visited} / 31", font_b, (160, 160, 200)),
+            (f"Węzłów odwiedzonych: {visited} / 31", font_b, (160, 160, 200)),
             ("", font_b, (0, 0, 0)),
-            ("Nacisnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
+            ("Naciśnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
         ]
         y = py + 20
         for text, font, color in lines:

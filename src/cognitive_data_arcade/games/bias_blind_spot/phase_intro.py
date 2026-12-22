@@ -27,13 +27,13 @@ _LINES = [
     ("Ale czy jest sprawiedliwy?", _DIM),
     ("", _DIM),
     ("AKT 1 -- APLIKANT", _C_APP),
-    ("Przeanalizuj decyzje algorytmu. Znajdz wzorzec.", _DIM),
+    ("Przeanalizuj decyzje algorytmu. Znajdź wzorzec.", _DIM),
     ("", _DIM),
-    ("AKT 2 -- INZYNIER", _C_ENG),
+    ("AKT 2 -- INŻYNIER", _C_ENG),
     ("Usuwaj cechy modelu. Obserwuj jak zmienia się bias.", _DIM),
     ("", _DIM),
     ("AKT 3 -- REGULATOR", _C_REG),
-    ("Wybierz kryterium sprawiedliwosci. Obserwuj konsekwencje.", _DIM),
+    ("Wybierz kryterium sprawiedliwości. Obserwuj konsekwencje.", _DIM),
 ]
 
 
@@ -72,7 +72,7 @@ class PhaseIntroScene(Scene):
         btn = pygame.Rect(_W // 2 - 140, _H - 90, 280, 50)
         pygame.draw.rect(surface, _PANEL, btn, border_radius=8)
         pygame.draw.rect(surface, _WHITE, btn, 1, border_radius=8)
-        lbl = get_font(20).render("Zacznij gre  [dowolny klawisz]", True, _WHITE)
+        lbl = get_font(20).render("Zacznij grę  [dowolny klawisz]", True, _WHITE)
         surface.blit(lbl, (_W // 2 - lbl.get_width() // 2, _H - 74))
 
     def is_done(self) -> bool:

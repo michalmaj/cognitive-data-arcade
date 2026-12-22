@@ -102,7 +102,7 @@ class ReflectionScene(Scene):
         surface.blit(title_surf, (14, 12))
 
         # ESC hint (top-right)
-        hint_text = "ESC — powrot" if lang == "pl" else "ESC — back"
+        hint_text = "ESC — powrót" if lang == "pl" else "ESC — back"
         hint_surf = self._font_hint.render(hint_text, True, _DIM)
         surface.blit(hint_surf, (w - hint_surf.get_width() - 14, 12))
 
@@ -156,7 +156,7 @@ class ReflectionScene(Scene):
             question_top = _CARDS_TOP + title_surf.get_height() + 16
 
         # Question block (purple left border)
-        q_label_text = "Zastanow sie" if lang == "pl" else "Think about it"
+        q_label_text = "Zastanów się" if lang == "pl" else "Think about it"
         q_label_surf = self._font_q_label.render(q_label_text.upper(), True, _PURPLE)
 
         question_text = data.get("question", "")
@@ -188,7 +188,7 @@ class ReflectionScene(Scene):
 
         # Bottom hint
         bottom_hint = (
-            "Nacisnij ESC lub kliknij, zeby wrocic"
+            "Naciśnij ESC lub kliknij, żeby wrócić"
             if lang == "pl"
             else "Press ESC or click to return"
         )

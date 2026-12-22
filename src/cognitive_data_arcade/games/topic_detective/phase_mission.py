@@ -238,7 +238,7 @@ class PhaseMissionScene(Scene):
 
     def _draw_left_name_topic(self, surface: pygame.Surface, y: int) -> None:
         m = self._mission
-        desc = get_font(13).render("Ktory temat pasuje do tych slow?", True, _DIM)
+        desc = get_font(13).render("Który temat pasuje do tych słów?", True, _DIM)
         surface.blit(desc, (16, y))
         y += 26
 
@@ -270,7 +270,7 @@ class PhaseMissionScene(Scene):
 
     def _draw_left_assign_doc(self, surface: pygame.Surface, y: int) -> None:
         m = self._mission
-        desc = get_font(12).render("Ktory temat dominuje w tym tekscie?", True, _DIM)
+        desc = get_font(12).render("Który temat dominuje w tym tekście?", True, _DIM)
         surface.blit(desc, (16, y))
         y += 22
 
@@ -306,7 +306,7 @@ class PhaseMissionScene(Scene):
             res_text = (
                 "Poprawnie!"
                 if self._is_correct
-                else f"Blad -- dominuje: {TOPICS[m.answer]['label_pl']}"
+                else f"Błąd -- dominuje: {TOPICS[m.answer]['label_pl']}"
             )
             res_surf = get_font(13).render(res_text, True, res_color)
             surface.blit(res_surf, (16, _BUTTONS_Y))
@@ -336,7 +336,7 @@ class PhaseMissionScene(Scene):
             btn = pygame.Rect(16, _H - 64, _LEFT_W - 32, 44)
             pygame.draw.rect(surface, (30, 10, 10), btn, border_radius=6)
             pygame.draw.rect(surface, _RED, btn, 2, border_radius=6)
-            bl = get_font(14).render("ZATWIERDZ (SPACJA)", True, _WHITE)
+            bl = get_font(14).render("ZATWIERDŹ (SPACJA)", True, _WHITE)
             surface.blit(
                 bl, (btn.centerx - bl.get_width() // 2, btn.centery - bl.get_height() // 2)
             )
@@ -355,7 +355,7 @@ class PhaseMissionScene(Scene):
                 self._draw_probability_bars(surface, rx, rw)
 
     def _draw_right_fingerprints(self, surface: pygame.Surface, rx: int, rw: int) -> None:
-        hdr = get_font(10).render("ODCISKI PALCOW TEMATOW", True, _DIM)
+        hdr = get_font(10).render("ODCISKI PALCÓW TEMATÓW", True, _DIM)
         surface.blit(hdr, (rx + (rw - hdr.get_width()) // 2, _TOP_H + 6))
 
         card_h, card_gap = 80, 6
@@ -380,7 +380,7 @@ class PhaseMissionScene(Scene):
         m = self._mission
         weights = m.payload["weights"]
         bar_y = _TOP_H + 22 + 5 * (80 + 6) + 10
-        hdr = get_font(10).render("ROZKLAD LDA (odkryty):", True, _AMBER)
+        hdr = get_font(10).render("ROZKŁAD LDA (odkryty):", True, _AMBER)
         surface.blit(hdr, (rx + 8, bar_y))
         bar_y += 16
         for tk, weight in sorted(weights.items(), key=lambda x: -x[1]):
@@ -401,7 +401,7 @@ class PhaseMissionScene(Scene):
         tk = m.payload["topic_key"]
         td = TOPICS[tk]
         color = td["color"]
-        hdr = get_font(11).render(f"Slowa tematu: {td['label_pl']}", True, color)
+        hdr = get_font(11).render(f"Słowa tematu: {td['label_pl']}", True, color)
         surface.blit(hdr, (rx + 8, _TOP_H + 10))
         y = _TOP_H + 32
         for word in td["words"]:

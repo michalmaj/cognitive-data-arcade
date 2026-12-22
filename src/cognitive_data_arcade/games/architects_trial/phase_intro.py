@@ -23,8 +23,8 @@ _W, _H = 1024, 768
 
 # (text, color, t_show_ms, font_size)
 _LINES = [
-    ("Rok 2027. Miasto wdraza system AI.", _WHITE, 500, 22),
-    ("Ty jestes architektem.", _PURPLE, 2000, 34),
+    ("Rok 2027. Miasto wdraża system AI.", _WHITE, 500, 22),
+    ("Ty jesteś architektem.", _PURPLE, 2000, 34),
     ("Komisja etyczna czeka.", _DIM, 3500, 18),
 ]
 _ADVANCE_AFTER = 500  # ms before SPACE works

@@ -127,7 +127,7 @@ class PhaseCuratorScene(Scene):
             surface.blit(lbl, (rect.x + rect.w // 2 - lbl.get_width() // 2, rect.y + 28))
 
         if self._selected_slot is not None:
-            prompt = get_font(14).render("Wybierz nowa kategorie:", True, _C_SEL)
+            prompt = get_font(14).render("Wybierz nową kategorię:", True, _C_SEL)
             surface.blit(prompt, (_W // 2 - prompt.get_width() // 2, _PICK_Y - 24))
             for i, rect in enumerate(_PICK_RECTS):
                 cat = CATEGORIES[i]
@@ -140,10 +140,10 @@ class PhaseCuratorScene(Scene):
         d = diversity(curated_profile(self._slots))
         d_color = (231, 76, 60) if d < 0.35 else ((243, 156, 18) if d < 0.65 else (46, 204, 113))
         surface.blit(
-            get_font(14).render(f"ROZNORODNOSC: {int(d * 100)}%", True, d_color),
+            get_font(14).render(f"RÓŻNORODNOŚĆ: {int(d * 100)}%", True, d_color),
             (_W // 2 - 80, _H - 60),
         )
-        hint = get_font(14).render("kliknij slot aby zamienic kategorie", True, _DIM)
+        hint = get_font(14).render("kliknij slot aby zamienić kategorie", True, _DIM)
         surface.blit(hint, (14, _H - 28))
 
     def is_done(self) -> bool:

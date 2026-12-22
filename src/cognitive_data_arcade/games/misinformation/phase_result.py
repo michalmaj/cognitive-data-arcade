@@ -34,16 +34,16 @@ _BTN_REPLAY = pygame.Rect(_W // 2 - 210, _H - 76, 190, 44)
 _BTN_MENU = pygame.Rect(_W // 2 + 20, _H - 76, 190, 44)
 
 _AHA_LOW = (
-    "Siec bezskalowa z super-hubem jest prawie nie do obronienia. "
-    "Hub zarazil wszystkich zanim zdazyles zareagowac."
+    "Sieć bezskalowa z super-hubem jest prawie nie do obronienia. "
+    "Hub zaraził wszystkich zanim zdążyłeś zareagować."
 )
 _AHA_MID = (
-    "Widzisz rosnaca asymetrie? W rundzie 3 spreader mial przewage "
+    "Widzisz rosnąca asymetrie? W rundzie 3 spreader miał przewagę "
     "-- hub jako patient-zero to przewaga nie do nadrobienia."
 )
 _AHA_HIGH = (
-    "Swietna robota jako fact-checker! Ale zauwazyles, ze w rundzie 3 "
-    "bylo trudniej niz w rundzie 1? To efekt huba."
+    "Świetna robota jako fact-checker! Ale zauważyłeś, że w rundzie 3 "
+    "było trudniej niż w rundzie 1? To efekt huba."
 )
 
 
@@ -118,7 +118,7 @@ class PhaseResultScene(Scene):
         # Column headers
         col_xs = [60, 280, 500, 720]
         y = 134
-        for col, hdr in zip(col_xs, ["Runda", "Spreader", "Fact-Checker", "Roznica"]):
+        for col, hdr in zip(col_xs, ["Runda", "Spreader", "Fact-Checker", "Różnica"]):
             surf = get_font(14).render(hdr, True, (100, 100, 120))
             surface.blit(surf, (col, y))
         y += 22
@@ -133,7 +133,7 @@ class PhaseResultScene(Scene):
             diff_color = _RED if diff > 20 else _GREEN
 
             row = [
-                (f"{i + 1}. {cfg.label} ({cfg.n} wezlow)", (200, 160, 80)),
+                (f"{i + 1}. {cfg.label} ({cfg.n} węzłów)", (200, 160, 80)),
                 (f"{r_spread}%", _RED),
                 (f"{r_fact}%", _GREEN),
                 ((f"+{diff}%" if diff >= 0 else f"{diff}%"), diff_color),
@@ -150,7 +150,7 @@ class PhaseResultScene(Scene):
         box_h = 70
         pygame.draw.rect(surface, (10, 28, 10), (50, aha_y, _W - 100, box_h), border_radius=6)
         pygame.draw.rect(surface, _GREEN, (50, aha_y, _W - 100, box_h), 1, border_radius=6)
-        lbl = get_font(11).render("SPOSTRZEZENIE", True, _GREEN)
+        lbl = get_font(11).render("SPOSTRZEŻENIE", True, _GREEN)
         surface.blit(lbl, (64, aha_y + 6))
         aha_font = get_font(12)
         wrapped = _wrap(self._aha, aha_font, _W - 140)

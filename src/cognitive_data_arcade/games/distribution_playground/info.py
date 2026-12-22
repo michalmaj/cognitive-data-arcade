@@ -10,13 +10,13 @@ def get_game_info(strings: Strings) -> GameInfo:
         return GameInfo(
             title="Distribution Playground",
             description_lines=[
-                "Eksploruj trzy rodziny rozkladow statystycznych.",
-                "Faza A: swobodna eksploracja parametrow.",
-                "Faza B: odgadnij ukryty rozklad.",
-                "Faza C: porownaj dwa rozklady side-by-side.",
+                "Eksploruj trzy rodziny rozkładów statystycznych.",
+                "Faza A: swobodna eksploracja parametrów.",
+                "Faza B: odgadnij ukryty rozkład.",
+                "Faza C: porównaj dwa rozkłady side-by-side.",
             ],
             key_bindings=[
-                ("LEWO / PRAWO", "zmien faze"),
+                ("LEWO / PRAWO", "zmień fazę"),
                 ("PPM (prawy klik)", "kontekstowa pomoc"),
                 ("ESC", "pauza"),
             ],

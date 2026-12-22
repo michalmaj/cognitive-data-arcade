@@ -43,16 +43,16 @@ _BTN_REPLAY = pygame.Rect(_W // 2 - 210, _H - 70, 190, 44)
 _BTN_MENU = pygame.Rect(_W // 2 + 20, _H - 70, 190, 44)
 
 _AHA_LINES = [
-    "Bias w AI nie pochodzi ze zlej woli. Pochodzi z historii.",
-    "Algorytm nauczyl się swiata takiego jakim byl.",
-    "Usuniecie chronionego atrybutu nie usuwa dyskryminacji",
-    "(inne cechy niosa ta sama informacje -- proxy features).",
-    "Sprawiedliwosc ma wiele definicji -- nie daja się naraz spelnic.",
+    "Bias w AI nie pochodzi ze złej woli. Pochodzi z historii.",
+    "Algorytm nauczył się świata takiego jakim był.",
+    "Usunięcie chronionego atrybutu nie usuwa dyskryminacji",
+    "(inne cechy niosą tę samą informację -- proxy features).",
+    "Sprawiedliwość ma wiele definicji -- nie dają się naraz spełnić.",
 ]
 
 _METRICS_LABELS = [
     ("parity", "Parytet dem."),
-    ("opportunity", "Rowne szanse"),
+    ("opportunity", "Równe szanse"),
     ("calibration", "Kalibracja"),
 ]
 
@@ -110,13 +110,13 @@ class PhaseResultScene(Scene):
         ms = f11.render(msg, True, col)
         surface.blit(ms, (x + w // 2 - ms.get_width() // 2, y))
         y += 22
-        note = f11.render("Prawidlowa odp.: kod pocztowy", True, _DIM)
+        note = f11.render("Prawidłowa odp.: kod pocztowy", True, _DIM)
         surface.blit(note, (x + w // 2 - note.get_width() // 2, y))
 
     def _draw_col_engineer(self, surface: pygame.Surface, x: int, y: int, w: int) -> None:
         f13 = get_font(13)
         f11 = get_font(11)
-        lbl = f13.render("AKT 2 -- INZYNIER", True, _C_ENG)
+        lbl = f13.render("AKT 2 -- INŻYNIER", True, _C_ENG)
         surface.blit(lbl, (x + w // 2 - lbl.get_width() // 2, y))
         y += 26
 
@@ -148,7 +148,7 @@ class PhaseResultScene(Scene):
         surface.blit(lbl, (x + w // 2 - lbl.get_width() // 2, y))
         y += 26
         choice = self._state.regulator_choice
-        ch_s = f11.render(f"Wybor: {choice}", True, _C_REG)
+        ch_s = f11.render(f"Wybór: {choice}", True, _C_REG)
         surface.blit(ch_s, (x, y))
         y += 22
         if choice and choice in CONSEQUENCE_TABLE:
@@ -160,7 +160,7 @@ class PhaseResultScene(Scene):
                 ls = f11.render(f"{label}: {status}", True, col)
                 surface.blit(ls, (x, y))
                 y += 18
-            acc_s = f11.render(f"Dokladnosc: {row['accuracy'] * 100:.0f}%", True, _WHITE)
+            acc_s = f11.render(f"Dokładność: {row['accuracy'] * 100:.0f}%", True, _WHITE)
             surface.blit(acc_s, (x, y))
 
     def draw(self, surface: pygame.Surface) -> None:
@@ -187,7 +187,7 @@ class PhaseResultScene(Scene):
         pygame.draw.rect(surface, (10, 20, 30), (50, aha_y, _W - 100, box_h), border_radius=6)
         pygame.draw.rect(surface, _GOLD, (50, aha_y, _W - 100, box_h), 1, border_radius=6)
         f11 = get_font(11)
-        lbl_s = f11.render("SPOSTRZEZENIE", True, _GOLD)
+        lbl_s = f11.render("SPOSTRZEŻENIE", True, _GOLD)
         surface.blit(lbl_s, (64, aha_y + 6))
         ly = aha_y + 24
         for line in _AHA_LINES:

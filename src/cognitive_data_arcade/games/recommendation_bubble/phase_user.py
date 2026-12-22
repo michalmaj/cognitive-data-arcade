@@ -101,7 +101,7 @@ class PhaseUserScene(Scene):
     def draw(self, surface: pygame.Surface) -> None:
         surface.fill(_BG)
         pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title = get_font(22).render("AKT 1 -- UZYTKOWNIK", True, _C_USER)
+        title = get_font(22).render("AKT 1 -- UŻYTKOWNIK", True, _C_USER)
         surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
 
         secs_left = max(0.0, (self._limit - self._timer) / 1000.0)
@@ -150,14 +150,14 @@ class PhaseUserScene(Scene):
 
         d = diversity(profile_from_clicks(self._clicks))
         d_color = (231, 76, 60) if d < 0.35 else ((243, 156, 18) if d < 0.65 else (46, 204, 113))
-        d_lbl = get_font(14).render(f"ROZNORODNOSC: {int(d * 100)}%", True, d_color)
+        d_lbl = get_font(14).render(f"RÓŻNORODNOŚĆ: {int(d * 100)}%", True, d_color)
         surface.blit(d_lbl, (_W // 2 - d_lbl.get_width() // 2, _H - 80))
 
         if self._show_hint:
-            hint = get_font(14).render("Kliknij wiecej kategori!", True, (243, 156, 18))
+            hint = get_font(14).render("Kliknij więcej kategorii!", True, (243, 156, 18))
             surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 55))
         else:
-            hint = get_font(13).render("klikaj paski zeby konsumowac tresc", True, _DIM)
+            hint = get_font(13).render("klikaj paski żeby konsumować treść", True, _DIM)
             surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 55))
 
     def is_done(self) -> bool:

@@ -191,7 +191,7 @@ class PhaseDrawScene(Scene):
         )
         surface.blit(title, (20, 16))
         instr = get_font(13).render(
-            "Ustaw k i podzial  |  PPM = podpowiedz  |  zatwierdz gdy gotowy",
+            "Ustaw k i podział  |  PPM = podpowiedź  |  zatwierdź gdy gotowy",
             True,
             _DIM,
         )
@@ -205,7 +205,7 @@ class PhaseDrawScene(Scene):
         # Confirm button
         pygame.draw.rect(surface, _PANEL, _BTN_CONFIRM, border_radius=6)
         pygame.draw.rect(surface, _GREEN, _BTN_CONFIRM, 2, border_radius=6)
-        lbl = get_font(18).render("Potwierdz", True, _GREEN)
+        lbl = get_font(18).render("Potwierdź", True, _GREEN)
         surface.blit(
             lbl,
             (
@@ -251,7 +251,7 @@ class PhaseDrawScene(Scene):
         # Section labels sit above each slider's own label row (slider.y - 18), not on the track.
         # Split slider
         surface.blit(
-            get_font(13).render("Podzial trening / test:", True, _DIM),
+            get_font(13).render("Podział trening / test:", True, _DIM),
             (rx, _SPLIT_SLIDER.y - 58),
         )
         self._split_slider.draw(
@@ -263,7 +263,7 @@ class PhaseDrawScene(Scene):
 
         # k slider
         surface.blit(
-            get_font(13).render("Liczba sasiadow KNN (k):", True, _DIM), (rx, _K_SLIDER.y - 58)
+            get_font(13).render("Liczba sąsiadów KNN (k):", True, _DIM), (rx, _K_SLIDER.y - 58)
         )
         self._k_slider.draw(
             surface,
@@ -276,7 +276,7 @@ class PhaseDrawScene(Scene):
         # Live preview
         pygame.draw.line(surface, (40, 40, 80), (rx, ry), (rx + _PANEL_R.w - 16, ry))
         ry += 10
-        surface.blit(get_font(13).render("Podglad na zywo:", True, _DIM), (rx, ry))
+        surface.blit(get_font(13).render("Podgląd na żywo:", True, _DIM), (rx, ry))
         ry += 22
 
         bar_max = _PANEL_R.w - 112  # leaves room for "100%" inside the panel
@@ -313,7 +313,7 @@ class PhaseDrawScene(Scene):
 
         pygame.draw.line(surface, (40, 40, 80), (rx, ry), (rx + _PANEL_R.w - 16, ry))
         ry += 10
-        hint = get_font(11).render("PPM = podpowiedz o scenariuszu", True, _DIM)
+        hint = get_font(11).render("PPM = podpowiedź o scenariuszu", True, _DIM)
         surface.blit(hint, (rx, ry))
 
     def _draw_popup(self, surface: pygame.Surface) -> None:

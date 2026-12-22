@@ -85,11 +85,11 @@ class LogoutConfirmScene(Scene):
         surface.blit(t_surf, (px + pw // 2 - t_surf.get_width() // 2, py + 22))
 
         warning = (
-            "To usunie Twoj profil i wszystkie zapisane dane (CSV)."
+            "To usunie Twój profil i wszystkie zapisane dane (CSV)."
             if is_pl
             else "This will delete your profile and all saved data (CSV files)."
         )
-        warning2 = "Nie mozna cofnac." if is_pl else "This cannot be undone."
+        warning2 = "Nie można cofnąć." if is_pl else "This cannot be undone."
         for i, line in enumerate([warning, warning2]):
             s = get_font(17).render(line, True, _WHITE)
             surface.blit(s, (px + pw // 2 - s.get_width() // 2, py + 72 + i * 28))

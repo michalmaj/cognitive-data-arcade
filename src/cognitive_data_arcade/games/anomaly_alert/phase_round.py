@@ -185,20 +185,20 @@ class PhaseRoundScene(Scene):
         y += 36
 
         bonus_col = _AMBER if self._elapsed < 45.0 else _DIM
-        bon = get_font(13).render("+10 pkt jesli <45s", True, bonus_col)
+        bon = get_font(13).render("+10 pkt jeśli <45s", True, bonus_col)
         surface.blit(bon, (_PANEL_X + 12, y))
         y += 44
 
         hint = get_font(11).render("LPM = zaznacz/odznacz", True, _DIM)
         surface.blit(hint, (_PANEL_X + 12, y))
         y += 20
-        hint2 = get_font(11).render("PPM = podpowiedz", True, _DIM)
+        hint2 = get_font(11).render("PPM = podpowiedź", True, _DIM)
         surface.blit(hint2, (_PANEL_X + 12, y))
 
         # Confirm button
         pygame.draw.rect(surface, (10, 10, 25), _CONFIRM_RECT, border_radius=6)
         pygame.draw.rect(surface, _GREEN, _CONFIRM_RECT, 2, border_radius=6)
-        lbl2 = get_font(18).render("Zatwierdz", True, _GREEN)
+        lbl2 = get_font(18).render("Zatwierdź", True, _GREEN)
         surface.blit(
             lbl2,
             (

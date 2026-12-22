@@ -10,11 +10,11 @@ def get_game_info(strings: Strings) -> GameInfo:
             title="Text Tokenizer Lab",
             description_lines=[
                 "Eksploruj przetwarzanie tekstu krok po kroku.",
-                "Przeglad tokenizacji, n-gramow i czestosci slow.",
+                "Przegląd tokenizacji, n-gramów i częstości słów.",
                 "Zmieniaj ustawienia i obserwuj wyniki w czasie rzeczywistym.",
             ],
             key_bindings=[
-                ("LEWO / PRAWO", "zmien faze"),
+                ("LEWO / PRAWO", "zmień fazę"),
                 ("ESC", "pauza"),
             ],
         )

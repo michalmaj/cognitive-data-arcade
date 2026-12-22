@@ -10,16 +10,16 @@ def get_game_info(strings: Strings) -> GameInfo:
         return GameInfo(
             title="Data Quality Lab",
             description_lines=[
-                "Masz dane z eksperymentu behawioralnego. Znajdz i popraw bledy w zbiorze.",
-                "Wybierz poziom trudnosci, przegladaj wiersze i zaznaczaj te z bledami.",
-                "W fazie poprawy wpisz poprawne wartosci dla zaznaczonych wierszy.",
+                "Masz dane z eksperymentu behawioralnego. Znajdź i popraw błędy w zbiorze.",
+                "Wybierz poziom trudności, przeglądaj wiersze i zaznaczaj te z błędami.",
+                "W fazie poprawy wpisz poprawne wartości dla zaznaczonych wierszy.",
             ],
             key_bindings=[
-                ("1 / 2 / 3", "poziom trudnosci"),
-                ("LEWO / PRAWO", "zmien poziom"),
-                ("ENTER", "start / zatwierdz"),
+                ("1 / 2 / 3", "poziom trudności"),
+                ("LEWO / PRAWO", "zmień poziom"),
+                ("ENTER", "start / zatwierdź"),
                 ("SPACJA", "flaguj wiersz"),
-                ("H", "wskazowka dla biezacego wiersza (Med.)"),
+                ("H", "wskazówka dla bieżącego wiersza (Med.)"),
                 ("L", "legenda kolumn"),
                 ("ESC", "pauza"),
             ],

@@ -10,13 +10,13 @@ def get_game_info(strings: Strings) -> GameInfo:
         return GameInfo(
             title="Recommendation Bubble",
             description_lines=[
-                "Zagraj jako uzytkownik, kurator i algorytm.",
-                "Obserwuj, jak preferencje staja się banka informacyjna.",
-                "Algorytm nie jest zly -- optymalizuje to, o co go prosisz.",
+                "Zagraj jako użytkownik, kurator i algorytm.",
+                "Obserwuj, jak preferencje stają się bańką informacyjną.",
+                "Algorytm nie jest zły -- optymalizuje to, o co go prosisz.",
             ],
             key_bindings=[
                 ("Klik na pasek / kafelek", "konsumuj / zamieniaj / rekomenduj"),
-                ("SPACJA", "pomin ekran przejscia"),
+                ("SPACJA", "pomiń ekran przejścia"),
                 ("ESC", "pauza"),
             ],
         )

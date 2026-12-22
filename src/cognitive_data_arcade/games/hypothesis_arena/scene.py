@@ -132,7 +132,7 @@ class HypothesisArenaScene(Scene):
                     surface, _ORANGE, (tx + 4, _NAV_H - 3), (tx + tab_w - 4, _NAV_H - 3), 2
                 )
         # hint
-        hint = font_sm.render("LEWO / PRAWO = zmien faze", True, _DIM)
+        hint = font_sm.render("LEWO / PRAWO = zmień fazę", True, _DIM)
         surface.blit(hint, (20, _NAV_H - 16))
         # inner scene
         self._inner.fill(_BG)

@@ -387,10 +387,10 @@ class SocialNetworkScene(Scene):
         lines = [
             ("Social Network Simulator - Podsumowanie", font_h, (200, 200, 240)),
             (f"Czas sesji: {mins}m {secs}s", font_b, (160, 160, 200)),
-            (f"Krokow SIR: {self._sir_steps_run}", font_b, (160, 160, 200)),
-            (f"Max zarazonych: {self._max_i_left:.0f}%", font_b, (160, 160, 200)),
+            (f"Kroków SIR: {self._sir_steps_run}", font_b, (160, 160, 200)),
+            (f"Max zarażonych: {self._max_i_left:.0f}%", font_b, (160, 160, 200)),
             ("", font_b, (0, 0, 0)),
-            ("Nacisnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
+            ("Naciśnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
         ]
         y = py + 20
         for text, font, color in lines:
@@ -421,10 +421,10 @@ class SocialNetworkScene(Scene):
         pygame.draw.rect(surface, _TOP_BG, (0, 0, _W, _TOP_H))
         in_build = self._state == "build"
         self._draw_button(
-            surface, self._btn_add_node, "+ Wezel", in_build and self._mode == "add_node", _BLUE
+            surface, self._btn_add_node, "+ Węzeł", in_build and self._mode == "add_node", _BLUE
         )
         self._draw_button(
-            surface, self._btn_add_edge, "- Krawedz", in_build and self._mode == "add_edge", _BLUE
+            surface, self._btn_add_edge, "- Krawędź", in_build and self._mode == "add_edge", _BLUE
         )
         self._draw_button(
             surface, self._btn_random, "Random", in_build and bool(self._left.nodes), _AMBER
@@ -432,7 +432,7 @@ class SocialNetworkScene(Scene):
         self._draw_button(
             surface, self._btn_scale_free, "Scale-free", in_build and bool(self._left.nodes), _AMBER
         )
-        self._draw_button(surface, self._btn_clear, "Wyczysc", True, (192, 57, 43))
+        self._draw_button(surface, self._btn_clear, "Wyczyść", True, (192, 57, 43))
 
     def _draw_network(self, surface: pygame.Surface, graph: Graph, is_left: bool = True) -> None:
         hub_idx = hub_node_index(graph) if graph.nodes else -1
@@ -451,8 +451,8 @@ class SocialNetworkScene(Scene):
     def _draw_left_panel(self, surface: pygame.Surface) -> None:
         pygame.draw.rect(surface, _PANEL_BG, (0, _TOP_H, _MID_X, _NET_H))
         header = self._font_sm.render(
-            f"TWOJA SIEC   wezly: {len(self._left.nodes)}/{_MAX_NODES}   "
-            f"krawedzie: {len(self._left.edges)}",
+            f"TWOJA SIEĆ   węzły: {len(self._left.nodes)}/{_MAX_NODES}   "
+            f"krawędzie: {len(self._left.edges)}",
             True,
             _BLUE,
         )
@@ -463,11 +463,11 @@ class SocialNetworkScene(Scene):
         pygame.draw.rect(surface, _PANEL_BG, (_MID_X, _TOP_H, _MID_X, _NET_H))
         if self._right is None:
             hint = self._font_sm.render(
-                "Kliknij Random lub Scale-free zeby wygenerowac siec", True, DIM
+                "Kliknij Random lub Scale-free żeby wygenerować sieć", True, DIM
             )
             surface.blit(hint, hint.get_rect(center=(_MID_X + _MID_X // 2, _TOP_H + _NET_H // 2)))
         else:
-            label = self._font_md.render(f"SIEC {self._right_type}", True, _AMBER)
+            label = self._font_md.render(f"SIEĆ {self._right_type}", True, _AMBER)
             surface.blit(label, (_MID_X + 8, _TOP_H + 6))
             self._draw_network(surface, self._right, is_left=False)
 
