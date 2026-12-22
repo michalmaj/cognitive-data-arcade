@@ -15,6 +15,7 @@ from cognitive_data_arcade.engine.colors import (
 from cognitive_data_arcade.engine.colors import (
     WHITE as _WHITE,
 )
+from cognitive_data_arcade.engine.colors import readable_on
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.architects_trial.domain_data import DOMAIN_DATA
@@ -110,11 +111,13 @@ class PhaseActScene(Scene):
         cx = _W // 2 - 60
         for i in range(1, 5):
             color = _PURPLE if i <= self._act_num else (50, 60, 90)
-            pygame.draw.circle(
-                surface, color, (cx + (i - 1) * 40, 70), 8, 0 if i <= self._act_num else 2
-            )
-            label = get_font(10).render(str(i), True, (8, 12, 20) if i <= self._act_num else _DIM)
-            surface.blit(label, (cx + (i - 1) * 40 - label.get_width() // 2, 65))
+            center = (cx + (i - 1) * 40, 70)
+            # Radius 11 so the 13 px digit sits inside the circle.
+            pygame.draw.circle(surface, color, center, 11, 0 if i <= self._act_num else 2)
+            done = i <= self._act_num
+            label_col = readable_on((8, 12, 20), _PURPLE) if done else _DIM
+            label = get_font(10).render(str(i), True, label_col)
+            surface.blit(label, label.get_rect(center=center))
 
     def draw(self, surface: pygame.Surface) -> None:
         surface.fill(_BG)
@@ -151,12 +154,12 @@ class PhaseActScene(Scene):
                     line = cand
                 else:
                     if line:
-                        ls = f11.render(line, True, _DIM)
+                        ls = f11.render(line, True, readable_on(_DIM, bg))
                         surface.blit(ls, (rect.x + 8, y))
                         y += 15
                     line = w
             if line:
-                ls = f11.render(line, True, _DIM)
+                ls = f11.render(line, True, readable_on(_DIM, bg))
                 surface.blit(ls, (rect.x + 8, y))
 
             note_color = _NOTE_COLORS.get(card.note_color, _DIM)
