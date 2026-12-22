@@ -41,19 +41,19 @@ class GameLoop:
                     _display.toggle()
                     if self._pm is not None:
                         self._pm.set_fullscreen(_display.is_fullscreen())
-                else:
-                    self._scene.handle_event(event)
+                    continue
+                window = pygame.display.get_surface()
+                size = window.get_size() if window is not None else (self._width, self._height)
+                mapped = _display.map_mouse_event(event, size)
+                if mapped is not None:
+                    self._scene.handle_event(mapped)
             self._scene.update(dt_ms)
             screen = pygame.display.get_surface()
             if screen is None:
                 continue
             internal.fill((26, 26, 46))
             self._scene.draw(internal)
-            sw, sh = screen.get_size()
-            if sw == self._width and sh == self._height:
-                screen.blit(internal, (0, 0))
-            else:
-                pygame.transform.smoothscale(internal, (sw, sh), screen)
+            _display.present(internal, screen)
             pygame.display.flip()
             if self._scene.is_done():
                 self._scene = self._scene.next_scene()

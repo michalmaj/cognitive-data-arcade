@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pygame
 
+from cognitive_data_arcade.engine import display
 from cognitive_data_arcade.engine.badges import (
     _MODULE_BADGES,
     _SPECIAL_BADGES,
@@ -66,9 +67,7 @@ class ProfileScene(Scene):
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and not self._editing_alias:
-            surf = pygame.display.get_surface()
-            h = surf.get_size()[1] if surf else 768
-            footer_y = h - _FOOTER_H
+            footer_y = display.CANVAS_SIZE[1] - _FOOTER_H
             from cognitive_data_arcade.engine.mouse import hit
 
             if self._logout_rect and hit(self._logout_rect, event.pos):

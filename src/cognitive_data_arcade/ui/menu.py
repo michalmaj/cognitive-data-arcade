@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine import audio
+from cognitive_data_arcade.engine import audio, display
 from cognitive_data_arcade.engine.badges import (
     _MODULE_BADGES,
     load_badge_icon,
@@ -886,7 +886,7 @@ class LessonMenuScene(Scene):
                     pygame.draw.line(surface, _C_SURFACE, (0, sy), (_SIDEBAR_W, sy))
                 # Subtle permanent background to distinguish header from lesson rows
                 pygame.draw.rect(surface, _C_SURFACE2, (0, sy, _SIDEBAR_W, vh))
-                mx, my = pygame.mouse.get_pos()
+                mx, my = display.mouse_pos()
                 mvy = my - _TOPBAR_H + scroll_px
                 if vy <= mvy < vy + vh:
                     pygame.draw.rect(surface, _C_ACCENT_BG, (0, sy, _SIDEBAR_W, vh))

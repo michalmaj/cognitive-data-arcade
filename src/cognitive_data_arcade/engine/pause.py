@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import pygame
 
-from cognitive_data_arcade.engine import audio
+from cognitive_data_arcade.engine import audio, display
 from cognitive_data_arcade.engine.colors import (
     DIM as _DIM,
 )
@@ -63,10 +63,7 @@ class PausableGame(Scene):
     def _update_pause_selected(self, pos: tuple[int, int]) -> None:
         from cognitive_data_arcade.engine.mouse import hit
 
-        surf = pygame.display.get_surface()
-        if surf is None:
-            return
-        w, h = surf.get_size()
+        w, h = display.CANVAS_SIZE
         panel_w, panel_h = 340, 300
         px = (w - panel_w) // 2
         py = (h - panel_h) // 2
