@@ -15,7 +15,7 @@ from cognitive_data_arcade.engine.badges import (
     load_badge_icon,
     module_complete,
 )
-from cognitive_data_arcade.engine.fonts import get_font, get_font_medium, get_font_px
+from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.engine.i18n import Strings, get_strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.profile.manager import ProfileManager
@@ -34,13 +34,40 @@ from cognitive_data_arcade.ui.menu_model import (
     sidebar_layout,
     step_row,
 )
-from cognitive_data_arcade.ui.widgets import draw_chevron, draw_mini_bar
+from cognitive_data_arcade.ui.widgets import (
+    CHIP_H,
+    KEYCAP_H,
+    draw_button,
+    draw_chevron,
+    draw_chip,
+    draw_eyebrow,
+    draw_keycap,
+    draw_mini_bar,
+    keycap_size,
+    wrap_text,
+)
 
 # ── Layout ──────────────────────────────────────────────────────────────────
 _W, _H = 1024, 768
 _SIDEBAR_H = SIDEBAR_BOTTOM - TOPBAR_H  # 668
-_PANEL_X = SIDEBAR_W + 1  # 341
-_PANEL_W = _W - _PANEL_X  # 683
+
+_BRAND_X = 24
+_CHIPS_RIGHT = _W - 24  # 1000
+_CHIP_GAP = 10
+_CHIP_PAD = 12
+_CHIP_INNER = 8
+_PROGRESS_BAR_W = 70
+_SUBTITLE_CLEARANCE = 16
+
+_PANEL_X = 388
+_PANEL_W = 588
+_PANEL_TOP = 96
+_BANNER_H = 44
+_DESC_W = 560
+_DESC_LINE_H = 26
+_TAG_PAD_X, _TAG_PAD_Y = 9, 3
+
+_HINT_X = 20
 
 _CIRCLE_X = 18  # left edge of the 26 px module number circle
 _CIRCLE_D = 26
@@ -54,6 +81,14 @@ _TYPE_COLORS: dict[str, tuple[int, int, int]] = {
     "lab": colors.LAB,
     "puzzle": colors.PUZZLE,
 }
+
+
+def _valid_module(idx: object) -> int | None:
+    """*idx* when it is a real module index (stale profile values give None)."""
+    if isinstance(idx, int) and not isinstance(idx, bool) and 0 <= idx < len(MODULES):
+        return idx
+    return None
+
 
 # Compatibility alias: (internal lesson number, name) in course order. Many per-game
 # tests import it; production code uses data/lesson_catalogue.py.
@@ -78,11 +113,17 @@ class LessonMenuScene(Scene):
         self._done = False
         self._play_btn_rect: pygame.Rect | None = None
         self._teoria_btn_rect: pygame.Rect | None = None
+        self._banner_rect: pygame.Rect | None = None
+        self._banner_module: int | None = None
+        self._topbar_rects: dict[str, pygame.Rect] = {}
+        self._panel_rects: dict[str, pygame.Rect] = {}
+        self._hint_rects: list[pygame.Rect] = []
 
         audio.play_music("menu")
         pygame.font.init()
-        self._font_topbar_title = get_font_medium(28)
-        self._font_topbar_sub = get_font(16)
+        self._font_brand = get_font_px(22, "semibold")
+        self._font_subtitle = get_font_px(14)
+        self._font_chip = get_font_px(13)
         self._font_header_name = get_font_px(15, "medium")
         self._font_header_num = get_font_px(13, "medium")
         self._font_caption = get_font_px(12)
@@ -90,12 +131,12 @@ class LessonMenuScene(Scene):
         self._font_row_name = get_font_px(15)
         self._font_tick = get_font_px(14)
         self._font_run = get_font_px(13)
-        self._font_panel_module = get_font(14)
-        self._font_panel_badge = get_font(15)
-        self._font_panel_title = get_font_medium(38)
-        self._font_panel_desc = get_font(18)
-        self._font_btn = get_font_medium(18)
-        self._font_hintbar = get_font(14)
+        self._font_banner = get_font_px(14)
+        self._font_banner_title = get_font_px(14, "medium")
+        self._font_title = get_font_px(36, "semibold")
+        self._font_tag = get_font_px(13)
+        self._font_desc = get_font_px(17)
+        self._font_hint = get_font_px(13)
 
     @property
     def expanded_module(self) -> int:
@@ -189,6 +230,12 @@ class LessonMenuScene(Scene):
             self._launch_selected_game()
         elif self._teoria_btn_rect and self._teoria_btn_rect.collidepoint(x, y):
             self._open_theory()
+        elif (
+            self._banner_rect
+            and self._banner_module is not None
+            and self._banner_rect.collidepoint(x, y)
+        ):
+            self._run_module(self._banner_module)
 
     def _run_module(self, module_idx: int) -> None:
         """Play the whole module in order: act intro (first time), then the runner."""
@@ -291,48 +338,65 @@ class LessonMenuScene(Scene):
 
     def _draw_topbar(self, surface: pygame.Surface) -> None:
         pygame.draw.line(surface, colors.LINE, (0, TOPBAR_H - 1), (_W, TOPBAR_H - 1))
-
-        title = self._font_topbar_title.render("Cognitive Data Arcade", True, colors.TEXT)
-        ty = (TOPBAR_H - title.get_height()) // 2
-        surface.blit(title, (28, ty))
-
-        sub = self._font_topbar_sub.render(self._strings.menu_topbar_subtitle, True, colors.TEXT_3)
-        surface.blit(sub, (28 + title.get_width() + 14, ty + 2))
-
-        badge_txt = self._font_topbar_sub.render(self._strings.menu_lang_badge, True, colors.TEXT_3)
-        bw = badge_txt.get_width() + 18
-        bh = badge_txt.get_height() + 8
-        bx = _W - bw - 20
-        by = (TOPBAR_H - bh) // 2
-        pygame.draw.rect(surface, colors.SURFACE, (bx, by, bw, bh), border_radius=4)
-        pygame.draw.rect(surface, colors.LINE, (bx, by, bw, bh), 1, border_radius=4)
-        surface.blit(badge_txt, (bx + 9, by + 4))
-
-        done_count = len(self._completed)
-        prog_txt = self._font_topbar_sub.render(
-            f"{done_count} / {len(LESSONS)}", True, colors.DONE if done_count else colors.TEXT_3
-        )
-        px = bx - prog_txt.get_width() - 20
-        py = (TOPBAR_H - prog_txt.get_height()) // 2
-        surface.blit(prog_txt, (px, py))
-
+        rects: dict[str, pygame.Rect] = {}
         profile = self._pm.load()
-        # Laid out right to left: language badge, progress, streak chip, continue hint.
-        left_x = px
-        if profile.streak_days > 0:
-            streak_surf = self._font_topbar_sub.render(
-                f"★ {profile.streak_days}d", True, colors.ACCENT_LIGHT
-            )
-            left_x = px - streak_surf.get_width() - 16
-            surface.blit(streak_surf, (left_x, (TOPBAR_H - streak_surf.get_height()) // 2))
+        chip_y = (TOPBAR_H - CHIP_H) // 2
 
-        midx = profile.current_module_idx
-        if isinstance(midx, int) and 0 <= midx < len(MODULES):
-            lang = self._strings.language
-            mname = MODULES[midx].title(lang)
-            hint_txt = f"Kontynuuj: {mname}" if lang == "pl" else f"Continue: {mname}"
-            hint_surf = self._font_topbar_sub.render(hint_txt, True, colors.ACCENT)
-            surface.blit(hint_surf, (left_x - hint_surf.get_width() - 24, py))
+        # Chips, right to left: language, progress, streak.
+        right = _CHIPS_RIGHT
+        lang_text = self._font_chip.render(self._strings.menu_lang_badge, True, colors.TEXT_2)
+        key_w = keycap_size("L")[0]
+        lang_w = 2 * _CHIP_PAD + lang_text.get_width() + _CHIP_INNER + key_w
+        rects["lang"] = pygame.Rect(right - lang_w, chip_y, lang_w, CHIP_H)
+        draw_chip(surface, rects["lang"])
+        cx = rects["lang"].left + _CHIP_PAD
+        surface.blit(lang_text, (cx, rects["lang"].centery - lang_text.get_height() // 2))
+        draw_keycap(
+            surface,
+            (cx + lang_text.get_width() + _CHIP_INNER, rects["lang"].centery - KEYCAP_H // 2),
+            "L",
+        )
+        right = rects["lang"].left - _CHIP_GAP
+
+        done = len(self._completed)
+        prog_text = self._font_chip.render(f"{done} / {len(LESSONS)}", True, colors.TEXT_2)
+        prog_w = 2 * _CHIP_PAD + prog_text.get_width() + _CHIP_INNER + _PROGRESS_BAR_W
+        rects["progress"] = pygame.Rect(right - prog_w, chip_y, prog_w, CHIP_H)
+        draw_chip(surface, rects["progress"])
+        cx = rects["progress"].left + _CHIP_PAD
+        cy = rects["progress"].centery
+        surface.blit(prog_text, (cx, cy - prog_text.get_height() // 2))
+        bar = pygame.Rect(cx + prog_text.get_width() + _CHIP_INNER, cy - 3, _PROGRESS_BAR_W, 6)
+        draw_mini_bar(surface, bar, done / len(LESSONS))
+        right = rects["progress"].left - _CHIP_GAP
+
+        streak = profile.streak_days
+        if isinstance(streak, int) and streak > 0:
+            label = (
+                self._strings.menu_streak_one
+                if streak == 1
+                else self._strings.menu_streak_many.format(n=streak)
+            )
+            streak_text = self._font_chip.render(label, True, colors.TEXT_2)
+            streak_w = 2 * _CHIP_PAD + 8 + _CHIP_INNER + streak_text.get_width()
+            rects["streak"] = pygame.Rect(right - streak_w, chip_y, streak_w, CHIP_H)
+            draw_chip(surface, rects["streak"])
+            cx = rects["streak"].left + _CHIP_PAD
+            cy = rects["streak"].centery
+            pygame.draw.circle(surface, colors.PUZZLE, (cx + 4, cy), 4)
+            surface.blit(streak_text, (cx + 8 + _CHIP_INNER, cy - streak_text.get_height() // 2))
+            right = rects["streak"].left - _CHIP_GAP
+
+        # Brand and subtitle, left; the subtitle gives way to the chips.
+        leftmost_chip = right + _CHIP_GAP
+        brand = self._font_brand.render("Cognitive Data Arcade", True, colors.TEXT)
+        rects["brand"] = surface.blit(brand, (_BRAND_X, (TOPBAR_H - brand.get_height()) // 2))
+        sub_x = rects["brand"].right + 12
+        sub_max = max(0, leftmost_chip - _SUBTITLE_CLEARANCE - sub_x)
+        sub_text = fit_text(self._font_subtitle, self._strings.menu_topbar_subtitle, sub_max)
+        sub = self._font_subtitle.render(sub_text, True, colors.TEXT_3)
+        rects["subtitle"] = surface.blit(sub, (sub_x, (TOPBAR_H - sub.get_height()) // 2 + 2))
+        self._topbar_rects = rects
 
     # ── Sidebar ─────────────────────────────────────────────────────────────
 
@@ -435,78 +499,124 @@ class LessonMenuScene(Scene):
         text = self._font_run.render(label, True, colors.ACCENT_LIGHT)
         surface.blit(text, text.get_rect(center=rect.center))
 
-    # ── Panel (rewritten in Task 6) ─────────────────────────────────────────
+    # ── Lesson panel ────────────────────────────────────────────────────────
 
     def _draw_panel(self, surface: pygame.Surface) -> None:
         lesson = LESSONS[self._selected]
         lang = self._strings.language
+        rects: dict[str, pygame.Rect] = {}
+        x0, y = _PANEL_X, _PANEL_TOP
 
-        x0 = _PANEL_X + 36
-        y = TOPBAR_H + max(20, (_SIDEBAR_H - 200) // 2)
+        self._banner_module = _valid_module(self._pm.load().current_module_idx)
+        self._banner_rect = None
+        if self._banner_module is not None:
+            self._banner_rect = self._draw_banner(surface, y, self._banner_module)
+            rects["banner"] = self._banner_rect
+            y = self._banner_rect.bottom + 32
 
-        mod_label = MODULES[lesson.module_idx].title(lang)
-        mod_surf = self._font_panel_module.render(mod_label, True, colors.TEXT_3)
-        surface.blit(mod_surf, (x0, y))
-        y += mod_surf.get_height() + 10
+        rects["eyebrow"] = draw_eyebrow(surface, (x0, y), MODULES[lesson.module_idx].title(lang))
+        y = rects["eyebrow"].bottom + 8
 
-        badge = f"{self._strings.menu_lesson_prefix} {lesson_label(lesson.num)}"
-        bl_surf = self._font_panel_badge.render(badge, True, colors.TEXT_3)
-        bw = bl_surf.get_width() + 18
-        bh = bl_surf.get_height() + 8
-        pygame.draw.rect(surface, colors.SURFACE, (x0, y, bw, bh), border_radius=4)
-        pygame.draw.rect(surface, colors.LINE, (x0, y, bw, bh), 1, border_radius=4)
-        surface.blit(bl_surf, (x0 + 9, y + 4))
-        y += bh + 16
+        title_text = fit_text(self._font_title, lesson.name, _PANEL_W)
+        title = self._font_title.render(title_text, True, colors.TEXT)
+        rects["title"] = surface.blit(title, (x0, y))
+        y = rects["title"].bottom + 10
 
-        title_surf = self._font_panel_title.render(lesson.name, True, colors.TEXT)
-        surface.blit(title_surf, (x0, y))
-        y += title_surf.get_height() + 14
+        rects["tags"] = self._draw_tags(surface, (x0, y), lesson)
+        y = rects["tags"].bottom + 16
 
-        for line in lesson.desc(lang).split("\n"):
-            line_surf = self._font_panel_desc.render(line, True, colors.TEXT_2)
-            surface.blit(line_surf, (x0, y))
-            y += line_surf.get_height() + 3
-        y += 14
+        desc = " ".join(lesson.desc(lang).split())
+        lines = wrap_text(desc, self._font_desc, _DESC_W)
+        desc_w = 0
+        for i, line in enumerate(lines):
+            surf = self._font_desc.render(line, True, colors.TEXT_2)
+            line_y = y + i * _DESC_LINE_H + (_DESC_LINE_H - surf.get_height()) // 2
+            surface.blit(surf, (x0, line_y))
+            desc_w = max(desc_w, surf.get_width())
+        rects["desc"] = pygame.Rect(x0, y, desc_w, len(lines) * _DESC_LINE_H)
+        y = rects["desc"].bottom + 26
 
-        self._play_btn_rect = self._draw_panel_button(
-            surface, x0, y, self._strings.label_play_game, primary=True
+        rects["play"] = draw_button(
+            surface, (x0, y), self._strings.label_play_game, "primary", keycap="Enter"
         )
-        self._teoria_btn_rect = self._draw_panel_button(
+        rects["theory"] = draw_button(
             surface,
-            x0 + self._play_btn_rect.width + 10,
-            y,
+            (rects["play"].right + 12, y),
             self._strings.label_theory_lesson,
-            primary=False,
-            disabled=not self._teoria_available(),
+            "secondary" if self._teoria_available() else "disabled",
+            keycap="T",
         )
+        self._play_btn_rect = rects["play"]
+        self._teoria_btn_rect = rects["theory"]
+        self._panel_rects = rects
 
-    def _draw_panel_button(
-        self,
-        surface: pygame.Surface,
-        x: int,
-        y: int,
-        label: str,
-        primary: bool,
-        disabled: bool = False,
-    ) -> pygame.Rect:
-        if disabled:
-            txt_color = colors.TEXT_3
-        else:
-            txt_color = colors.TEXT if primary else colors.ACCENT_LIGHT
-        txt = self._font_btn.render(label, True, txt_color)
-        rect = pygame.Rect(x, y, txt.get_width() + 44, 40)
-        bg = colors.ACCENT if primary and not disabled else colors.SURFACE
-        pygame.draw.rect(surface, bg, rect, border_radius=6)
-        if not primary:
-            pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=6)
-        surface.blit(txt, (x + 22, y + (rect.h - txt.get_height()) // 2))
+    def _draw_banner(self, surface: pygame.Surface, y: int, module_idx: int) -> pygame.Rect:
+        """The "continue course" banner for the module the student is playing through."""
+        rect = pygame.Rect(_PANEL_X, y, _PANEL_W, _BANNER_H)
+        pygame.draw.rect(surface, colors.ACCENT_BG, rect, border_radius=10)
+        pygame.draw.rect(surface, colors.ACCENT_BORDER, rect, 1, border_radius=10)
+        label = self._font_banner.render(self._strings.menu_continue_label, True, colors.TEXT_2)
+        surface.blit(label, (rect.left + 16, rect.centery - label.get_height() // 2))
+        arrow = self._font_banner.render("▶", True, colors.ACCENT_LIGHT)
+        arrow_x = rect.right - 16 - arrow.get_width()
+        surface.blit(arrow, (arrow_x, rect.centery - arrow.get_height() // 2))
+        title_x = rect.left + 16 + label.get_width() + 6
+        title_text = fit_text(
+            self._font_banner_title,
+            MODULES[module_idx].title(self._strings.language),
+            arrow_x - 12 - title_x,
+        )
+        title = self._font_banner_title.render(title_text, True, colors.TEXT)
+        surface.blit(title, (title_x, rect.centery - title.get_height() // 2))
         return rect
 
+    def _draw_tags(
+        self, surface: pygame.Surface, pos: tuple[int, int], lesson: Lesson
+    ) -> pygame.Rect:
+        """Lesson number, type (with its colour dot) and, when done, the completed tag."""
+        type_label = {
+            "arcade": self._strings.menu_type_arcade,
+            "lab": self._strings.menu_type_lab,
+            "puzzle": self._strings.menu_type_puzzle,
+        }[lesson.type]
+        tags: list[tuple[str, tuple[int, int, int], tuple[int, int, int] | None]] = [
+            (f"{self._strings.menu_lesson_prefix} {lesson_label(lesson.num)}", colors.TEXT_2, None),
+            (type_label, colors.TEXT_2, _TYPE_COLORS[lesson.type]),
+        ]
+        if lesson.num in self._completed:
+            tags.append((self._strings.menu_tag_done, colors.DONE, None))
+
+        x, y = pos
+        area = pygame.Rect(x, y, 0, 0)
+        for text, color, dot in tags:
+            surf = self._font_tag.render(text, True, color)
+            dot_w = 8 + 6 if dot is not None else 0
+            rect = pygame.Rect(
+                x, y, 2 * _TAG_PAD_X + dot_w + surf.get_width(), surf.get_height() + 2 * _TAG_PAD_Y
+            )
+            pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=6)
+            tx = rect.left + _TAG_PAD_X
+            if dot is not None:
+                pygame.draw.circle(surface, dot, (tx + 4, rect.centery), 4)
+                tx += dot_w
+            surface.blit(surf, (tx, rect.top + _TAG_PAD_Y))
+            area = area.union(rect) if area.w else rect
+            x = rect.right + 8
+        return area
+
+    # ── Hint bar ────────────────────────────────────────────────────────────
+
     def _draw_hintbar(self, surface: pygame.Surface) -> None:
-        by = _H - HINTBAR_H
-        pygame.draw.line(surface, colors.LINE, (0, by), (_W, by))
-        x = 20
-        for item in self._strings.menu_hintbar_items:
-            surf = self._font_hintbar.render(item, True, colors.TEXT_3)
-            surface.blit(surf, (x, by + (HINTBAR_H - surf.get_height()) // 2))
-            x += surf.get_width() + 20
+        top = _H - HINTBAR_H
+        pygame.draw.rect(surface, colors.CANVAS, (0, top, _W, HINTBAR_H))
+        pygame.draw.line(surface, colors.LINE, (0, top), (_W, top))
+        cy = top + HINTBAR_H // 2
+        x = _HINT_X
+        rects: list[pygame.Rect] = []
+        for key, label in self._strings.menu_hintbar_items:
+            cap = draw_keycap(surface, (x, cy - KEYCAP_H // 2), key)
+            text = self._font_hint.render(label, True, colors.TEXT_3)
+            text_rect = surface.blit(text, (cap.right + 6, cy - text.get_height() // 2))
+            rects.append(cap.union(text_rect))
+            x = text_rect.right + 18
+        self._hint_rects = rects

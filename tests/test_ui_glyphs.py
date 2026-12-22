@@ -20,11 +20,7 @@ STANDINS = ("^v", "<--", "-->", " -> ", "->", "<->", " >>", ">> ")
 
 def _strings_values(strings: Strings) -> Iterator[str]:
     for field in dataclasses.fields(strings):
-        value = getattr(strings, field.name)
-        if isinstance(value, str):
-            yield value
-        elif isinstance(value, tuple):
-            yield from (v for v in value if isinstance(v, str))
+        yield from _walk_strings(getattr(strings, field.name))
 
 
 @pytest.mark.parametrize("strings", [PL, EN], ids=["pl", "en"])
