@@ -8,7 +8,7 @@ from cognitive_data_arcade.engine.badges import (
     load_badge_icon,
     module_complete,
 )
-from cognitive_data_arcade.engine.fonts import get_font, get_font_medium
+from cognitive_data_arcade.engine.fonts import fit_text, get_font, get_font_medium
 from cognitive_data_arcade.engine.i18n import Strings, get_strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.engine.scrollbar import ScrollBar
@@ -565,15 +565,6 @@ def _row_for_lesson(lesson_num: object) -> int:
     return 0
 
 
-def _fit_text(font: pygame.font.Font, text: str, max_w: int) -> str:
-    """Return *text*, or its longest prefix plus an ellipsis that fits in *max_w* pixels."""
-    if font.size(text)[0] <= max_w:
-        return text
-    while text and font.size(text.rstrip() + "…")[0] > max_w:
-        text = text[:-1]
-    return text.rstrip() + "…"
-
-
 class LessonMenuScene(Scene):
     def __init__(
         self, profile_manager: ProfileManager, strings: Strings, selected: int | None = None
@@ -917,7 +908,7 @@ class LessonMenuScene(Scene):
                     else None
                 )
                 label_max = pill_x - 20 - 8 - (26 if icon else 0)
-                label = _fit_text(self._font_mod_header, label, label_max)
+                label = fit_text(self._font_mod_header, label, label_max)
                 txt = self._font_mod_header.render(label, True, _C_TEXT_DIM)
                 mid_y_h = sy + (vh - txt.get_height()) // 2
                 surface.blit(txt, (20, mid_y_h))

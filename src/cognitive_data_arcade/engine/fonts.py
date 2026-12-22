@@ -109,3 +109,12 @@ def _load_system_font(size: int) -> pygame.font.Font:
         if candidate in avail:
             return pygame.font.SysFont(candidate, size)
     return pygame.font.SysFont(None, size)
+
+
+def fit_text(font: pygame.font.Font, text: str, max_w: int) -> str:
+    """Return *text*, or its longest prefix plus an ellipsis that fits in *max_w* pixels."""
+    if font.size(text)[0] <= max_w:
+        return text
+    while text and font.size(text.rstrip() + "…")[0] > max_w:
+        text = text[:-1]
+    return text.rstrip() + "…"
