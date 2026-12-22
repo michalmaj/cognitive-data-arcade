@@ -3,6 +3,7 @@ from __future__ import annotations
 import pygame
 
 from cognitive_data_arcade.engine.colors import BG as _BG
+from cognitive_data_arcade.engine.colors import DIM, readable_on
 from cognitive_data_arcade.engine.colors import ORANGE as _ORANGE
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.i18n import Strings
@@ -13,7 +14,7 @@ from .concept_data import DISPLAY_NUM, MODULE_COLORS, MODULE_NAMES, _node_map, g
 _W, _H = 1024, 768
 
 _TEXT_LIGHT = (240, 240, 240)
-_TEXT_DIM = (100, 100, 140)
+_TEXT_DIM = DIM
 _DIVIDER = (30, 30, 60)
 _CONNECTED_DOT_R = 8
 
@@ -87,7 +88,7 @@ class ConceptDetailScene(Scene):
         pygame.draw.rect(surface, color, (_MARGIN - 6, 16, 6, _HEADER_H - 16))
 
         # Number badge
-        badge_surf = self._font_title.render(str(display), True, color)
+        badge_surf = self._font_title.render(str(display), True, readable_on(color, _BG))
         surface.blit(badge_surf, (_MARGIN + 4, 20))
 
         # Lesson name
@@ -95,7 +96,7 @@ class ConceptDetailScene(Scene):
         surface.blit(name_surf, (_MARGIN + 4 + badge_surf.get_width() + 14, 20))
 
         # Module label below
-        mod_surf = self._font_module.render(mod_name, True, color)
+        mod_surf = self._font_module.render(mod_name, True, readable_on(color, _BG))
         surface.blit(mod_surf, (_MARGIN + 4, 20 + badge_surf.get_height() + 4))
 
         pygame.draw.line(surface, _DIVIDER, (_MARGIN, _HEADER_H), (_W - _MARGIN, _HEADER_H), 1)
@@ -129,7 +130,7 @@ class ConceptDetailScene(Scene):
 
             # Node number + name
             node_label = f"{display}. {other_name}"
-            name_surf = self._font_conn_name.render(node_label, True, color)
+            name_surf = self._font_conn_name.render(node_label, True, readable_on(color, _BG))
             surface.blit(name_surf, (_MARGIN + _CONNECTED_DOT_R * 2 + 8, row_y + 2))
 
             # Reason text (may be long — truncate if needed)

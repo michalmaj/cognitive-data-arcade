@@ -7,6 +7,7 @@ import pygame
 
 from cognitive_data_arcade.engine import audio
 from cognitive_data_arcade.engine.colors import BG as _BG
+from cognitive_data_arcade.engine.colors import DIM, readable_on
 from cognitive_data_arcade.engine.colors import ORANGE as _ORANGE
 from cognitive_data_arcade.engine.fonts import get_font
 from cognitive_data_arcade.engine.i18n import Strings
@@ -41,7 +42,7 @@ _ZOOM_STEP = 1.12
 _LABEL_ZOOM_THRESHOLD = 1.3  # show all name labels at this zoom
 
 _TEXT_LIGHT = (240, 240, 240)
-_TEXT_DIM = (100, 100, 140)
+_TEXT_DIM = DIM
 _LINE_COLOR = (28, 28, 55)
 _LINE_ACTIVE = (70, 70, 120)
 _SELECTED_RING = (255, 220, 50)
@@ -66,7 +67,8 @@ def _lighten(color: tuple[int, int, int]) -> tuple[int, int, int]:
 
 
 def _darken(color: tuple[int, int, int]) -> tuple[int, int, int]:
-    return tuple(max(0, c - 60) for c in color)  # type: ignore[return-value]
+    # Scaling (not subtracting) keeps every module fill dark enough for a white number.
+    return tuple(round(c * 0.6) for c in color)  # type: ignore[return-value]
 
 
 def _compute_positions() -> dict[int, tuple[int, int]]:
@@ -284,7 +286,7 @@ class BigDataMapGame(Scene):
             line_h = self._font_module.get_height()
             y0 = my - (len(lines) * line_h) // 2
             for line in lines:
-                surf = self._font_module.render(line, True, color)
+                surf = self._font_module.render(line, True, readable_on(color, _BG))
                 surface.blit(surf, (mx - surf.get_width() // 2, y0))
                 y0 += line_h
 
@@ -318,21 +320,26 @@ class BigDataMapGame(Scene):
             is_connected = node.lesson_num in self._connected_nums
 
             if is_selected:
+                fill = color
                 pygame.draw.circle(surface, _SELECTED_RING, (sx, sy), sr + 4)
-                pygame.draw.circle(surface, color, (sx, sy), sr)
+                pygame.draw.circle(surface, fill, (sx, sy), sr)
                 pygame.draw.circle(surface, _SELECTED_RING, (sx, sy), sr, 2)
             elif is_hovered:
-                pygame.draw.circle(surface, _lighten(color), (sx, sy), sr)
+                fill = _lighten(color)
+                pygame.draw.circle(surface, fill, (sx, sy), sr)
                 pygame.draw.circle(surface, color, (sx, sy), sr, 2)
             elif is_connected:
-                pygame.draw.circle(surface, _darken(color), (sx, sy), sr)
+                fill = _darken(color)
+                pygame.draw.circle(surface, fill, (sx, sy), sr)
                 pygame.draw.circle(surface, _CONNECTED_RING, (sx, sy), sr, 2)
             else:
-                pygame.draw.circle(surface, _darken(color), (sx, sy), sr)
+                fill = _darken(color)
+                pygame.draw.circle(surface, fill, (sx, sy), sr)
                 pygame.draw.circle(surface, color, (sx, sy), sr, 1)
 
             display = DISPLAY_NUM.get(node.lesson_num, node.lesson_num)
-            num_surf = self._font_num.render(str(display), True, _TEXT_LIGHT)
+            num_col = readable_on(_TEXT_LIGHT, fill)
+            num_surf = self._font_num.render(str(display), True, num_col)
             surface.blit(
                 num_surf,
                 (sx - num_surf.get_width() // 2, sy - num_surf.get_height() // 2),
