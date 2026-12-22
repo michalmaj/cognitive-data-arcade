@@ -15,6 +15,7 @@ Visual refresh, part 1 — engine-wide typography. Students said the app looked 
 - **Fullscreen** — F11 now keeps the 1024×768 layout, scaled uniformly with black bars (letterbox), instead of stretching it. Mouse positions are mapped back to the canvas, so clicks, hovers and slider drags land where they appear.
 - **Polish diacritics** — Polish text that students read (menus, how-to-play screens, in-game labels and feedback, scenario and concept texts, lessons) now uses ą, ć, ę, ł, ń, ó, ś, ź, ż instead of plain ASCII ("Jezyk" → "Język"). Game data that games compute on (corpora, stop-word lists, lexicons, tokenizer presets) is unchanged for now.
 - **Real symbols** — ASCII stand-ins (`->`, `>=`, `*`, `>>`, `ESC`, `UP/DN`) are replaced with →, ≥, ★, ▶, Esc, ↑↓ where Inter supports them.
+- **Key names** — hints, how-to-play screens and instructions in every game write keys the way they are labelled (Enter, Esc, Tab, Backspace, Spacja / Space) and show arrow keys as ← → ↑↓, instead of ALL-CAPS stand-ins such as `ENTER`, `SPACJA`, `UP/DN` or `LEWO / PRAWO`.
 
 ### Removed
 
