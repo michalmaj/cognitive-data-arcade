@@ -76,7 +76,7 @@ class PhaseRevealScene(Scene):
                 y = _H // 2 - 60 + idx * 56
                 surface.blit(surf, (_W // 2 - surf.get_width() // 2, y))
         if self._t >= _HINT_T:
-            hint = get_font(14).render("[SPACJA]", True, _DIM)
+            hint = get_font(14).render("[Spacja]", True, _DIM)
             surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 50))
 
     def is_done(self) -> bool:

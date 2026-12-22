@@ -27,7 +27,7 @@ _CARDS = [
         [
             "Skąd pochodzi ta wiedza?",
             "",
-            "Każde kliknięcie SPACJI",
+            "Każde kliknięcie Spacji",
             "→ plik CSV → obliczenie → ten wynik.",
         ],
         0,
@@ -115,7 +115,7 @@ class PhaseConnectionScene(Scene):
             y_base += 24
 
         if self._t >= _ADVANCE_AFTER:
-            hint = get_font(14).render("[SPACJA]", True, _DIM)
+            hint = get_font(14).render("[Spacja]", True, _DIM)
             surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 50))
 
     def is_done(self) -> bool:

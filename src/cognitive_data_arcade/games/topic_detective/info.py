@@ -15,8 +15,8 @@ def get_game_info(strings: Strings) -> GameInfo:
             ],
             key_bindings=[
                 ("Klik", "wybierz odpowiedź"),
-                ("SPACJA", "zatwierdź odpowiedź"),
-                ("ESC", "pauza"),
+                ("Spacja", "zatwierdź odpowiedź"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -28,7 +28,7 @@ def get_game_info(strings: Strings) -> GameInfo:
         ],
         key_bindings=[
             ("Click", "select answer"),
-            ("SPACE", "submit answer"),
-            ("ESC", "pause"),
+            ("Space", "submit answer"),
+            ("Esc", "pause"),
         ],
     )

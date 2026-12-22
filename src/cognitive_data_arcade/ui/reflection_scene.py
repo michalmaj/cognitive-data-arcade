@@ -102,7 +102,7 @@ class ReflectionScene(Scene):
         surface.blit(title_surf, (14, 12))
 
         # ESC hint (top-right)
-        hint_text = "ESC — powrót" if lang == "pl" else "ESC — back"
+        hint_text = "Esc — powrót" if lang == "pl" else "Esc — back"
         hint_surf = self._font_hint.render(hint_text, True, _DIM)
         surface.blit(hint_surf, (w - hint_surf.get_width() - 14, 12))
 
@@ -188,9 +188,9 @@ class ReflectionScene(Scene):
 
         # Bottom hint
         bottom_hint = (
-            "Naciśnij ESC lub kliknij, żeby wrócić"
+            "Naciśnij Esc lub kliknij, żeby wrócić"
             if lang == "pl"
-            else "Press ESC or click to return"
+            else "Press Esc or click to return"
         )
         bh_surf = self._font_hint.render(bottom_hint, True, _DIM)
         surface.blit(bh_surf, (w // 2 - bh_surf.get_width() // 2, h - 40))

@@ -336,7 +336,7 @@ class PhaseMissionScene(Scene):
             btn = pygame.Rect(16, _H - 64, _LEFT_W - 32, 44)
             pygame.draw.rect(surface, (30, 10, 10), btn, border_radius=6)
             pygame.draw.rect(surface, _RED, btn, 2, border_radius=6)
-            bl = get_font(14).render("ZATWIERDŹ (SPACJA)", True, _WHITE)
+            bl = get_font(14).render("ZATWIERDŹ (Spacja)", True, _WHITE)
             surface.blit(
                 bl, (btn.centerx - bl.get_width() // 2, btn.centery - bl.get_height() // 2)
             )

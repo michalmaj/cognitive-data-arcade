@@ -82,7 +82,7 @@ class PhaseInterludeScene(Scene):
                 surface.blit(surf, (_W // 2 - surf.get_width() // 2, y))
             y += 48
 
-        hint = get_font(13).render("SPACJA aby kontynuować", True, (80, 80, 100))
+        hint = get_font(13).render("Spacja - kontynuuj", True, (80, 80, 100))
         surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 54))
 
     def is_done(self) -> bool:

@@ -16,8 +16,8 @@ def get_game_info(strings: Strings) -> GameInfo:
             ],
             key_bindings=[
                 ("Klik na pasek / kafelek", "konsumuj / zamieniaj / rekomenduj"),
-                ("SPACJA", "pomiń ekran przejścia"),
-                ("ESC", "pauza"),
+                ("Spacja", "pomiń ekran przejścia"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -29,7 +29,7 @@ def get_game_info(strings: Strings) -> GameInfo:
         ],
         key_bindings=[
             ("Click bar / tile", "consume / swap / recommend"),
-            ("SPACE", "skip interlude"),
-            ("ESC", "pause"),
+            ("Space", "skip interlude"),
+            ("Esc", "pause"),
         ],
     )

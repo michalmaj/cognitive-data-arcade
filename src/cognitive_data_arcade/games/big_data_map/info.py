@@ -10,25 +10,25 @@ def get_game_info(strings: Strings) -> GameInfo:
             title="Sieć Pojęć",
             description_lines=[
                 "Interaktywna sieć pojęć łącząca wszystkie 31 lekcji kursu.",
-                "Nawiguj strzałkami lub myszą. ENTER otwiera wybraną lekcję.",
+                "Nawiguj strzałkami lub myszą. Enter otwiera wybraną lekcję.",
                 "Krawędzie łączą lekcje dzielące wspólne pojęcia.",
             ],
             key_bindings=[
-                ("LEWO / PRAWO", "poprzednia / następna lekcja"),
-                ("ENTER", "otwórz lekcję w czytniku"),
-                ("ESC", "pauza"),
+                ("← / →", "poprzednia / następna lekcja"),
+                ("Enter", "otwórz lekcję w czytniku"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
         title="Concept Network",
         description_lines=[
             "An interactive concept network linking all 31 course lessons.",
-            "Navigate with arrow keys or mouse. ENTER opens the selected lesson.",
+            "Navigate with arrow keys or mouse. Enter opens the selected lesson.",
             "Edges connect lessons that share common concepts.",
         ],
         key_bindings=[
-            ("LEFT / RIGHT", "previous / next lesson"),
-            ("ENTER", "open lesson in reader"),
-            ("ESC", "pause"),
+            ("← / →", "previous / next lesson"),
+            ("Enter", "open lesson in reader"),
+            ("Esc", "pause"),
         ],
     )

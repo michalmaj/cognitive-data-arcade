@@ -119,7 +119,7 @@ class MiniRTScene(Scene):
             surface.blit(fix, (cx - fix.get_width() // 2, cy - fix.get_height() // 2))
         elif self._phase == _Phase.STIMULUS:
             pygame.draw.circle(surface, _WHITE, (cx, cy), self._CIRCLE_R)
-            hint = font.render("SPACJA", True, _DIM)
+            hint = font.render("Spacja", True, _DIM)
             surface.blit(hint, (cx - hint.get_width() // 2, cy + self._CIRCLE_R + 20))
         elif self._phase == _Phase.FEEDBACK:
             color = _GREEN if self._last_correct else _RED
@@ -355,9 +355,7 @@ class MiniFlankerScene(Scene):
         progress = get_font(28).render(f"{self._trial_idx + 1} / {MINI_TRIALS}", True, _DIM)
         surface.blit(progress, (w - progress.get_width() - 20, 20))
 
-        hint = get_font(28).render(
-            "strzałka LEWO / PRAWO = kierunek środkowej strzałki", True, _DIM
-        )
+        hint = get_font(28).render("strzałka ← / → = kierunek środkowej strzałki", True, _DIM)
         surface.blit(hint, (cx - hint.get_width() // 2, h - 50))
 
         if self._phase == _Phase.FIXATION:
@@ -471,7 +469,7 @@ class MiniGoNoGoScene(Scene):
             t = self._trials[self._trial_idx]
             color = _GREEN if t["trial_type"] == "go" else _RED
             pygame.draw.circle(surface, color, (cx, cy), self._CIRCLE_R)
-            label = "SPACJA" if t["trial_type"] == "go" else "NIE NACISKAJ"
+            label = "Spacja" if t["trial_type"] == "go" else "NIE NACISKAJ"
             lbl = get_font(30).render(label, True, _WHITE)
             surface.blit(lbl, (cx - lbl.get_width() // 2, cy + self._CIRCLE_R + 16))
         elif self._phase == _Phase.FEEDBACK:

@@ -219,9 +219,9 @@ class SyllabusScene(Scene):
     def _draw_footer(self, surface: pygame.Surface) -> None:
         is_pl = self._strings.language == "pl"
         hint_text = (
-            "ESC  powrót  |  kliknij akt aby przejść do intro"
+            "Esc  powrót  |  kliknij akt aby przejść do intro"
             if is_pl
-            else "ESC  back  |  click an act to open its intro"
+            else "Esc  back  |  click an act to open its intro"
         )
         hint = get_font(15).render(hint_text, True, _DIM)
         surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 26))

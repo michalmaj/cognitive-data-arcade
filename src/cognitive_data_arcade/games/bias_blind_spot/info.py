@@ -16,8 +16,8 @@ def get_game_info(strings: Strings) -> GameInfo:
             ],
             key_bindings=[
                 ("Klik na karty/panele", "wybór"),
-                ("SPACJA", "przejdź dalej"),
-                ("ESC", "pauza"),
+                ("Spacja", "przejdź dalej"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -29,7 +29,7 @@ def get_game_info(strings: Strings) -> GameInfo:
         ],
         key_bindings=[
             ("Click cards/panels", "choose"),
-            ("SPACE", "advance"),
-            ("ESC", "pause"),
+            ("Space", "advance"),
+            ("Esc", "pause"),
         ],
     )

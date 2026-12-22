@@ -15,12 +15,12 @@ def get_game_info(strings: Strings) -> GameInfo:
                 "Obserwuj jak N, efekt i szum wpływają na wyniki.",
             ],
             key_bindings=[
-                ("LEWO / PRAWO", "zmień wartość suwaka"),
-                ("TAB", "następny suwak"),
-                ("ENTER", "generuj dane"),
+                ("← / →", "zmień wartość suwaka"),
+                ("Tab", "następny suwak"),
+                ("Enter", "generuj dane"),
                 ("L", "legenda suwaków"),
                 ("H", "pomoc / intro"),
-                ("ESC", "pauza"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -31,11 +31,11 @@ def get_game_info(strings: Strings) -> GameInfo:
             "See how N, effect size, and noise shape the results.",
         ],
         key_bindings=[
-            ("LEFT / RIGHT", "adjust slider value"),
-            ("TAB", "next slider"),
-            ("ENTER", "generate data"),
+            ("← / →", "adjust slider value"),
+            ("Tab", "next slider"),
+            ("Enter", "generate data"),
             ("L", "slider legend"),
             ("H", "help / intro"),
-            ("ESC", "pause"),
+            ("Esc", "pause"),
         ],
     )

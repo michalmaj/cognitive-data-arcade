@@ -16,8 +16,8 @@ def get_game_info(strings: Strings) -> GameInfo:
             ],
             key_bindings=[
                 ("Klik na węzeł", "zaraź (Spreader) lub wylecz (Fact-Checker)"),
-                ("SPACJA", "pomiń ekran przejścia"),
-                ("ESC", "pauza"),
+                ("Spacja", "pomiń ekran przejścia"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -29,7 +29,7 @@ def get_game_info(strings: Strings) -> GameInfo:
         ],
         key_bindings=[
             ("Click node", "infect (Spreader) or cure (Fact-Checker)"),
-            ("SPACE", "skip interlude"),
-            ("ESC", "pause"),
+            ("Space", "skip interlude"),
+            ("Esc", "pause"),
         ],
     )

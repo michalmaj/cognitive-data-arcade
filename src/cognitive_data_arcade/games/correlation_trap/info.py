@@ -15,9 +15,9 @@ def get_game_info(strings: Strings) -> GameInfo:
                 "Faza C: zestawiaj dowolne pary zmiennych.",
             ],
             key_bindings=[
-                ("LEWO / PRAWO", "zmień fazę"),
+                ("← / →", "zmień fazę"),
                 ("PPM (prawy klik)", "kontekstowa pomoc"),
-                ("ESC", "pauza"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -29,8 +29,8 @@ def get_game_info(strings: Strings) -> GameInfo:
             "Phase C: pair any two variables in the sandbox.",
         ],
         key_bindings=[
-            ("LEFT / RIGHT", "change phase"),
+            ("← / →", "change phase"),
             ("Right-click", "contextual help"),
-            ("ESC", "pause"),
+            ("Esc", "pause"),
         ],
     )

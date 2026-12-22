@@ -116,7 +116,7 @@ class PhaseEngineerScene(Scene):
                     _DIM,
                 ),
                 ("", (0, 0, 0)),
-                ("SPACJA aby kontynuować", (60, 60, 80)),
+                ("Spacja - kontynuuj", (60, 60, 80)),
             ]
             from cognitive_data_arcade.games.bias_blind_spot.phase_interlude import (
                 PhaseInterludeScene,
@@ -223,7 +223,7 @@ class PhaseEngineerScene(Scene):
             )
 
         if self._show_advance:
-            sp = f11.render("SPACJA -- następna runda", True, (80, 80, 100))
+            sp = f11.render("Spacja -- następna runda", True, (80, 80, 100))
             surface.blit(sp, (_W // 2 - sp.get_width() // 2, _H - 40))
 
     def is_done(self) -> bool:

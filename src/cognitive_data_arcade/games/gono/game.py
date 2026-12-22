@@ -265,7 +265,7 @@ class GoNoGoGame(Scene):
 
         elif self._phase == _Phase.BETWEEN_BLOCKS:
             msg = self._font_hint.render(
-                "Block complete - SPACE to continue", True, (160, 160, 160)
+                "Block complete - Space to continue", True, (160, 160, 160)
             )
             surface.blit(msg, (cx - msg.get_width() // 2, cy - msg.get_height() // 2))
 

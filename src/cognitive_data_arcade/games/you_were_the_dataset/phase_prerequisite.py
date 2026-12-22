@@ -206,7 +206,7 @@ class PhasePrerequisiteScene(Scene):
         # Footer / Continue button
         if self._all_done and self._continue_rect:
             pygame.draw.rect(surface, _GREEN, self._continue_rect, border_radius=8)
-            cont = get_font(20).render("Kontynuuj  [SPACJA]", True, (0, 0, 0))
+            cont = get_font(20).render("Kontynuuj  [Spacja]", True, (0, 0, 0))
             surface.blit(
                 cont,
                 (

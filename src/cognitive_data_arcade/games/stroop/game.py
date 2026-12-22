@@ -379,7 +379,7 @@ class StroopGame(Scene):
             self._preset_rects.append(
                 pygame.Rect(x - 10, y - 4, surf.get_width() + 20, surf.get_height() + 8)
             )
-        hint = self._font_hint.render("UP/DN  navigate   SPACE/ENTER  select", True, _DIM)
+        hint = self._font_hint.render("↑↓  navigate   Space/Enter  select", True, _DIM)
         surface.blit(hint, (w // 2 - hint.get_width() // 2, h - _FOOTER_H))
 
     def _draw_instructions(self, surface: pygame.Surface, w: int, h: int) -> None:

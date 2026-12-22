@@ -182,7 +182,7 @@ class WordWeightFactoryScene(Scene):
                 pipe_surf.blit(arr, (tx + 2, rect.y + (rect.h - arr.get_height()) // 2))
                 tx += 18
 
-        hint = get_font(11).render("LEWO / PRAWO = zmień krok", True, _DIM)
+        hint = get_font(11).render("← / → = zmień krok", True, _DIM)
         pipe_surf.blit(hint, (_W - hint.get_width() - 12, (_PIPE_H - hint.get_height()) // 2))
         surface.blit(pipe_surf, (0, 0))
 

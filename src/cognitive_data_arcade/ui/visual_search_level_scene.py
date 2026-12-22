@@ -197,5 +197,5 @@ class VisualSearchLevelScene(Scene):
         pygame.draw.rect(surface, _SELECTED_COLOR, (_TILES_X - 12, active_y + 35, 4, 20))
 
         # Bottom hint
-        hint = font_hint.render("ENTER — start  |  ESC — wstecz", True, _DIM)
+        hint = font_hint.render("Enter — start  |  Esc — wstecz", True, _DIM)
         surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 50))

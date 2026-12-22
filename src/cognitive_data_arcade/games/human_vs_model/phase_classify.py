@@ -222,7 +222,7 @@ class PhaseClassifyScene(Scene):
             if self._round_score > 0:
                 delta = get_font(20).render(f"+{self._round_score} pkt", True, _GREEN)
                 surface.blit(delta, (16, _TOP_H + 380))
-            hint = get_font(11).render("SPACJA = następna runda", True, _DIM)
+            hint = get_font(11).render("Spacja = następna runda", True, _DIM)
             surface.blit(hint, (16, _H - 28))
 
     def _draw_right_panel(self, surface: pygame.Surface) -> None:

@@ -17,7 +17,7 @@ def get_game_info(strings: Strings) -> GameInfo:
                 ("Klik lewy panel", "dodaj węzeł lub krawędź"),
                 ("Random/Scale-free", "generuj prawą sieć"),
                 ("Od huba/Od peryferium", "uruchom spread"),
-                ("ESC", "pauza"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -31,6 +31,6 @@ def get_game_info(strings: Strings) -> GameInfo:
             ("Click left panel", "add node or edge"),
             ("Random/Scale-free", "generate right network"),
             ("From hub/periphery", "start spread"),
-            ("ESC", "pause"),
+            ("Esc", "pause"),
         ],
     )

@@ -159,7 +159,7 @@ class DailyChallengeScene(Scene):
             surface.blit(chip, (w // 2 - chip.get_width() // 2, 185))
         sub = get_font(22).render(self._strings.daily_subtitle, True, _DIM)
         surface.blit(sub, (w // 2 - sub.get_width() // 2, 240))
-        hint_text = "SPACJA - start" if self._strings.language == "pl" else "SPACE - start"
+        hint_text = "Spacja - start" if self._strings.language == "pl" else "Space - start"
         hint = get_font(18).render(hint_text, True, _DIM)
         surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 44))
 
@@ -222,7 +222,7 @@ class DailyChallengeScene(Scene):
             opt_y += btn_h + 10
 
         if self._selected is not None:
-            hint_text = "ENTER - potwierdź" if is_pl else "ENTER - confirm"
+            hint_text = "Enter - potwierdź" if is_pl else "Enter - confirm"
         else:
             hint_text = "[A/B/C/D] - wybierz" if is_pl else "[A/B/C/D] - choose"
         hint = get_font(16).render(hint_text, True, _DIM)
@@ -272,7 +272,7 @@ class DailyChallengeScene(Scene):
             surface.blit(ln_surf, (w // 2 - ln_surf.get_width() // 2, exp_y))
             exp_y += exp_font.get_height() + 4
 
-        hint_text = "SPACJA - dalej" if is_pl else "SPACE - next"
+        hint_text = "Spacja - dalej" if is_pl else "Space - next"
         hint = get_font(16).render(hint_text, True, _DIM)
         surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 36))
 

@@ -99,7 +99,7 @@ class PhaseApplicantScene(Scene):
             ("Czas zostać inżynierem modelu.", (39, 174, 96)),
             ("Będziesz usuwać cechy -- i obserwować bias.", (140, 140, 160)),
             ("", (0, 0, 0)),
-            ("SPACJA aby kontynuować", (60, 60, 80)),
+            ("Spacja - kontynuuj", (60, 60, 80)),
         ]
         self._next = PhaseInterludeScene(self._state, lines, "engineer")
         self._done = True
@@ -178,7 +178,7 @@ class PhaseApplicantScene(Scene):
         aha_s = f13.render(aha, True, _GOLD)
         surface.blit(aha_s, (bx + box_w // 2 - aha_s.get_width() // 2, by + 230))
 
-        hint = f11.render("SPACJA aby kontynuować", True, (80, 80, 100))
+        hint = f11.render("Spacja - kontynuuj", True, (80, 80, 100))
         surface.blit(hint, (bx + box_w // 2 - hint.get_width() // 2, by + box_h - 30))
 
     def draw(self, surface: pygame.Surface) -> None:

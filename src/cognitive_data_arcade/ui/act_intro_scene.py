@@ -100,7 +100,7 @@ class ActIntroScene(Scene):
             y += body_font.get_height() + 6
 
         # Hint at bottom
-        hint_text = "SPACJA - zaczynamy" if is_pl else "SPACE - let's go"
+        hint_text = "Spacja - zaczynamy" if is_pl else "Space - let's go"
         hint = get_font(18).render(hint_text, True, _DIM)
         surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 44))
 

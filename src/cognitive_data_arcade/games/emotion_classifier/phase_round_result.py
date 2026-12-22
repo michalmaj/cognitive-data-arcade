@@ -220,7 +220,7 @@ class PhaseRoundResultScene(Scene):
         btn = pygame.Rect(_W - 200, y + 2, 160, 44)
         pygame.draw.rect(surface, _PANEL, btn, border_radius=6)
         pygame.draw.rect(surface, _GREY, btn, 1, border_radius=6)
-        blbl = get_font(13).render("DALEJ (SPACJA)", True, _WHITE)
+        blbl = get_font(13).render("DALEJ (Spacja)", True, _WHITE)
         surface.blit(
             blbl, (btn.centerx - blbl.get_width() // 2, btn.centery - blbl.get_height() // 2)
         )

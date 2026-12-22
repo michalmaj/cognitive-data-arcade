@@ -126,7 +126,7 @@ class PhaseDomainPickerScene(Scene):
         hint = get_font(13).render("Replay: spróbuj innych domen po zakończeniu", True, _DIM)
         surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 40))
 
-        nav = get_font(13).render("Kliknij lub strzałki + ENTER", True, _DIM)
+        nav = get_font(13).render("Kliknij lub strzałki + Enter", True, _DIM)
         surface.blit(nav, (_W // 2 - nav.get_width() // 2, _H - 60))
 
     def is_done(self) -> bool:
