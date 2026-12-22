@@ -27,7 +27,7 @@ import tempfile
 from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -237,6 +237,7 @@ def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("howto-stroop", lambda pm, s: HowToPlayScene(stroop_info(s), s, None), (None,)),
         ("profile", lambda pm, s: ProfileScene(pm, s, LessonMenuScene(pm, s)), (None,)),
         ("fh-phase-b", lambda pm, s: PhaseBScene(fh_config.EASY, session_seed=1), _GENERIC_STEPS),
+        *_shared_entries(),
     ]
     for row, data in enumerate(_LESSON_DATA):
 
@@ -245,6 +246,65 @@ def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
 
         entries.append((f"lesson-{row + 1:02d}", _make, _GENERIC_STEPS))
     return entries
+
+
+def _shared_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
+    """Screens shared by every module: syllabus, act intros, quizzes, summaries."""
+    from dataclasses import replace
+    from datetime import date
+
+    from cognitive_data_arcade.engine.badges import SessionResult
+    from cognitive_data_arcade.lessons.lesson_03 import REFLECTION
+    from cognitive_data_arcade.ui.act_intro_scene import ActIntroScene
+    from cognitive_data_arcade.ui.daily_challenge_scene import DailyChallengeScene
+    from cognitive_data_arcade.ui.menu import LessonMenuScene
+    from cognitive_data_arcade.ui.module_complete_scene import ModuleCompleteScene
+    from cognitive_data_arcade.ui.module_runner_scene import ModuleRunnerScene
+    from cognitive_data_arcade.ui.onboarding_scene import OnboardingScene
+    from cognitive_data_arcade.ui.options_scene import OptionsScene
+    from cognitive_data_arcade.ui.quiz_scene import QuizScene
+    from cognitive_data_arcade.ui.reflection_scene import ReflectionScene
+    from cognitive_data_arcade.ui.reset_confirm_scene import ResetConfirmScene
+    from cognitive_data_arcade.ui.session_summary import SessionSummaryScene
+    from cognitive_data_arcade.ui.syllabus_scene import SyllabusScene
+
+    def summary(pm: Any, s: Any) -> object:
+        session = SessionResult(
+            task_name="reaction_time",
+            participant_id="p1",
+            session_id="s1",
+            total_trials=20,
+            correct_trials=18,
+            avg_reaction_time_ms=280.0,
+            min_reaction_time_ms=200.0,
+            max_reaction_time_ms=400.0,
+            arcade_points_earned=70,
+            science_points_earned=0,
+        )
+        before = replace(pm.load(), arcade_points=400)
+        after = replace(before, arcade_points=600)
+        return SessionSummaryScene(session, ["quick_reflex"], before, after, s, pm)
+
+    def menu(pm: Any, s: Any) -> object:
+        return LessonMenuScene(pm, s)
+
+    return [
+        ("syllabus", lambda pm, s: SyllabusScene(pm, s, menu(pm, s)), (None,)),
+        ("act-intro", lambda pm, s: ActIntroScene(0, pm, s, menu(pm, s)), (None,)),
+        ("quiz", lambda pm, s: QuizScene(1, pm, s, menu(pm, s)), (None, pygame.K_1)),
+        ("reflection", lambda pm, s: ReflectionScene(REFLECTION, s, menu(pm, s)), (None,)),
+        ("module-complete", lambda pm, s: ModuleCompleteScene(0, pm, s), (None,)),
+        ("module-runner", lambda pm, s: ModuleRunnerScene(0, pm, s), (None,)),
+        (
+            "daily-challenge",
+            lambda pm, s: DailyChallengeScene(pm, s, menu(pm, s), today=date(2026, 12, 22)),
+            (None, pygame.K_RETURN, pygame.K_1),
+        ),
+        ("reset-confirm", lambda pm, s: ResetConfirmScene(pm, s, menu(pm, s)), (None,)),
+        ("onboarding", lambda pm, s: OnboardingScene(pm), (None,)),
+        ("options", lambda pm, s: OptionsScene(pm, s, None), (None,)),
+        ("session-summary", summary, (None,)),
+    ]
 
 
 def _make_pm(tmp: Path, lang: str) -> object:
