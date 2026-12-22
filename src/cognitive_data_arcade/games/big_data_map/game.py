@@ -369,7 +369,13 @@ class BigDataMapGame(Scene):
         lang = self._strings.language if hasattr(self._strings, "language") else "pl"
         self._label_rects: list[pygame.Rect] = []
 
-        for _rect, node in self._node_by_pos:
+        # The selected and hovered labels go first, so they keep their natural spot
+        # and any neighbour that would cover them is the one that moves.
+        def _priority(entry: tuple[pygame.Rect, LessonNode]) -> int:
+            num = entry[1].lesson_num
+            return 0 if num == self._selected else 1 if num == self._hovered else 2
+
+        for _rect, node in sorted(self._node_by_pos, key=_priority):
             is_selected = node.lesson_num == self._selected
             is_hovered = node.lesson_num == self._hovered
             is_connected = node.lesson_num in self._connected_nums
@@ -409,10 +415,33 @@ class BigDataMapGame(Scene):
                 align = "right"
             else:
                 align = "center"
-            placed = _place_label(surfs, int(ax), ry, line_h, align)
-            if align == "center" and _block(placed).collidelist(self._label_rects) != -1:
-                # Two near-axis neighbours (e.g. 31 next to 1): move to this node's side.
-                placed = _place_label(surfs, int(ax), ry, line_h, "right" if ux < 0 else "left")
+            own_side = "right" if ux < 0 else "left"
+            other_side = "left" if own_side == "right" else "right"
+            # Outward shift by one block: up for the upper half, down otherwise.
+            shift = -total_h if uy < 0 else total_h
+            candidates = [
+                (align, ry),
+                (own_side, ry),
+                (other_side, ry),
+                (align, ry + shift),
+                (own_side, ry + shift),
+            ]
+            # Last resort: slide just below / above the first label it would cover.
+            first = _place_label(surfs, int(ax), ry, line_h, align)
+            hit = _block(first).collidelist(self._label_rects)
+            if hit != -1:
+                other = self._label_rects[hit]
+                candidates += [(align, other.bottom + 2), (align, other.top - total_h - 2)]
+            area = pygame.Rect(0, 0, _W, _H - _INFO_H)
+            options = [_place_label(surfs, int(ax), y, line_h, a) for a, y in candidates]
+            placed = next(
+                (
+                    o
+                    for o in options
+                    if area.contains(_block(o)) and _block(o).collidelist(self._label_rects) == -1
+                ),
+                options[0],
+            )
             for surf, rect in placed:
                 surface.blit(surf, rect)
             if placed:

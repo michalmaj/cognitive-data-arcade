@@ -383,13 +383,22 @@ def test_summary_draw_does_not_crash(tmp_path) -> None:
     game.draw(surface)
 
 
+def _all_selections() -> list[int]:
+    from cognitive_data_arcade.games.big_data_map.concept_data import CONCEPT_NODES
+
+    return [n.lesson_num for n in CONCEPT_NODES]
+
+
+@pytest.mark.parametrize("selected", _all_selections())
 @pytest.mark.parametrize("lang", ["pl", "en"])
-def test_default_view_name_labels_do_not_overlap(tmp_path, lang) -> None:
+def test_name_labels_do_not_overlap_for_any_selection(tmp_path, lang, selected) -> None:
     from cognitive_data_arcade.engine.i18n import get_strings
     from cognitive_data_arcade.games.big_data_map.game import BigDataMapGame
 
     pygame.font.init()
     game = BigDataMapGame(get_strings(lang), ProfileManager(tmp_path / "p.json"))
+    game._selected = selected
+    game._compute_connected()
     game.draw(pygame.Surface((1024, 768)))
     rects = game._label_rects
     assert len(rects) >= 2
