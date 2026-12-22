@@ -12,6 +12,7 @@ class _FakePM:
         device_uuid = "test-uuid"
         completed_lessons: list = []
         seen_intro: bool = False
+        last_lesson_num = None
 
     paths = AppPaths(
         profile_dir=__import__("pathlib").Path.home(),

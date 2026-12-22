@@ -16,6 +16,7 @@ class _FakePM:
         device_uuid = "test-uuid"
         completed_lessons: list = []
         seen_intro: bool = False
+        last_lesson_num = None
 
     def load(self):
         return self._Profile()

@@ -19,6 +19,7 @@ class _FakePM:
         current_module_idx = None
         streak_days = 0
         seen_intro = True
+        last_lesson_num = None
 
     def __init__(self):
         self._completed: list[int] = []
