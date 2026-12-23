@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pygame
 
+from cognitive_data_arcade.data.act_content import ACT_INTROS
 from cognitive_data_arcade.data.lesson_catalogue import (
     LESSONS,
     MODULES,
@@ -381,8 +382,7 @@ class LessonMenuScene(Scene):
         if 0 <= x < SIDEBAR_W and TOPBAR_H <= y < SIDEBAR_BOTTOM:
             return  # a gap in the strip, or empty space below the last tree item
         if self._play_btn_rect and self._play_btn_rect.collidepoint(x, y):
-            audio.play_sfx("select")
-            self._launch_selected_game()
+            self._activate_focus()  # the lesson's "Play", or the module card's button
         elif self._teoria_btn_rect and self._teoria_btn_rect.collidepoint(x, y):
             self._open_theory()
         elif (
@@ -669,41 +669,43 @@ class LessonMenuScene(Scene):
         else:
             pygame.draw.circle(surface, _TYPE_COLORS[lesson.type], (_MARK_X, cy), 4)
 
-    # ── Lesson panel ────────────────────────────────────────────────────────
+    # ── Panel ───────────────────────────────────────────────────────────────
 
     def _draw_panel(self, surface: pygame.Surface) -> None:
-        lesson = LESSONS[self._selected]
-        lang = self._strings.language
+        """The lesson panel, or the module card when a module header is focused."""
         rects: dict[str, pygame.Rect] = {}
-        x0, y = _PANEL_X, _PANEL_TOP
+        y = self._draw_panel_banner(surface, rects)
+        if self._focus.kind == "module":
+            self._draw_module_card(surface, self._focus.index, y, rects)
+        else:
+            self._draw_lesson_panel(surface, y, rects)
+        self._panel_rects = rects
 
+    def _draw_panel_banner(self, surface: pygame.Surface, rects: dict[str, pygame.Rect]) -> int:
+        """The "continue course" banner, when a module is in progress; returns the next y."""
+        y = _PANEL_TOP
         self._banner_module = _valid_module(self._pm.load().current_module_idx)
         self._banner_rect = None
         if self._banner_module is not None:
             self._banner_rect = self._draw_banner(surface, y, self._banner_module)
             rects["banner"] = self._banner_rect
             y = self._banner_rect.bottom + 32
+        return y
+
+    def _draw_lesson_panel(
+        self, surface: pygame.Surface, y: int, rects: dict[str, pygame.Rect]
+    ) -> None:
+        lesson = LESSONS[self._selected]
+        lang = self._strings.language
+        x0 = _PANEL_X
 
         rects["eyebrow"] = draw_eyebrow(surface, (x0, y), MODULES[lesson.module_idx].title(lang))
         y = rects["eyebrow"].bottom + 8
-
-        title_text = fit_text(self._font_title, lesson.name, _PANEL_W)
-        title = self._font_title.render(title_text, True, colors.TEXT)
-        rects["title"] = surface.blit(title, (x0, y))
+        rects["title"] = self._draw_title(surface, (x0, y), lesson.name)
         y = rects["title"].bottom + 10
-
         rects["tags"] = self._draw_tags(surface, (x0, y), lesson)
         y = rects["tags"].bottom + 16
-
-        desc = " ".join(lesson.desc(lang).split())
-        lines = wrap_text(desc, self._font_desc, _DESC_W)
-        desc_w = 0
-        for i, line in enumerate(lines):
-            surf = self._font_desc.render(line, True, colors.TEXT_2)
-            line_y = y + i * _DESC_LINE_H + (_DESC_LINE_H - surf.get_height()) // 2
-            surface.blit(surf, (x0, line_y))
-            desc_w = max(desc_w, surf.get_width())
-        rects["desc"] = pygame.Rect(x0, y, desc_w, len(lines) * _DESC_LINE_H)
+        rects["desc"] = self._draw_description(surface, (x0, y), lesson.desc(lang))
         y = rects["desc"].bottom + 26
 
         rects["play"] = draw_button(
@@ -718,7 +720,55 @@ class LessonMenuScene(Scene):
         )
         self._play_btn_rect = rects["play"]
         self._teoria_btn_rect = rects["theory"]
-        self._panel_rects = rects
+
+    def _draw_module_card(
+        self, surface: pygame.Surface, module_idx: int, y: int, rects: dict[str, pygame.Rect]
+    ) -> None:
+        """Module title, lesson count and progress, act description, "play the module"."""
+        lang = self._strings.language
+        act = ACT_INTROS[module_idx]
+        x0 = _PANEL_X
+
+        rects["eyebrow"] = draw_eyebrow(surface, (x0, y), MODULES[module_idx].title(lang))
+        y = rects["eyebrow"].bottom + 8
+        rects["title"] = self._draw_title(surface, (x0, y), act[f"short_title_{lang}"])
+        y = rects["title"].bottom + 10
+        rects["tags"] = self._draw_module_tags(surface, (x0, y), module_idx)
+        y = rects["tags"].bottom + 16
+        rects["desc"] = self._draw_description(surface, (x0, y), act[f"desc_{lang}"])
+        y = rects["desc"].bottom + 26
+
+        rects["play"] = draw_button(
+            surface, (x0, y), self._strings.menu_play_module, "primary", keycap="Enter"
+        )
+        self._play_btn_rect = rects["play"]
+        self._teoria_btn_rect = None
+
+    def _draw_title(self, surface: pygame.Surface, pos: tuple[int, int], text: str) -> pygame.Rect:
+        title = self._font_title.render(
+            fit_text(self._font_title, text, _PANEL_W), True, colors.TEXT
+        )
+        return surface.blit(title, pos)
+
+    def _draw_description(
+        self, surface: pygame.Surface, pos: tuple[int, int], text: str
+    ) -> pygame.Rect:
+        """*text* with its line breaks dropped, re-wrapped to the panel description width."""
+        x0, y = pos
+        lines = wrap_text(" ".join(text.split()), self._font_desc, _DESC_W)
+        desc_w = 0
+        for i, line in enumerate(lines):
+            surf = self._font_desc.render(line, True, colors.TEXT_2)
+            line_y = y + i * _DESC_LINE_H + (_DESC_LINE_H - surf.get_height()) // 2
+            surface.blit(surf, (x0, line_y))
+            desc_w = max(desc_w, surf.get_width())
+        return pygame.Rect(x0, y, desc_w, len(lines) * _DESC_LINE_H)
+
+    def _lessons_label(self, n: int) -> str:
+        """ "4 lekcje" / "5 lekcji" (Polish plural), "4 lessons"."""
+        few = n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14)
+        fmt = self._strings.menu_lessons_few_fmt if few else self._strings.menu_lessons_many_fmt
+        return fmt.format(n=n)
 
     def _draw_banner(self, surface: pygame.Surface, y: int, module_idx: int) -> pygame.Rect:
         """The "continue course" banner for the module the student is playing through."""
@@ -759,20 +809,56 @@ class LessonMenuScene(Scene):
         x, y = pos
         area = pygame.Rect(x, y, 0, 0)
         for text, color, dot in tags:
-            surf = self._font_tag.render(text, True, color)
-            dot_w = 8 + 6 if dot is not None else 0
-            rect = pygame.Rect(
-                x, y, 2 * _TAG_PAD_X + dot_w + surf.get_width(), surf.get_height() + 2 * _TAG_PAD_Y
-            )
-            pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=6)
-            tx = rect.left + _TAG_PAD_X
-            if dot is not None:
-                pygame.draw.circle(surface, dot, (tx + 4, rect.centery), 4)
-                tx += dot_w
-            surface.blit(surf, (tx, rect.top + _TAG_PAD_Y))
+            rect = self._draw_tag(surface, (x, y), text, color, dot=dot)
             area = area.union(rect) if area.w else rect
             x = rect.right + 8
         return area
+
+    def _draw_module_tags(
+        self, surface: pygame.Surface, pos: tuple[int, int], module_idx: int
+    ) -> pygame.Rect:
+        """Lesson count, then "3 / 6 ukończone" with its mini bar inside one tag."""
+        done, total = self._module_progress(module_idx)
+        count = self._draw_tag(surface, pos, self._lessons_label(total), colors.TEXT_2)
+        progress = self._draw_tag(
+            surface,
+            (count.right + 8, pos[1]),
+            self._module_caption(module_idx),
+            colors.TEXT_2,
+            bar_fraction=done / total,
+        )
+        return count.union(progress)
+
+    def _draw_tag(
+        self,
+        surface: pygame.Surface,
+        pos: tuple[int, int],
+        text: str,
+        color: tuple[int, int, int],
+        *,
+        dot: tuple[int, int, int] | None = None,
+        bar_fraction: float | None = None,
+    ) -> pygame.Rect:
+        """One outlined tag: optional colour dot, the text, optional 60×6 mini bar."""
+        surf = self._font_tag.render(text, True, color)
+        dot_w = 8 + 6 if dot is not None else 0
+        bar_w = 8 + _MODULE_BAR_W if bar_fraction is not None else 0
+        rect = pygame.Rect(
+            pos[0],
+            pos[1],
+            2 * _TAG_PAD_X + dot_w + surf.get_width() + bar_w,
+            surf.get_height() + 2 * _TAG_PAD_Y,
+        )
+        pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=6)
+        tx = rect.left + _TAG_PAD_X
+        if dot is not None:
+            pygame.draw.circle(surface, dot, (tx + 4, rect.centery), 4)
+            tx += dot_w
+        surface.blit(surf, (tx, rect.top + _TAG_PAD_Y))
+        if bar_fraction is not None:
+            bar = pygame.Rect(tx + surf.get_width() + 8, rect.centery - 3, _MODULE_BAR_W, 6)
+            draw_mini_bar(surface, bar, bar_fraction)
+        return rect
 
     # ── Hint bar ────────────────────────────────────────────────────────────
 

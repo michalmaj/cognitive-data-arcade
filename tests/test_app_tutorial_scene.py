@@ -68,3 +68,15 @@ def test_draw_does_not_crash():
     pygame.display.set_mode((800, 600), pygame.NOFRAME)
     scene, _ = _make_scene()
     scene.draw(pygame.display.get_surface())
+
+
+def test_tutorial_explains_tree_keys():
+    from cognitive_data_arcade.engine.i18n import PL
+
+    for strings in (EN, PL):
+        scene = AppTutorialScene(_FakePM(), strings)
+        rows = dict(scene._key_rows)
+        assert rows["← →"] == strings.app_tutorial_module
+        assert rows["+ −"] == strings.app_tutorial_expand_all
+    assert PL.app_tutorial_module == "zwiń / rozwiń moduł"
+    assert EN.app_tutorial_expand_all == "expand / collapse all"

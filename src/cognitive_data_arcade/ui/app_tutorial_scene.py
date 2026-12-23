@@ -43,6 +43,7 @@ class AppTutorialScene(Scene):
         self._key_rows: list[tuple[str, str]] = [
             ("↑↓", strings.app_tutorial_nav),
             ("← →", strings.app_tutorial_module),
+            ("+ −", strings.app_tutorial_expand_all),
             ("Enter", strings.app_tutorial_enter),
             ("T", strings.app_tutorial_theory),
             ("P", strings.app_tutorial_profile),
