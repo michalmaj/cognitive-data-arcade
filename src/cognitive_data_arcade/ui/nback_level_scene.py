@@ -86,6 +86,7 @@ class NBackLevelScene(Scene):
             self._strings,
             back_scene=pausable,
             esc_scene=NBackLevelScene(self._pm, self._strings),
+            lesson=10,
         )
         self._done = True
 

@@ -38,7 +38,7 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
 
             game_info = get_game_info(strings)
             pausable = _make_inner()
-            return make_how_to_play(pm, game_info, strings, back_scene=pausable)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
@@ -60,7 +60,7 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
             inner = ReactionTimeGame(DEFAULT_CONFIG, pm, strings, pid, sid, csv_path)
             game_info = get_game_info(strings)
             pausable = PausableGame(inner, game_info, lambda: _make(), strings, pm)
-            return make_how_to_play(pm, game_info, strings, back_scene=pausable)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
@@ -84,7 +84,7 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
             inner = DataCleaningScene(strings, pm)
             game_info = get_game_info(strings)
             pausable = PausableGame(inner, game_info, lambda: _make(), strings, pm)
-            return make_how_to_play(pm, game_info, strings, back_scene=pausable)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
@@ -99,7 +99,7 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
             inner = EDAScene(pm, strings)
             game_info = get_game_info(strings)
             pausable = PausableGame(inner, game_info, lambda: _make(), strings, pm)
-            return make_how_to_play(pm, game_info, strings, back_scene=pausable)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
@@ -161,7 +161,7 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
             inner = CognitiveDashboardModeScene(pm, strings)
             game_info = get_game_info(strings)
             pausable = PausableGame(inner, game_info, lambda: _make(), strings, pm)
-            return make_how_to_play(pm, game_info, strings, back_scene=pausable)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
@@ -178,7 +178,7 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
             inner = DistributionPlaygroundScene(pm, strings)
             game_info = get_game_info(strings)
             pausable = PausableGame(inner, game_info, lambda: _make(), strings, pm)
-            return make_how_to_play(pm, game_info, strings, back_scene=pausable)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
@@ -193,7 +193,7 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
             inner = CorrelationTrapScene(pm, strings)
             game_info = get_game_info(strings)
             pausable = PausableGame(inner, game_info, lambda: _make(), strings, pm)
-            return make_how_to_play(pm, game_info, strings, back_scene=pausable)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
@@ -208,7 +208,7 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
             inner = HypothesisArenaScene(pm, strings)
             game_info = get_game_info(strings)
             pausable = PausableGame(inner, game_info, lambda: _make(), strings, pm)
-            return make_how_to_play(pm, game_info, strings, back_scene=pausable)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
@@ -223,7 +223,7 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
             inner = PredictionSliderScene(pm, strings)
             game_info = get_game_info(strings)
             pausable = PausableGame(inner, game_info, lambda: _make(), strings, pm)
-            return make_how_to_play(pm, game_info, strings, back_scene=pausable)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
@@ -238,7 +238,7 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
             inner = FeatHunterScene(pm, strings)
             game_info = get_game_info(strings)
             pausable = PausableGame(inner, game_info, lambda: _make(), strings, pm)
-            return make_how_to_play(pm, game_info, strings, back_scene=pausable)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
@@ -292,7 +292,7 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
             inner = TextTokenizerLabScene(pm, strings)
             game_info = get_game_info(strings)
             pausable = PausableGame(inner, game_info, lambda: _make(), strings, pm)
-            return make_how_to_play(pm, game_info, strings, back_scene=pausable)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
@@ -307,7 +307,7 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
             inner = WordWeightFactoryScene(pm, strings)
             game_info = get_game_info(strings)
             pausable = PausableGame(inner, game_info, lambda: _make(), strings, pm)
-            return make_how_to_play(pm, game_info, strings, back_scene=pausable)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
@@ -374,7 +374,7 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
             inner = SocialNetworkScene(pm, strings)
             game_info = get_game_info(strings)
             pausable = PausableGame(inner, game_info, lambda: _make(), strings, pm)
-            return make_how_to_play(pm, game_info, strings, back_scene=pausable)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
@@ -430,7 +430,7 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
             inner = YouWereTheDatasetScene(pm, strings)
             game_info = get_game_info(strings)
             pausable = PausableGame(inner, game_info, lambda: _make(), strings, pm)
-            return make_how_to_play(pm, game_info, strings, back_scene=pausable)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
@@ -512,7 +512,9 @@ def game_factory_for_with_back(
             return PausableGame(inner_factory(), game_info, _restart, strings, pm)  # type: ignore[arg-type]
 
         pausable = _restart()
-        return make_how_to_play(pm, game_info, strings, back_scene=pausable, esc_scene=back_scene)  # type: ignore[arg-type]
+        return make_how_to_play(  # type: ignore[arg-type]
+            pm, game_info, strings, back_scene=pausable, esc_scene=back_scene, lesson=lesson_num
+        )
 
     if lesson_num == 4:
         # DataCleaningScene has its own INTRO phase, so HowToPlay is skipped here.

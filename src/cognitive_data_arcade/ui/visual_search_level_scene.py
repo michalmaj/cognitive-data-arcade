@@ -125,6 +125,7 @@ class VisualSearchLevelScene(Scene):
             self._strings,
             back_scene=pausable,
             esc_scene=VisualSearchLevelScene(self._pm, self._strings),
+            lesson=11,
         )
         self._done = True
 

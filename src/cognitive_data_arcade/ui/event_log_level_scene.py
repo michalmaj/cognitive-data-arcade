@@ -134,6 +134,7 @@ class EventLogLevelScene(Scene):
             strings,
             back_scene=pausable,
             esc_scene=EventLogLevelScene(pm, strings),
+            lesson=3,
         )
         self._done = True
 
