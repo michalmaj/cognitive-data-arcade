@@ -191,3 +191,40 @@ def test_wheel_does_nothing_while_the_toc_is_closed() -> None:
     scene = LessonReaderScene(4, PL, None)
     scene.handle_event(_wheel(-3))
     assert scene._idx == 0 and scene._toc_scrollbar.scroll == 0
+
+
+def test_toc_labels_are_fitted_once_not_every_frame(monkeypatch) -> None:
+    from cognitive_data_arcade.ui import lesson_reader
+
+    calls = []
+    real = lesson_reader._fit_text
+
+    def counting(font, text, max_px):  # type: ignore[no-untyped-def]
+        calls.append(text)
+        return real(font, text, max_px)
+
+    monkeypatch.setattr(lesson_reader, "_fit_text", counting)
+    scene = LessonReaderScene(4, PL, None)
+    scene.handle_event(_key(pygame.K_t))
+    _draw(scene)
+    calls.clear()
+    for _ in range(3):
+        scene.handle_event(_wheel(-1))
+        _draw(scene)
+    assert calls == []
+
+
+def test_fit_text_keeps_the_longest_prefix_that_fits() -> None:
+    from cognitive_data_arcade.engine.fonts import get_font_px
+    from cognitive_data_arcade.ui.lesson_reader import _fit_text
+
+    font = get_font_px(15)
+    text = "Surowe dane to hipoteza o tym, co się wydarzyło.\nSą produktem sprzętu."
+    assert _fit_text(font, "krótki", 300) == "krótki"
+    for max_px in (40, 120, 300):
+        fitted = _fit_text(font, text, max_px)
+        assert fitted.endswith("…") and "\n" not in fitted
+        assert font.size(fitted)[0] <= max_px
+        prefix = fitted[:-1]
+        longer = text.replace("\n", " ")[: len(prefix) + 1].rstrip() + "…"
+        assert font.size(longer)[0] > max_px or len(longer) <= len(fitted)

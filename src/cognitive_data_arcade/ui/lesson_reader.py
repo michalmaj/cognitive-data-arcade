@@ -91,6 +91,7 @@ _TOC_TEXT_PAD = 8
 _TOC_WHEEL_STEP = 40
 _TOC_BAR_W = 4
 _TOC_BAR_INSET = 5
+_TOC_ITEM_PREFIX = "  · "
 
 
 def _load_content(lesson_num: int, lang: str) -> list[tuple[str, str]]:
@@ -108,13 +109,22 @@ def _load_content(lesson_num: int, lang: str) -> list[tuple[str, str]]:
 
 
 def _fit_text(font: pygame.font.Font, text: str, max_px: int) -> str:
-    """Truncate *text* so that font.size(result)[0] <= max_px, adding '…' if needed."""
+    """Truncate *text* so that font.size(result)[0] <= max_px, adding '…' if needed.
+
+    Line breaks become spaces. The cut is found by binary search, because slide texts
+    run to 800 characters and trimming them one character at a time is slow.
+    """
     text = text.replace("\n", " ")
     if font.size(text)[0] <= max_px:
         return text
-    while text and font.size(text + "…")[0] > max_px:
-        text = text[:-1]
-    return text.rstrip() + "…"
+    lo, hi = 0, len(text)  # text[:lo] + "…" fits; text[:hi] + "…" does not
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if font.size(text[:mid] + "…")[0] <= max_px:
+            lo = mid
+        else:
+            hi = mid
+    return text[:lo].rstrip() + "…"
 
 
 class LessonReaderScene(Scene):
@@ -134,7 +144,7 @@ class LessonReaderScene(Scene):
         self._slides = _load_content(lesson_num, strings.language)
         self._idx = 0
 
-        # TOC state: entries are (slide index or None for a heading, text, y, height).
+        # TOC state: entries are (slide index or None for a heading, label, y, height).
         self._toc_open = False
         self._toc_item_rects: list[tuple[int, pygame.Rect]] = []
         self._toc_entries: list[tuple[int | None, str, int, int]] = []
@@ -252,6 +262,15 @@ class LessonReaderScene(Scene):
         height = min(y + 2 * _TOC_PAD, _TOC_MAX_BOTTOM - _TOC_TOP)
         self._toc_panel_rect = pygame.Rect(_W - _EDGE - _TOC_W, _TOC_TOP, _TOC_W, height)
         visible = height - 2 * _TOC_PAD
+
+        # Fit each item's label to its row once; the rows never change width.
+        font = get_font_px(_TOC_ITEM_PX)
+        max_w = self._toc_row_right(scrolls=y > visible) - _TOC_TEXT_PAD
+        max_w -= self._toc_panel_rect.left + _TOC_PAD + font.size(_TOC_ITEM_PREFIX)[0]
+        self._toc_entries = [
+            (idx, text if idx is None else _TOC_ITEM_PREFIX + _fit_text(font, text, max_w), y, h)
+            for idx, text, y, h in self._toc_entries
+        ]
         self._toc_scrollbar = ScrollBar(
             y,
             visible,
@@ -262,6 +281,11 @@ class LessonReaderScene(Scene):
             track=colors.SURFACE_2,
             thumb=colors.ACCENT_BORDER,
         )
+
+    def _toc_row_right(self, *, scrolls: bool) -> int:
+        """Right edge of an item row, leaving room for the scrollbar when there is one."""
+        bar = _TOC_BAR_INSET + _TOC_BAR_W if scrolls else 0
+        return self._toc_panel_rect.right - _TOC_ROW_INSET - bar
 
     def _toc_list_area(self) -> pygame.Rect:
         """The part of the panel the list scrolls in."""
@@ -582,7 +606,7 @@ class LessonReaderScene(Scene):
 
         area = self._toc_list_area()
         scrolls = self._toc_entries_height() > area.h
-        row_right = panel.right - _TOC_ROW_INSET - (_TOC_BAR_INSET + _TOC_BAR_W if scrolls else 0)
+        row_right = self._toc_row_right(scrolls=scrolls)
         row_left = panel.left + _TOC_ROW_INSET
         text_x = panel.left + _TOC_PAD
         font_heading = get_font_px(_TOC_HEADING_PX, "medium")
@@ -607,10 +631,7 @@ class LessonReaderScene(Scene):
                 pygame.draw.rect(surface, colors.ACCENT_BG, row, border_radius=_TOC_ROW_RADIUS)
             elif visible.collidepoint(mouse):
                 pygame.draw.rect(surface, colors.SURFACE_2, row, border_radius=_TOC_ROW_RADIUS)
-            prefix = "  · "
-            max_w = row.right - _TOC_TEXT_PAD - text_x - font_item.size(prefix)[0]
-            label = prefix + _fit_text(font_item, text, max_w)
-            rendered = font_item.render(label, True, colors.TEXT if active else colors.TEXT_2)
+            rendered = font_item.render(text, True, colors.TEXT if active else colors.TEXT_2)
             surface.blit(rendered, (text_x, top + (h - rendered.get_height()) // 2))
             self._toc_item_rects.append((slide_idx, visible))
         surface.set_clip(previous_clip)
