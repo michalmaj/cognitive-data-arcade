@@ -9,7 +9,7 @@ CONTENT: dict[str, dict[str, list[str]]] = {
             "Francis Galton (1886) — regresję liniową wynalazł Galton przy badaniu dziedziczenia wzrostu. Odkrył, że wzrost synów 'cofa się' w stronę średniej populacji — stąd nazwa 'regresja'. Karl Pearson sformalizował matematycznie metodę Galton w latach 90. XIX w.",
             "R² — miara dopasowania modelu. R² (R-squared) mierzy jaki procent zmienności y wyjaśnia model. R² = 1.0 to idealne dopasowanie, R² = 0.0 to brak związku. R² = 0.65 oznacza, że model wyjaśnia 65% zmienności y.",
             "Twierdzenie Gaussa-Markowa — pod standardowymi założeniami (liniowość, homoskedastyczność, brak autokorelacji, brak endogeniczności) szacownik OLS jest BLUE: Best Linear Unbiased Estimator — najlepszy liniowy nieobciążony estymator.",
-            "Reszty (residuals) — błędy predykcji. Reszta = y_rzeczywiste — y_przewidywane. Dobry model ma reszty losowe, bez wzorca. Wzorzec w resztach (np. krzywizna lub lejkowanie) sugeruje, że model liniowy jest nieodpowiedni lub wariancja nie jest stała.",
+            "Reszty (residuals) — błędy predykcji. Reszta = y_rzeczywiste - y_przewidywane. Dobry model ma reszty losowe, bez wzorca. Wzorzec w resztach (np. krzywizna lub lejkowanie) sugeruje, że model liniowy jest nieodpowiedni lub wariancja nie jest stała.",
             "Dystans Cooka (Cook, 1977) — formalna miara wpływu obserwacji na model. Łączy dźwignię (odległość od średniej x) z wielkością reszty. Wartości Cook's D > 1 sygnalizują obserwacje wymagające sprawdzenia. R.D. Cook wprowadził tę miarę, by móc identyfikować obserwacje diametralnie zmieniające wyniki.",
         ],
         "notes": [
@@ -29,7 +29,7 @@ CONTENT: dict[str, dict[str, list[str]]] = {
             "Francis Galton (1886) — linear regression was invented by Galton when studying height inheritance. He discovered that sons' heights 'regress' toward the population mean — hence the name 'regression'. Karl Pearson formalised Galton's method mathematically in the 1890s.",
             "R² — a measure of model fit. R² (R-squared) measures what percentage of y variability is explained by the model. R² = 1.0 is a perfect fit, R² = 0.0 means no relationship. R² = 0.65 means the model explains 65% of y's variability.",
             "The Gauss-Markov theorem — under standard assumptions (linearity, homoscedasticity, no autocorrelation, no endogeneity), the OLS estimator is BLUE: Best Linear Unbiased Estimator.",
-            "Residuals — prediction errors. Residual = y_actual — y_predicted. A good model has random residuals with no pattern. A pattern in residuals (e.g., curvature or funnelling) suggests the linear model is inappropriate or variance is not constant.",
+            "Residuals — prediction errors. Residual = y_actual - y_predicted. A good model has random residuals with no pattern. A pattern in residuals (e.g., curvature or funnelling) suggests the linear model is inappropriate or variance is not constant.",
             "Cook's Distance (Cook, 1977) — a formal measure of an observation's influence on the model. It combines leverage (distance from mean x) with residual magnitude. Cook's D > 1 flags observations that warrant investigation. R.D. Cook introduced this measure to identify observations that disproportionately change model results.",
         ],
         "notes": [

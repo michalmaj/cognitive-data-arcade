@@ -11,7 +11,15 @@ from cognitive_data_arcade.data.act_content import ACT_INTROS
 from cognitive_data_arcade.data.lesson_catalogue import LESSONS
 
 _LESSONS_DIR = Path(__file__).resolve().parents[1] / "src" / "cognitive_data_arcade" / "lessons"
-_MINUS = ("Q3 - Q1", "M1 - M2", "1 - beta", ") - RT(")  # real minus signs stay hyphens
+# Real minus signs stay hyphens. Each key fits the 8-character context window below.
+_MINUS = (
+    "Q3 - Q1",
+    "M1 - M2",
+    "1 - beta",
+    ") - RT(",
+    "czywiste - y_przew",  # y_rzeczywiste - y_przewidywane
+    "y_actual - y_pred",
+)
 
 
 def _content_strings() -> Iterator[tuple[int, str]]:
@@ -47,6 +55,8 @@ def test_minus_signs_stay_hyphens() -> None:
         "(1 - beta)",
         "RT(niezgodny) - RT(zgodny)",
         "RT(incongruent) - RT(congruent)",
+        "Reszta = y_rzeczywiste - y_przewidywane",
+        "Residual = y_actual - y_predicted",
     ):
         assert expr in texts, expr
 
