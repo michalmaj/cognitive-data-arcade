@@ -150,8 +150,12 @@ class Strings:
     lesson_theory: str
     lesson_notes: str
     lesson_tasks: str
-    lesson_reader_hint: str
-    lesson_reader_play_hint: str
+    reader_menu: str
+    reader_contents: str
+    reader_back: str
+    reader_next: str
+    reader_position_fmt: str
+    reader_task_fmt: str
     # Popups
     label_play_game: str
     label_theory_lesson: str
@@ -343,8 +347,12 @@ EN = Strings(
     lesson_theory="Theory",
     lesson_notes="Notes",
     lesson_tasks="Tasks",
-    lesson_reader_hint="Space / →  next    ←  back    Esc  menu",
-    lesson_reader_play_hint="Enter  play",
+    reader_menu="Menu",
+    reader_contents="Contents",
+    reader_back="Back",
+    reader_next="Next",
+    reader_position_fmt="{section} · {pos} of {total}",
+    reader_task_fmt="Task {pos} of {total}",
     label_play_game="Play",
     label_theory_lesson="Theory",
     label_esc_close="Esc - close",
@@ -542,8 +550,12 @@ PL = Strings(
     lesson_theory="Teoria",
     lesson_notes="Notatki",
     lesson_tasks="Zadania",
-    lesson_reader_hint="Spacja / →  dalej    ←  wstecz    Esc  menu",
-    lesson_reader_play_hint="Enter  graj",
+    reader_menu="Menu",
+    reader_contents="Spis",
+    reader_back="Wstecz",
+    reader_next="Dalej",
+    reader_position_fmt="{section} · {pos} z {total}",
+    reader_task_fmt="Zadanie {pos} z {total}",
     label_play_game="Graj",
     label_theory_lesson="Teoria",
     label_esc_close="Esc - zamknij",

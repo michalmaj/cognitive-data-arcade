@@ -83,3 +83,13 @@ def test_keycap_min_width() -> None:
     assert keycap_size("R", min_w=44)[0] == 44
     assert keycap_size("Backspace", min_w=44)[0] > 44
     assert draw_keycap(surf, (0, 0), "R", min_w=44).w == 44
+
+
+def test_keycap_first_puts_the_keycap_before_the_label() -> None:
+    assert button_size("Wstecz", "←", keycap_first=True) == button_size("Wstecz", "←")
+    for first in (True, False):
+        surf = pygame.Surface((300, 80))
+        surf.fill(colors.CANVAS)
+        rect = draw_button(surf, (10, 10), "Wstecz", "secondary", keycap="←", keycap_first=first)
+        at = surf.get_at((rect.left + 22, rect.centery))[:3]
+        assert (at == colors.KEYCAP_BORDER) is first
