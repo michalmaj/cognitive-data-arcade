@@ -140,3 +140,19 @@ def test_pause_help_has_no_esc_hint_and_closes() -> None:
     assert "esc" not in scene._rects
     scene.handle_event(_click((100, 700)))
     assert scene.is_done() and scene.next_scene() is None
+
+
+@pytest.mark.parametrize("strings", [PL, EN])
+def test_pause_help_button_says_back(strings: Strings) -> None:
+    from cognitive_data_arcade.ui.widgets import button_size
+
+    help_from_pause = HowToPlayScene(stroop_info(strings), strings, None)
+    help_from_pause.draw(pygame.Surface((1024, 768)))
+    assert help_from_pause._button_label() == (strings.howtoplay_back, "Esc")
+    assert help_from_pause._rects["start"].size == button_size(strings.howtoplay_back, "Esc")
+    before_game = HowToPlayScene(stroop_info(strings), strings, _Dummy())
+    assert before_game._button_label() == (strings.howtoplay_start, strings.howtoplay_start_key)
+
+
+def test_back_labels() -> None:
+    assert (PL.howtoplay_back, EN.howtoplay_back) == ("Wstecz", "Back")
