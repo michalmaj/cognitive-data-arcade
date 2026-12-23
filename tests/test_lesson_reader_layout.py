@@ -228,3 +228,26 @@ def test_fit_text_keeps_the_longest_prefix_that_fits() -> None:
         prefix = fitted[:-1]
         longer = text.replace("\n", " ")[: len(prefix) + 1].rstrip() + "…"
         assert font.size(longer)[0] > max_px or len(longer) <= len(fitted)
+
+
+def test_clicking_a_dot_opens_that_slide_of_the_section() -> None:
+    scene = LessonReaderScene(3, PL, None)
+    scene._idx = 8  # Teoria 9 z 9: the active pill is the rightmost dot
+    _draw(scene)
+    scene.handle_event(_click(scene._dot_rects[6].center))
+    assert scene._idx == 6
+    _draw(scene)
+    scene.handle_event(_click(scene._dot_rects[8].center))
+    assert scene._idx == 8
+    scene._jump_to_section("notes")  # notes start at slide 9
+    _draw(scene)
+    scene.handle_event(_click(scene._dot_rects[2].center))
+    assert scene._idx == 11
+
+
+def test_clicking_the_counter_of_a_long_section_does_nothing() -> None:
+    scene = LessonReaderScene(4, PL, None)  # 14 theory slides: counter instead of dots
+    scene._idx = 2
+    _draw(scene)
+    scene.handle_event(_click(scene._rects["dots"].center))
+    assert scene._idx == 2 and not scene.is_done()

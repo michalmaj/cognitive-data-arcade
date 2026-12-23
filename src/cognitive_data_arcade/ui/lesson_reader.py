@@ -73,6 +73,7 @@ _FOOT_MID = _FOOT_TOP + (768 - _FOOT_TOP) // 2
 _PLAY_GAP = 12
 _DOT, _PILL_W, _DOT_GAP = 7, 18, 6
 _MAX_DOTS = 12
+_DOT_HIT_H = 32  # the dots are 7 px tall; clicks within this band count as theirs
 _COUNTER_PX = 13
 
 # Table of contents: a panel under the Contents button whose list scrolls.
@@ -440,7 +441,21 @@ class LessonReaderScene(Scene):
             self._next = self._play_factory()
             self._done = True
             return
+        dots = self._rects.get("dots")
+        if dots is not None and dots.inflate(2 * _DOT_GAP, _DOT_HIT_H - dots.h).collidepoint(pos):
+            self._click_dots(pos[0])
+            return
         self._step(1 if pos[0] >= display.CANVAS_SIZE[0] // 2 else -1)
+
+    def _click_dots(self, x: int) -> None:
+        """Open the section's slide whose dot is nearest to *x*; the counter does nothing."""
+        if not self._dot_rects:
+            return
+        nearest = min(
+            range(len(self._dot_rects)), key=lambda i: abs(self._dot_rects[i].centerx - x)
+        )
+        _section, pos, _total = self._position()
+        self._idx += nearest - (pos - 1)
 
     def update(self, dt_ms: float) -> None:
         pass
