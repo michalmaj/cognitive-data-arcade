@@ -120,7 +120,12 @@ _LESSONS = [(lesson.num, lesson.name) for lesson in LESSONS]
 
 class LessonMenuScene(Scene):
     def __init__(
-        self, profile_manager: ProfileManager, strings: Strings, selected: int | None = None
+        self,
+        profile_manager: ProfileManager,
+        strings: Strings,
+        selected: int | None = None,
+        *,
+        focus_module: int | None = None,
     ) -> None:
         self._pm = profile_manager
         self._strings = strings
@@ -131,8 +136,12 @@ class LessonMenuScene(Scene):
         # Last focused lesson row: what menus rebuilt by other screens are given back.
         self._selected: int = row
         self._completed: set[int] = set(profile.completed_lessons)
-        self._expanded: frozenset[int] = self._initial_expanded(profile.menu_expanded_modules, row)
-        self._focus = Focus("lesson", row)
+        # A menu rebuilt by a screen opened from a focused module header keeps that focus.
+        header = _valid_module(focus_module)
+        self._expanded: frozenset[int] = self._initial_expanded(
+            profile.menu_expanded_modules, row, header_focus=header is not None
+        )
+        self._focus = Focus("module", header) if header is not None else Focus("lesson", row)
         self._items: list[TreeItem] = tree_items(self._expanded)
         total = content_height(self._items)
         self._scrollbar = ScrollBar(
@@ -183,20 +192,28 @@ class LessonMenuScene(Scene):
 
     # ── Tree state ──────────────────────────────────────────────────────────
 
-    def _initial_expanded(self, stored: object, row: int) -> frozenset[int]:
-        """The saved expanded modules (sanitised), always including *row*'s module.
+    def _initial_expanded(
+        self, stored: object, row: int, *, header_focus: bool = False
+    ) -> frozenset[int]:
+        """The saved expanded modules (sanitised), including *row*'s module if it is focused.
 
-        Nothing saved yet: only *row*'s module, and nothing is written. A saved set
-        that hides *row* gets its module added and saved, so the focus is visible.
+        Nothing saved yet: only *row*'s module, and nothing is written. When the lesson
+        *row* is focused, a saved set that hides it gets its module added and saved, so
+        the focus is visible; a focused header is always visible, so nothing changes.
         """
         module_idx = module_of_row(row)
         saved = sanitize_expanded(stored)
         if saved is None:
             return frozenset({module_idx})
-        if module_idx not in saved:
+        if not header_focus and module_idx not in saved:
             saved = saved | {module_idx}
             self._pm.set_menu_expanded(saved)
         return saved
+
+    def _back_menu(self) -> LessonMenuScene:
+        """A fresh copy of this menu for screens opened from it to return to."""
+        header = self._focus.index if self._focus.kind == "module" else None
+        return LessonMenuScene(self._pm, self._strings, self._selected, focus_module=header)
 
     def _item_rect(self, item: TreeItem) -> pygame.Rect:
         """Where *item* is on screen at the current scroll offset."""
@@ -257,6 +274,13 @@ class LessonMenuScene(Scene):
             changed = True
         if changed:
             audio.play_sfx("navigate")
+        self._scroll_focus_into_view()  # even a no-op key brings a scrolled-away focus back
+
+    def _key_set_expanded(self, expanded: frozenset[int]) -> None:
+        """+ / −: expand or collapse everything; a no-op still shows the focus."""
+        if self._set_expanded(expanded):
+            audio.play_sfx("navigate")
+        self._scroll_focus_into_view()
 
     def _strip_enabled(self, key: str) -> bool:
         """False when the strip button would change nothing."""
@@ -309,11 +333,9 @@ class LessonMenuScene(Scene):
         elif event.key == pygame.K_LEFT:
             self._apply_tree_move(*press_left(self._focus, self._expanded))
         elif event.key in _EXPAND_ALL_KEYS:
-            if self._set_expanded(ALL_MODULES):
-                audio.play_sfx("navigate")
+            self._key_set_expanded(ALL_MODULES)
         elif event.key in _COLLAPSE_ALL_KEYS:
-            if self._set_expanded(frozenset()):
-                audio.play_sfx("navigate")
+            self._key_set_expanded(frozenset())
         elif event.key == pygame.K_RETURN:
             self._activate_focus()
         elif event.key == pygame.K_t:
@@ -322,7 +344,7 @@ class LessonMenuScene(Scene):
         elif event.key == pygame.K_p:
             from cognitive_data_arcade.ui.profile_screen import ProfileScene
 
-            back = LessonMenuScene(self._pm, self._strings, self._selected)
+            back = self._back_menu()
             self._next = ProfileScene(self._pm, self._strings, back)
             self._done = True
         elif event.key == pygame.K_l:
@@ -340,13 +362,13 @@ class LessonMenuScene(Scene):
         elif event.key == pygame.K_o:
             from cognitive_data_arcade.ui.options_scene import OptionsScene
 
-            back = LessonMenuScene(self._pm, self._strings, self._selected)
+            back = self._back_menu()
             self._next = OptionsScene(self._pm, self._strings, back)
             self._done = True
         elif event.key == pygame.K_s:
             from cognitive_data_arcade.ui.syllabus_scene import SyllabusScene
 
-            back = LessonMenuScene(self._pm, self._strings, self._selected)
+            back = self._back_menu()
             self._next = SyllabusScene(self._pm, self._strings, back)
             self._done = True
         elif event.key == pygame.K_d:
@@ -408,7 +430,7 @@ class LessonMenuScene(Scene):
         from cognitive_data_arcade.ui.lesson_reader import LessonReaderScene
 
         lesson_num = LESSONS[self._selected].num
-        back = LessonMenuScene(self._pm, self._strings, self._selected)
+        back = self._back_menu()
         self._next = LessonReaderScene(
             lesson_num,
             self._strings,
@@ -422,7 +444,7 @@ class LessonMenuScene(Scene):
 
         audio.play_sfx("select")
         lesson_num = LESSONS[self._selected].num
-        back = LessonMenuScene(self._pm, self._strings, self._selected)
+        back = self._back_menu()
         scene = game_factory_for_with_back(lesson_num, self._pm, self._strings, back_scene=back)
         if scene is not None:
             self._next = scene
@@ -443,7 +465,7 @@ class LessonMenuScene(Scene):
         from cognitive_data_arcade.engine.pause import GameInfo, PausableGame
         from cognitive_data_arcade.ui.daily_challenge_scene import DailyChallengeScene
 
-        back = LessonMenuScene(self._pm, self._strings, self._selected)
+        back = self._back_menu()
         is_pl = self._strings.language == "pl"
         game_info = GameInfo(
             title=self._strings.daily_title,

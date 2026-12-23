@@ -232,3 +232,65 @@ def test_every_header_caption_counts_completed(tmp_path: Path) -> None:
     s = LessonMenuScene(pm, PL, 10)  # module 1 expanded, module 0 collapsed
     assert s._module_caption(0) == "1 / 5 ukończone"
     assert s._module_caption(1) == "0 / 6 ukończone"
+
+
+@pytest.mark.parametrize(
+    "key", [pygame.K_EQUALS, pygame.K_KP_PLUS, pygame.K_RIGHT, pygame.K_LEFT, pygame.K_UP]
+)
+def test_any_tree_key_brings_a_scrolled_away_focus_back(tmp_path: Path, key: int) -> None:
+    pm = _pm(tmp_path)
+    pm.set_menu_expanded(range(6))
+    s = LessonMenuScene(pm, PL, 30)
+    for _ in range(30):
+        s.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=1, x=0))
+    assert s._scrollbar.scroll == 0  # row 30 is off-screen now
+    s.handle_event(_key(key))
+    item = item_for(s._items, s._focus)
+    assert item is not None
+    r = s._item_rect(item)
+    assert r.top >= TREE_TOP and r.bottom <= SIDEBAR_BOTTOM
+
+
+def test_collapse_all_when_nothing_is_open_brings_focus_back(tmp_path: Path) -> None:
+    pm = _pm(tmp_path)
+    pm.set_menu_expanded([])
+    s = LessonMenuScene(pm, PL, 0)
+    s.handle_event(_key(pygame.K_MINUS))  # focus on header 0, everything collapsed
+    s.handle_event(_key(pygame.K_MINUS))  # changes nothing, must not raise
+    assert s._focus == Focus("module", 0) and s._expanded == frozenset()
+
+
+@pytest.mark.parametrize("key", [pygame.K_s, pygame.K_p, pygame.K_o])
+def test_menu_rebuilt_from_a_header_keeps_it_focused_and_collapsed(
+    tmp_path: Path, key: int
+) -> None:
+    pm = _pm(tmp_path)
+    s = LessonMenuScene(pm, PL, 2)
+    s.handle_event(_key(pygame.K_LEFT))  # focus header 0
+    s.handle_event(_key(pygame.K_LEFT))  # collapse module 0
+    s.handle_event(_key(pygame.K_DOWN))
+    s.handle_event(_key(pygame.K_DOWN))  # focus header 2
+    s.handle_event(_key(key))
+    nxt = s.next_scene()
+    assert nxt is not None
+    back = nxt._back  # type: ignore[attr-defined]
+    assert isinstance(back, LessonMenuScene)
+    assert back._focus == Focus("module", 2) and back._selected == 2
+    assert back._expanded == frozenset() and pm.load().menu_expanded_modules == []
+
+
+def test_header_focus_with_nothing_saved_keeps_the_default_view(tmp_path: Path) -> None:
+    pm = _pm(tmp_path)
+    s = LessonMenuScene(pm, PL, 12, focus_module=4)
+    assert s._focus == Focus("module", 4) and s._expanded == frozenset({2})
+    assert pm.load().menu_expanded_modules is None
+    item = item_for(s._items, s._focus)
+    assert item is not None
+    r = s._item_rect(item)
+    assert r.top >= TREE_TOP and r.bottom <= SIDEBAR_BOTTOM
+
+
+def test_invalid_focus_module_falls_back_to_the_lesson(tmp_path: Path) -> None:
+    for bad in (9, -1, True):
+        s = LessonMenuScene(_pm(tmp_path), PL, 12, focus_module=bad)
+        assert s._focus == Focus("lesson", 12) and 2 in s._expanded
