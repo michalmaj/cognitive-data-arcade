@@ -38,16 +38,22 @@ _PRIMARY_KEYCAP_TEXT = colors.TEXT
 _PRIMARY_KEYCAP_BG = (85, 88, 224)
 
 
-def keycap_size(label: str) -> tuple[int, int]:
-    """Size of a keycap showing *label*: 12 px text, 6 px padding, at least 20 px wide."""
+def keycap_size(label: str, min_w: int = _KEYCAP_MIN_W) -> tuple[int, int]:
+    """Size of a keycap showing *label*: 12 px text, 6 px padding, at least *min_w* wide."""
     text_w = get_font_px(_KEYCAP_PX).size(label)[0]
-    return max(_KEYCAP_MIN_W, text_w + 2 * _KEYCAP_PAD), KEYCAP_H
+    return max(min_w, text_w + 2 * _KEYCAP_PAD), KEYCAP_H
 
 
 def _draw_keycap(
-    surface: pygame.Surface, pos: tuple[int, int], label: str, bg: RGB, border: RGB, fg: RGB
+    surface: pygame.Surface,
+    pos: tuple[int, int],
+    label: str,
+    bg: RGB,
+    border: RGB,
+    fg: RGB,
+    min_w: int = _KEYCAP_MIN_W,
 ) -> pygame.Rect:
-    rect = pygame.Rect(pos, keycap_size(label))
+    rect = pygame.Rect(pos, keycap_size(label, min_w))
     pygame.draw.rect(surface, bg, rect, border_radius=_KEYCAP_RADIUS)
     pygame.draw.rect(surface, border, rect, 1, border_radius=_KEYCAP_RADIUS)
     # A 2 px bottom edge gives the key its "pressable" depth.
@@ -63,7 +69,12 @@ def _draw_keycap(
 
 
 def draw_keycap(
-    surface: pygame.Surface, pos: tuple[int, int], label: str, *, primary: bool = False
+    surface: pygame.Surface,
+    pos: tuple[int, int],
+    label: str,
+    *,
+    primary: bool = False,
+    min_w: int = _KEYCAP_MIN_W,
 ) -> pygame.Rect:
     """Draw a keycap with its top-left corner at *pos*; *primary* is the on-accent style."""
     if primary:
@@ -74,8 +85,11 @@ def draw_keycap(
             _PRIMARY_KEYCAP_BG,
             _PRIMARY_KEYCAP_BORDER,
             _PRIMARY_KEYCAP_TEXT,
+            min_w,
         )
-    return _draw_keycap(surface, pos, label, colors.SURFACE, colors.KEYCAP_BORDER, colors.TEXT)
+    return _draw_keycap(
+        surface, pos, label, colors.SURFACE, colors.KEYCAP_BORDER, colors.TEXT, min_w
+    )
 
 
 def button_size(label: str, keycap: str | None = None) -> tuple[int, int]:

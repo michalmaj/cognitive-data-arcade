@@ -74,3 +74,12 @@ def test_primary_keycap_text_meets_aa() -> None:
 
     ratio = colors.contrast_ratio(widgets._PRIMARY_KEYCAP_TEXT, widgets._PRIMARY_KEYCAP_BG)
     assert ratio >= 4.5
+
+
+def test_keycap_min_width() -> None:
+    from cognitive_data_arcade.ui.widgets import draw_keycap
+
+    surf = pygame.Surface((200, 40))
+    assert keycap_size("R", min_w=44)[0] == 44
+    assert keycap_size("Backspace", min_w=44)[0] > 44
+    assert draw_keycap(surf, (0, 0), "R", min_w=44).w == 44

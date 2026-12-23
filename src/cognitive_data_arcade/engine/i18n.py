@@ -107,7 +107,10 @@ class Strings:
     pause_hint_resume: str
     pause_hint_esc_back: str
     # How to play screen
-    howtoplay_hint_skip: str
+    howtoplay_controls: str
+    howtoplay_start: str
+    howtoplay_start_key: str
+    howtoplay_back_to_menu: str
     # N-Back Level Scene
     nback_level_title: str
     nback_level_1: str
@@ -301,7 +304,10 @@ EN = Strings(
     pause_quit="Quit",
     pause_hint_resume="Esc - resume",
     pause_hint_esc_back="Esc - back",
-    howtoplay_hint_skip="Space - skip",
+    howtoplay_controls="Controls",
+    howtoplay_start="Let's go",
+    howtoplay_start_key="Space",
+    howtoplay_back_to_menu="back to menu",
     nback_level_title="N-Back Memory Grid",
     nback_level_1="1-Back",
     nback_level_2="2-Back",
@@ -497,7 +503,10 @@ PL = Strings(
     pause_quit="Wyjdź",
     pause_hint_resume="Esc - wznów",
     pause_hint_esc_back="Esc - wróć",
-    howtoplay_hint_skip="Spacja - pomiń",
+    howtoplay_controls="Sterowanie",
+    howtoplay_start="Zaczynamy",
+    howtoplay_start_key="Spacja",
+    howtoplay_back_to_menu="wróć do menu",
     nback_level_title="N-Back Memory Grid",
     nback_level_1="1-Back",
     nback_level_2="2-Back",
