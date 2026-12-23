@@ -159,9 +159,12 @@ class TracingCanvas(pygame.Surface):
                 w, h = pygame.Rect(area).size
             else:
                 w, h = source.get_size()
-            rect = (int(x), int(y), int(w), int(h))
-            bg = bg_param if bg_param is not None else self._sample(rect)
-            self.blits.append(TextBlit(text, rect, color, bg, px))
+            # Only what the clip lets through is on screen (scrolled lists draw clipped).
+            visible = pygame.Rect(int(x), int(y), int(w), int(h)).clip(self.get_clip())
+            if visible.w and visible.h:
+                rect = (visible.x, visible.y, visible.w, visible.h)
+                bg = bg_param if bg_param is not None else self._sample(rect)
+                self.blits.append(TextBlit(text, rect, color, bg, px))
         return super().blit(source, dest, area, special_flags)
 
     def _sample(self, rect: tuple[int, int, int, int]) -> Color:
@@ -300,9 +303,16 @@ def _shared_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         pm.save(profile)
         return LessonMenuScene(pm, s)
 
+    def menu_all_expanded(pm: Any, s: Any) -> object:
+        """Every module open: the tree scrolls and the last lesson stays in view."""
+        pm.set_menu_expanded(range(6))
+        return LessonMenuScene(pm, s, 30)
+
     return [
         ("menu-busy", menu_busy, (None,)),
         ("menu-module-3", lambda pm, s: LessonMenuScene(pm, s, 12), (None,)),
+        ("menu-all-expanded", menu_all_expanded, (None,)),
+        ("menu-module-card", lambda pm, s: LessonMenuScene(pm, s, 5), (None, pygame.K_LEFT)),
         ("syllabus", lambda pm, s: SyllabusScene(pm, s, menu(pm, s)), (None,)),
         ("act-intro", lambda pm, s: ActIntroScene(0, pm, s, menu(pm, s)), (None,)),
         ("quiz", lambda pm, s: QuizScene(1, pm, s, menu(pm, s)), (None, pygame.K_1)),

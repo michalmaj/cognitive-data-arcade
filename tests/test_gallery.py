@@ -100,6 +100,8 @@ _SHARED_SCREENS = (
     "session-summary",
     "menu-busy",
     "menu-module-3",
+    "menu-all-expanded",
+    "menu-module-card",
 )
 
 
@@ -114,3 +116,22 @@ def test_shared_screens_have_no_text_issues(lang: str, tmp_path) -> None:
         if _PRIMARY_BUTTON not in i.detail
     ]
     assert problems == []
+
+
+def test_tracing_canvas_records_only_the_visible_part_of_clipped_text() -> None:
+    import pygame
+
+    from tools.gallery import _TRACE, TracingCanvas
+
+    pygame.font.init()
+    canvas = TracingCanvas((200, 200))
+    canvas.set_clip(pygame.Rect(0, 100, 200, 100))
+    text = pygame.Surface((50, 20))
+    _TRACE[id(text)] = ("18", (129, 136, 180), None, 13, text)
+    try:
+        canvas.blit(text, (10, 40))  # wholly above the clip: invisible
+        canvas.blit(text, (10, 90))  # straddles the clip edge
+        canvas.blit(text, (10, 150))  # wholly visible
+    finally:
+        del _TRACE[id(text)]
+    assert [b.rect for b in canvas.blits] == [(10, 100, 50, 10), (10, 150, 50, 20)]
