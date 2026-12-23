@@ -110,6 +110,7 @@ class Strings:
     howtoplay_controls: str
     howtoplay_start: str
     howtoplay_start_key: str
+    howtoplay_back: str
     howtoplay_back_to_menu: str
     # N-Back Level Scene
     nback_level_title: str
@@ -311,6 +312,7 @@ EN = Strings(
     howtoplay_controls="Controls",
     howtoplay_start="Let's go",
     howtoplay_start_key="Space",
+    howtoplay_back="Back",
     howtoplay_back_to_menu="back to menu",
     nback_level_title="N-Back Memory Grid",
     nback_level_1="1-Back",
@@ -514,6 +516,7 @@ PL = Strings(
     howtoplay_controls="Sterowanie",
     howtoplay_start="Zaczynamy",
     howtoplay_start_key="Spacja",
+    howtoplay_back="Wstecz",
     howtoplay_back_to_menu="wróć do menu",
     nback_level_title="N-Back Memory Grid",
     nback_level_1="1-Back",

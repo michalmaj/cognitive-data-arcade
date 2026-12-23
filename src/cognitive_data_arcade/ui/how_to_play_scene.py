@@ -223,16 +223,21 @@ class HowToPlayScene(Scene):
             surface.blit(rendered, (x, y + (line_h - rendered.get_height()) // 2))
             y += line_h
 
+    def _button_label(self) -> tuple[str, str]:
+        """(label, keycap) of the footer button.
+
+        Opened from the pause menu (no scene to start), the button goes back to it.
+        """
+        s = self._strings
+        if self._back_scene is None:
+            return s.howtoplay_back, "Esc"
+        return s.howtoplay_start, s.howtoplay_start_key
+
     def _draw_footer(self, surface: pygame.Surface) -> None:
         s = self._strings
-        w, h = button_size(s.howtoplay_start, s.howtoplay_start_key)
-        start = draw_button(
-            surface,
-            (_RIGHT - w, _FOOT_BOTTOM - h),
-            s.howtoplay_start,
-            "primary",
-            keycap=s.howtoplay_start_key,
-        )
+        label, key = self._button_label()
+        w, h = button_size(label, key)
+        start = draw_button(surface, (_RIGHT - w, _FOOT_BOTTOM - h), label, "primary", keycap=key)
         self._rects["start"] = start
         if self._esc_scene is None:
             return
