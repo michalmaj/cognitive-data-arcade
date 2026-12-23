@@ -104,6 +104,28 @@ _SHARED_SCREENS = (
     "menu-module-card",
 )
 
+_DESCRIPTION_SCREENS = (
+    "howto-stroop",
+    "howto-stroop-lesson",
+    "reader-03",
+    "reader-03-tasks",
+    "reader-31-long",
+    "reader-04-toc",
+)
+
+
+@pytest.mark.parametrize("lang", ["pl", "en"])
+def test_description_screens_have_no_text_issues(lang: str, tmp_path) -> None:
+    issues = render(tmp_path, lang=lang, only=list(_DESCRIPTION_SCREENS))
+    assert {key.split("/")[0] for key in issues} == set(_DESCRIPTION_SCREENS)
+    problems = [
+        (key, i.kind, i.text, i.detail)
+        for key, found in issues.items()
+        for i in found
+        if _PRIMARY_BUTTON not in i.detail
+    ]
+    assert problems == []
+
 
 @pytest.mark.parametrize("lang", ["pl", "en"])
 def test_shared_screens_have_no_text_issues(lang: str, tmp_path) -> None:
@@ -153,3 +175,25 @@ def test_tracing_canvas_without_clip_still_reports_text_past_the_edge() -> None:
         del _TRACE[id(text)]
     assert [b.rect for b in canvas.blits] == [(1000, 10, 100, 20), (1100, 10, 100, 20)]
     assert [i.kind for i in find_issues(canvas.blits, CANVAS, ok)] == ["clipped", "clipped"]
+
+
+def test_tracing_canvas_forgets_text_covered_by_a_later_fill() -> None:
+    import pygame
+
+    from tools.gallery import _TRACE, TracingCanvas, _patched
+
+    pygame.font.init()
+    canvas = TracingCanvas((300, 200))
+    text = pygame.Surface((100, 20))
+    _TRACE[id(text)] = ("slide", (217, 220, 245), None, 20, text)
+    try:
+        canvas.blit(text, (10, 10))  # will be covered completely
+        canvas.blit(text, (10, 60))  # its right part will be covered (a dropdown panel)
+        canvas.blit(text, (10, 150))  # stays visible
+    finally:
+        del _TRACE[id(text)]
+    with _patched():
+        pygame.draw.rect(canvas, (22, 24, 40), pygame.Rect(0, 0, 300, 40))
+        pygame.draw.rect(canvas, (22, 24, 40), pygame.Rect(60, 45, 240, 60))
+        pygame.draw.rect(canvas, (35, 38, 63), pygame.Rect(0, 140, 300, 40), 1)  # outline only
+    assert [b.rect for b in canvas.blits] == [(10, 60, 50, 20), (10, 150, 100, 20)]

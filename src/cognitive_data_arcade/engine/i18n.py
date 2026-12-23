@@ -107,7 +107,10 @@ class Strings:
     pause_hint_resume: str
     pause_hint_esc_back: str
     # How to play screen
-    howtoplay_hint_skip: str
+    howtoplay_controls: str
+    howtoplay_start: str
+    howtoplay_start_key: str
+    howtoplay_back_to_menu: str
     # N-Back Level Scene
     nback_level_title: str
     nback_level_1: str
@@ -147,8 +150,12 @@ class Strings:
     lesson_theory: str
     lesson_notes: str
     lesson_tasks: str
-    lesson_reader_hint: str
-    lesson_reader_play_hint: str
+    reader_menu: str
+    reader_contents: str
+    reader_back: str
+    reader_next: str
+    reader_position_fmt: str
+    reader_task_fmt: str
     # Popups
     label_play_game: str
     label_theory_lesson: str
@@ -301,7 +308,10 @@ EN = Strings(
     pause_quit="Quit",
     pause_hint_resume="Esc - resume",
     pause_hint_esc_back="Esc - back",
-    howtoplay_hint_skip="Space - skip",
+    howtoplay_controls="Controls",
+    howtoplay_start="Let's go",
+    howtoplay_start_key="Space",
+    howtoplay_back_to_menu="back to menu",
     nback_level_title="N-Back Memory Grid",
     nback_level_1="1-Back",
     nback_level_2="2-Back",
@@ -337,8 +347,12 @@ EN = Strings(
     lesson_theory="Theory",
     lesson_notes="Notes",
     lesson_tasks="Tasks",
-    lesson_reader_hint="Space / →  next    ←  back    Esc  menu",
-    lesson_reader_play_hint="Enter  play",
+    reader_menu="Menu",
+    reader_contents="Contents",
+    reader_back="Back",
+    reader_next="Next",
+    reader_position_fmt="{section} · {pos} of {total}",
+    reader_task_fmt="Task {pos} of {total}",
     label_play_game="Play",
     label_theory_lesson="Theory",
     label_esc_close="Esc - close",
@@ -497,7 +511,10 @@ PL = Strings(
     pause_quit="Wyjdź",
     pause_hint_resume="Esc - wznów",
     pause_hint_esc_back="Esc - wróć",
-    howtoplay_hint_skip="Spacja - pomiń",
+    howtoplay_controls="Sterowanie",
+    howtoplay_start="Zaczynamy",
+    howtoplay_start_key="Spacja",
+    howtoplay_back_to_menu="wróć do menu",
     nback_level_title="N-Back Memory Grid",
     nback_level_1="1-Back",
     nback_level_2="2-Back",
@@ -533,8 +550,12 @@ PL = Strings(
     lesson_theory="Teoria",
     lesson_notes="Notatki",
     lesson_tasks="Zadania",
-    lesson_reader_hint="Spacja / →  dalej    ←  wstecz    Esc  menu",
-    lesson_reader_play_hint="Enter  graj",
+    reader_menu="Menu",
+    reader_contents="Spis",
+    reader_back="Wstecz",
+    reader_next="Dalej",
+    reader_position_fmt="{section} · {pos} z {total}",
+    reader_task_fmt="Zadanie {pos} z {total}",
     label_play_game="Graj",
     label_theory_lesson="Teoria",
     label_esc_close="Esc - zamknij",

@@ -129,6 +129,7 @@ class GoNoGoLevelScene(Scene):
             self._strings,
             back_scene=pausable,
             esc_scene=GoNoGoLevelScene(self._pm, self._strings),
+            lesson=9,
         )
         self._done = True
 

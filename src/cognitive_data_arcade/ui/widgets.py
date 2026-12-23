@@ -38,16 +38,22 @@ _PRIMARY_KEYCAP_TEXT = colors.TEXT
 _PRIMARY_KEYCAP_BG = (85, 88, 224)
 
 
-def keycap_size(label: str) -> tuple[int, int]:
-    """Size of a keycap showing *label*: 12 px text, 6 px padding, at least 20 px wide."""
+def keycap_size(label: str, min_w: int = _KEYCAP_MIN_W) -> tuple[int, int]:
+    """Size of a keycap showing *label*: 12 px text, 6 px padding, at least *min_w* wide."""
     text_w = get_font_px(_KEYCAP_PX).size(label)[0]
-    return max(_KEYCAP_MIN_W, text_w + 2 * _KEYCAP_PAD), KEYCAP_H
+    return max(min_w, text_w + 2 * _KEYCAP_PAD), KEYCAP_H
 
 
 def _draw_keycap(
-    surface: pygame.Surface, pos: tuple[int, int], label: str, bg: RGB, border: RGB, fg: RGB
+    surface: pygame.Surface,
+    pos: tuple[int, int],
+    label: str,
+    bg: RGB,
+    border: RGB,
+    fg: RGB,
+    min_w: int = _KEYCAP_MIN_W,
 ) -> pygame.Rect:
-    rect = pygame.Rect(pos, keycap_size(label))
+    rect = pygame.Rect(pos, keycap_size(label, min_w))
     pygame.draw.rect(surface, bg, rect, border_radius=_KEYCAP_RADIUS)
     pygame.draw.rect(surface, border, rect, 1, border_radius=_KEYCAP_RADIUS)
     # A 2 px bottom edge gives the key its "pressable" depth.
@@ -63,7 +69,12 @@ def _draw_keycap(
 
 
 def draw_keycap(
-    surface: pygame.Surface, pos: tuple[int, int], label: str, *, primary: bool = False
+    surface: pygame.Surface,
+    pos: tuple[int, int],
+    label: str,
+    *,
+    primary: bool = False,
+    min_w: int = _KEYCAP_MIN_W,
 ) -> pygame.Rect:
     """Draw a keycap with its top-left corner at *pos*; *primary* is the on-accent style."""
     if primary:
@@ -74,12 +85,20 @@ def draw_keycap(
             _PRIMARY_KEYCAP_BG,
             _PRIMARY_KEYCAP_BORDER,
             _PRIMARY_KEYCAP_TEXT,
+            min_w,
         )
-    return _draw_keycap(surface, pos, label, colors.SURFACE, colors.KEYCAP_BORDER, colors.TEXT)
+    return _draw_keycap(
+        surface, pos, label, colors.SURFACE, colors.KEYCAP_BORDER, colors.TEXT, min_w
+    )
 
 
-def button_size(label: str, keycap: str | None = None) -> tuple[int, int]:
-    """Size of a button: 16 px Medium label, 22 px padding, optional keycap after a 10 px gap."""
+def button_size(
+    label: str, keycap: str | None = None, *, keycap_first: bool = False
+) -> tuple[int, int]:
+    """Size of a button: 16 px Medium label, 22 px padding, optional keycap 10 px away.
+
+    *keycap_first* only moves the keycap before the label; the width is the same.
+    """
     width = get_font_px(_BUTTON_PX, "medium").size(label)[0] + 2 * _BUTTON_PAD
     if keycap is not None:
         width += _BUTTON_GAP + keycap_size(keycap)[0]
@@ -92,8 +111,13 @@ def draw_button(
     label: str,
     kind: ButtonKind,
     keycap: str | None = None,
+    *,
+    keycap_first: bool = False,
 ) -> pygame.Rect:
-    """Draw a primary, secondary or disabled button with its top-left corner at *pos*."""
+    """Draw a primary, secondary or disabled button with its top-left corner at *pos*.
+
+    With *keycap_first* the keycap comes before the label ("← Back").
+    """
     rect = pygame.Rect(pos, button_size(label, keycap))
     if kind == "primary":
         pygame.draw.rect(surface, colors.ACCENT, rect, border_radius=_BUTTON_RADIUS)
@@ -104,9 +128,13 @@ def draw_button(
         fg = colors.ACCENT_LIGHT if kind == "secondary" else colors.TEXT_3
     text = get_font_px(_BUTTON_PX, "medium").render(label, True, fg)
     x = rect.left + _BUTTON_PAD
+    if keycap is not None and keycap_first:
+        kx = x
+        x += keycap_size(keycap)[0] + _BUTTON_GAP
+    else:
+        kx = x + text.get_width() + _BUTTON_GAP
     surface.blit(text, (x, rect.centery - text.get_height() // 2))
     if keycap is not None:
-        kx = x + text.get_width() + _BUTTON_GAP
         ky = rect.centery - KEYCAP_H // 2
         if kind == "primary":
             draw_keycap(surface, (kx, ky), keycap, primary=True)

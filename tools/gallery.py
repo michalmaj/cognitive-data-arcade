@@ -25,7 +25,7 @@ import random
 import sys
 import tempfile
 from collections.abc import Callable, Iterator
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
 
@@ -171,6 +171,33 @@ class TracingCanvas(pygame.Surface):
                 self.blits.append(TextBlit(text, rect, color, bg, px))
         return super().blit(source, dest, area, special_flags)
 
+    def occlude(self, cover: pygame.Rect) -> None:
+        """Forget text that an opaque fill drawn later hides, or trim it to what shows.
+
+        A dropdown panel covers the right part of a line below it, so a fill that spans
+        the text's full height trims it from one side (and one spanning its full width
+        trims it from the top or bottom). Anything else is kept as it was.
+        """
+        kept: list[TextBlit] = []
+        for b in self.blits:
+            r = pygame.Rect(b.rect)
+            if cover.contains(r):
+                continue
+            if r.colliderect(cover):
+                if cover.top <= r.top and cover.bottom >= r.bottom:
+                    if cover.left <= r.left:
+                        r.update(cover.right, r.top, r.right - cover.right, r.h)
+                    elif cover.right >= r.right:
+                        r.update(r.left, r.top, cover.left - r.left, r.h)
+                elif cover.left <= r.left and cover.right >= r.right:
+                    if cover.top <= r.top:
+                        r.update(r.left, cover.bottom, r.w, r.bottom - cover.bottom)
+                    elif cover.bottom >= r.bottom:
+                        r.update(r.left, r.top, r.w, cover.top - r.top)
+                b = replace(b, rect=(r.x, r.y, r.w, r.h))
+            kept.append(b)
+        self.blits = kept
+
     def _sample(self, rect: tuple[int, int, int, int]) -> Color:
         r = pygame.Rect(rect).clip(self.get_rect())
         if r.w == 0 or r.h == 0:
@@ -185,13 +212,23 @@ def _patched() -> Iterator[None]:
 
     saved_audio = {n: getattr(audio, n) for n in ("play_sfx", "play_music", "stop_music")}
     saved_font = pygame.font.Font
+    saved_rect = pygame.draw.rect
+
+    def occluding_rect(surface, color, rect, width=0, *args, **kwargs):  # type: ignore[no-untyped-def]
+        drawn = saved_rect(surface, color, rect, width, *args, **kwargs)
+        if width == 0 and isinstance(surface, TracingCanvas):
+            surface.occlude(drawn)
+        return drawn
+
     try:
         for name in saved_audio:
             setattr(audio, name, lambda *_a, **_k: None)
         pygame.font.Font = TracingFont  # type: ignore[misc]
+        pygame.draw.rect = occluding_rect
         fonts.reset()
         yield
     finally:
+        pygame.draw.rect = saved_rect
         pygame.font.Font = saved_font  # type: ignore[misc]
         for name, fn in saved_audio.items():
             setattr(audio, name, fn)
@@ -224,6 +261,18 @@ _GENERIC_STEPS: tuple[int | None, ...] = (
 )
 
 
+def _reader_at(num: int, s: object, idx: int | None, *, section: str | None = None) -> object:
+    """A lesson reader opened at slide *idx*, or at the first slide of *section*."""
+    from cognitive_data_arcade.ui.lesson_reader import LessonReaderScene
+
+    scene = LessonReaderScene(num, s, None, play_factory=lambda: None)  # type: ignore[arg-type,return-value]
+    if section is not None:
+        scene._jump_to_section(section)
+    elif idx is not None:
+        scene._idx = idx
+    return scene
+
+
 def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
     from cognitive_data_arcade.data.lesson_catalogue import LESSONS
     from cognitive_data_arcade.games.feature_hunter import config as fh_config
@@ -243,6 +292,16 @@ def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
             (None, pygame.K_RIGHT, pygame.K_RIGHT),
         ),
         ("howto-stroop", lambda pm, s: HowToPlayScene(stroop_info(s), s, None), (None,)),
+        (
+            "howto-stroop-lesson",
+            lambda pm, s: HowToPlayScene(
+                stroop_info(s), s, None, esc_scene=LessonMenuScene(pm, s), lesson=7
+            ),
+            (None,),
+        ),
+        ("reader-03-tasks", lambda pm, s: _reader_at(3, s, None, section="tasks"), (None,)),
+        ("reader-31-long", lambda pm, s: _reader_at(31, s, 1), (None,)),
+        ("reader-04-toc", lambda pm, s: _reader_at(4, s, 0), (None, pygame.K_t)),
         ("profile", lambda pm, s: ProfileScene(pm, s, LessonMenuScene(pm, s)), (None,)),
         ("fh-phase-b", lambda pm, s: PhaseBScene(fh_config.EASY, session_seed=1), _GENERIC_STEPS),
         *_shared_entries(),

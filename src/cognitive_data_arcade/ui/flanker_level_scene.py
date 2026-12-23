@@ -129,6 +129,7 @@ class FlankerLevelScene(Scene):
             self._strings,
             back_scene=pausable,
             esc_scene=FlankerLevelScene(self._pm, self._strings),
+            lesson=8,
         )
         self._done = True
 
