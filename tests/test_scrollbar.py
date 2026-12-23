@@ -104,3 +104,11 @@ def test_drag_updates_scroll(pg):
     # new_s = round((178 - 0) / (300 - 45) * 85) = round(59.3) ~= 59
     sb.handle_mousemotion((3, 200), (1, 0, 0))
     assert sb.scroll == 59
+
+
+def test_custom_colours_are_used_for_track_and_thumb() -> None:
+    sb = ScrollBar(200, 100, 0, 0, 100, width=4, track=(1, 2, 3), thumb=(4, 5, 6))
+    surface = pygame.Surface((4, 100))
+    sb.draw(surface)
+    assert surface.get_at((2, 10))[:3] == (4, 5, 6)  # thumb (top half at scroll 0)
+    assert surface.get_at((2, 90))[:3] == (1, 2, 3)  # track

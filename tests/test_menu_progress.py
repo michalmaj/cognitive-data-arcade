@@ -20,6 +20,7 @@ class _FakePM:
         streak_days = 0
         seen_intro = True
         last_lesson_num = None
+        menu_expanded_modules = None
 
     def __init__(self):
         self._completed: list[int] = []

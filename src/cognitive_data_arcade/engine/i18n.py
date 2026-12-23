@@ -163,6 +163,8 @@ class Strings:
     menu_streak_one: str
     menu_streak_many: str
     menu_continue_label: str
+    menu_expand_all: str
+    menu_collapse_all: str
     menu_type_arcade: str
     menu_type_lab: str
     menu_type_puzzle: str
@@ -355,6 +357,8 @@ EN = Strings(
     menu_streak_one="1-day streak",
     menu_streak_many="{n}-day streak",
     menu_continue_label="Continue course:",
+    menu_expand_all="Expand all",
+    menu_collapse_all="Collapse all",
     menu_type_arcade="arcade",
     menu_type_lab="lab",
     menu_type_puzzle="puzzle",
@@ -545,6 +549,8 @@ PL = Strings(
     menu_streak_one="1 dzień z rzędu",
     menu_streak_many="{n} dni z rzędu",
     menu_continue_label="Kontynuuj kurs:",
+    menu_expand_all="Rozwiń wszystko",
+    menu_collapse_all="Zwiń wszystko",
     menu_type_arcade="zręcznościowa",
     menu_type_lab="laboratorium",
     menu_type_puzzle="łamigłówka",

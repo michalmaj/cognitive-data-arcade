@@ -18,23 +18,34 @@ from cognitive_data_arcade.engine.badges import (
 from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.engine.i18n import Strings, get_strings
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.engine.scrollbar import ScrollBar
 from cognitive_data_arcade.profile.manager import ProfileManager
 from cognitive_data_arcade.ui.menu_model import (
+    ALL_MODULES,
     HINTBAR_H,
     ROW_INDENT,
     SIDEBAR_BOTTOM,
     SIDEBAR_W,
+    STRIP_H,
     TOPBAR_H,
-    SidebarItem,
+    TREE_H,
+    TREE_TOP,
+    Focus,
+    TreeItem,
+    centred_scroll,
     clamp_row,
-    first_row_of_module,
-    jump_module,
+    content_height,
+    item_at,
+    item_for,
     module_of_row,
-    sidebar_layout,
-    step_row,
-)
-from cognitive_data_arcade.ui.menu_model import (
-    sidebar_item_at as item_at,
+    press_left,
+    press_right,
+    sanitize_expanded,
+    screen_rect,
+    scroll_to_show,
+    step_focus,
+    tree_items,
+    visible_focus,
 )
 from cognitive_data_arcade.ui.widgets import (
     CHIP_H,
@@ -51,7 +62,6 @@ from cognitive_data_arcade.ui.widgets import (
 
 # ── Layout ──────────────────────────────────────────────────────────────────
 _W, _H = 1024, 768
-_SIDEBAR_H = SIDEBAR_BOTTOM - TOPBAR_H  # 668
 
 _BRAND_X = 24
 _CHIPS_RIGHT = _W - 24  # 1000
@@ -70,6 +80,16 @@ _DESC_LINE_H = 26
 _TAG_PAD_X, _TAG_PAD_Y = 9, 3
 
 _HINT_X = 20
+
+_STRIP_X = 18  # "expand all" / "collapse all" text buttons under the top bar
+_STRIP_GAP = 8
+_STRIP_PAD_X, _STRIP_PAD_Y = 8, 4
+_SCROLLBAR_X = SIDEBAR_W - 6  # 334
+_SCROLLBAR_W = 4
+_WHEEL_STEP = 40  # px per wheel notch, one lesson row
+
+_EXPAND_ALL_KEYS = (pygame.K_EQUALS, pygame.K_PLUS, pygame.K_KP_PLUS)
+_COLLAPSE_ALL_KEYS = (pygame.K_MINUS, pygame.K_KP_MINUS)
 
 _CIRCLE_X = 18  # left edge of the 26 px module number circle
 _CIRCLE_D = 26
@@ -106,11 +126,30 @@ class LessonMenuScene(Scene):
         profile = self._pm.load()
         if selected is None:
             selected = row_of(profile.last_lesson_num) or 0
-        self._selected: int = clamp_row(selected)
+        row = clamp_row(selected)
+        # Last focused lesson row: what menus rebuilt by other screens are given back.
+        self._selected: int = row
         self._completed: set[int] = set(profile.completed_lessons)
+        self._expanded: frozenset[int] = self._initial_expanded(profile.menu_expanded_modules, row)
+        self._focus = Focus("lesson", row)
+        self._items: list[TreeItem] = tree_items(self._expanded)
+        total = content_height(self._items)
+        self._scrollbar = ScrollBar(
+            total,
+            TREE_H,
+            _SCROLLBAR_X,
+            TREE_TOP,
+            TREE_H,
+            width=_SCROLLBAR_W,
+            track=colors.SURFACE_2,
+            thumb=colors.ACCENT_BORDER,
+        )
+        focused = item_for(self._items, self._focus)  # visible: its module is expanded
+        if focused is not None:
+            self._scrollbar.scroll_to(centred_scroll(focused.top, focused.height, total))
         self._mouse_pos: tuple[int, int] | None = None
-        self._hovered: SidebarItem | None = None
-        self._layout: list[SidebarItem] = sidebar_layout(self.expanded_module)
+        self._hovered: TreeItem | None = None
+        self._hovered_strip: str | None = None
         self._next: Scene | None = None
         self._done = False
         self._play_btn_rect: pygame.Rect | None = None
@@ -126,41 +165,134 @@ class LessonMenuScene(Scene):
         self._font_brand = get_font_px(22, "semibold")
         self._font_subtitle = get_font_px(14)
         self._font_chip = get_font_px(13)
+        self._font_strip = get_font_px(13)
         self._font_header_name = get_font_px(15, "medium")
         self._font_header_num = get_font_px(13, "medium")
         self._font_caption = get_font_px(12)
         self._font_row_num = get_font_px(13)
         self._font_row_name = get_font_px(15)
         self._font_tick = get_font_px(14)
-        self._font_run = get_font_px(13)
         self._font_banner = get_font_px(14)
         self._font_banner_title = get_font_px(14, "medium")
         self._font_title = get_font_px(36, "semibold")
         self._font_tag = get_font_px(13)
         self._font_desc = get_font_px(17)
         self._font_hint = get_font_px(13)
+        self._strip_rects: dict[str, pygame.Rect] = self._layout_strip()
 
-    @property
-    def expanded_module(self) -> int:
-        """The module whose lessons are listed: the one holding the selected row."""
-        return module_of_row(self._selected)
+    # ── Tree state ──────────────────────────────────────────────────────────
 
-    def _select(self, row: int, *, sound: bool = False) -> None:
-        """Select *row*, rebuild the sidebar and re-resolve hover under the last mouse pos."""
-        if row == self._selected:
+    def _initial_expanded(self, stored: object, row: int) -> frozenset[int]:
+        """The saved expanded modules (sanitised), always including *row*'s module.
+
+        Nothing saved yet: only *row*'s module, and nothing is written. A saved set
+        that hides *row* gets its module added and saved, so the focus is visible.
+        """
+        module_idx = module_of_row(row)
+        saved = sanitize_expanded(stored)
+        if saved is None:
+            return frozenset({module_idx})
+        if module_idx not in saved:
+            saved = saved | {module_idx}
+            self._pm.set_menu_expanded(saved)
+        return saved
+
+    def _item_rect(self, item: TreeItem) -> pygame.Rect:
+        """Where *item* is on screen at the current scroll offset."""
+        return screen_rect(item, self._scrollbar.scroll)
+
+    def _focus_module(self) -> int:
+        """The module the focus is in (the header itself, or the lesson's module)."""
+        if self._focus.kind == "module":
+            return self._focus.index
+        return module_of_row(self._focus.index)
+
+    def _refresh_hover(self) -> None:
+        """Re-resolve what is under the last mouse position (after a scroll or relayout)."""
+        pos = self._mouse_pos
+        if pos is None:
+            self._hovered = None
+            self._hovered_strip = None
             return
-        self._selected = row
-        self._layout = sidebar_layout(self.expanded_module)
-        self._hovered = item_at(self._layout, self._mouse_pos) if self._mouse_pos else None
-        if sound:
+        self._hovered = item_at(self._items, self._scrollbar.scroll, pos)
+        self._hovered_strip = next(
+            (key for key, rect in self._strip_rects.items() if rect.collidepoint(pos)), None
+        )
+
+    def _scroll_focus_into_view(self) -> None:
+        item = item_for(self._items, self._focus)
+        if item is not None:
+            scroll = scroll_to_show(item.top, item.height, self._scrollbar.scroll)
+            self._scrollbar.scroll_to(scroll)
+        self._refresh_hover()
+
+    def _set_focus(self, focus: Focus, *, sound: bool = False) -> None:
+        """Focus *focus* (a lesson also becomes the selected row) and keep it in view."""
+        if focus != self._focus:
+            self._focus = focus
+            if focus.kind == "lesson":
+                self._selected = focus.index
+            if sound:
+                audio.play_sfx("navigate")
+        self._scroll_focus_into_view()
+
+    def _set_expanded(self, expanded: frozenset[int]) -> bool:
+        """Expand exactly *expanded*, save it and keep the focus visible; False if unchanged."""
+        if expanded == self._expanded:
+            return False
+        self._expanded = expanded
+        self._items = tree_items(expanded)
+        self._scrollbar.set_total(content_height(self._items))
+        self._focus = visible_focus(self._focus, expanded)
+        self._pm.set_menu_expanded(expanded)
+        self._scroll_focus_into_view()
+        return True
+
+    def _apply_tree_move(self, focus: Focus, expanded: frozenset[int]) -> None:
+        """Apply the result of → / ← (new expanded set first, then the new focus)."""
+        changed = self._set_expanded(expanded)
+        if focus != self._focus:
+            self._set_focus(focus)
+            changed = True
+        if changed:
             audio.play_sfx("navigate")
+
+    def _strip_enabled(self, key: str) -> bool:
+        """False when the strip button would change nothing."""
+        if key == "expand_all":
+            return self._expanded != ALL_MODULES
+        return bool(self._expanded)
+
+    def _layout_strip(self) -> dict[str, pygame.Rect]:
+        """Rects of the "expand all" / "collapse all" buttons in the current language."""
+        rects: dict[str, pygame.Rect] = {}
+        x = _STRIP_X
+        for key, label in self._strip_labels().items():
+            w, h = self._font_strip.size(label)
+            rect = pygame.Rect(x, 0, w + 2 * _STRIP_PAD_X, h + 2 * _STRIP_PAD_Y)
+            rect.centery = TOPBAR_H + STRIP_H // 2
+            rects[key] = rect
+            x = rect.right + _STRIP_GAP
+        return rects
+
+    def _strip_labels(self) -> dict[str, str]:
+        return {
+            "expand_all": self._strings.menu_expand_all,
+            "collapse_all": self._strings.menu_collapse_all,
+        }
+
+    # ── Events ──────────────────────────────────────────────────────────────
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.KEYDOWN:
             self._handle_key(event)
         elif event.type == pygame.MOUSEMOTION:
             self._mouse_pos = event.pos
-            self._hovered = item_at(self._layout, event.pos)
+            self._scrollbar.handle_mousemotion(event.pos, getattr(event, "buttons", (0, 0, 0)))
+            self._refresh_hover()
+        elif event.type == pygame.MOUSEWHEEL:
+            if self._scrollbar.handle_wheel(-event.y * _WHEEL_STEP):
+                self._refresh_hover()
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             self._handle_mouse_click(event)
 
@@ -168,17 +300,24 @@ class LessonMenuScene(Scene):
         if event.key == pygame.K_ESCAPE:
             self._done = True
         elif event.key == pygame.K_UP:
-            self._select(step_row(self._selected, -1), sound=True)
+            self._set_focus(step_focus(self._items, self._focus, -1), sound=True)
         elif event.key == pygame.K_DOWN:
-            self._select(step_row(self._selected, +1), sound=True)
-        elif event.key == pygame.K_LEFT:
-            self._select(jump_module(self._selected, -1, self._completed), sound=True)
+            self._set_focus(step_focus(self._items, self._focus, +1), sound=True)
         elif event.key == pygame.K_RIGHT:
-            self._select(jump_module(self._selected, +1, self._completed), sound=True)
+            self._apply_tree_move(*press_right(self._focus, self._expanded))
+        elif event.key == pygame.K_LEFT:
+            self._apply_tree_move(*press_left(self._focus, self._expanded))
+        elif event.key in _EXPAND_ALL_KEYS:
+            if self._set_expanded(ALL_MODULES):
+                audio.play_sfx("navigate")
+        elif event.key in _COLLAPSE_ALL_KEYS:
+            if self._set_expanded(frozenset()):
+                audio.play_sfx("navigate")
         elif event.key == pygame.K_RETURN:
-            self._launch_selected_game()
+            self._activate_focus()
         elif event.key == pygame.K_t:
-            self._open_theory()
+            if self._focus.kind == "lesson":
+                self._open_theory()
         elif event.key == pygame.K_p:
             from cognitive_data_arcade.ui.profile_screen import ProfileScene
 
@@ -189,6 +328,8 @@ class LessonMenuScene(Scene):
             new_lang = "en" if self._strings.language == "pl" else "pl"
             self._pm.set_language(new_lang)
             self._strings = get_strings(new_lang)
+            self._strip_rects = self._layout_strip()
+            self._refresh_hover()
         elif event.key == pygame.K_a:
             from cognitive_data_arcade.ui.session_picker import SessionPickerScene
 
@@ -213,20 +354,32 @@ class LessonMenuScene(Scene):
         elif event.key == pygame.K_z:
             self._launch_stroop_picker()
 
+    def _activate_focus(self) -> None:
+        """Enter: a module plays the whole module in order, a lesson plays the lesson."""
+        if self._focus.kind == "module":
+            audio.play_sfx("select")
+            self._run_module(self._focus.index)
+        else:
+            self._launch_selected_game()
+
     def _handle_mouse_click(self, event: pygame.event.Event) -> None:
-        item = item_at(self._layout, event.pos)
-        if item is not None:
-            if item.kind == "lesson":
-                self._select(item.index)
-            elif item.kind == "header":
-                if item.index != self.expanded_module:
-                    self._select(first_row_of_module(item.index, self._completed))
-            else:
-                self._run_module(item.index)
-            return
         x, y = event.pos
+        in_tree = 0 <= x < SIDEBAR_W and TREE_TOP <= y < SIDEBAR_BOTTOM
+        if in_tree and self._scrollbar.handle_mousedown(event.pos):
+            self._refresh_hover()
+            return
+        for key, rect in self._strip_rects.items():
+            if rect.collidepoint(x, y):
+                self._set_expanded(ALL_MODULES if key == "expand_all" else frozenset())
+                return
+        item = item_at(self._items, self._scrollbar.scroll, event.pos)
+        if item is not None:
+            self._set_focus(item.focus)
+            if item.kind == "module":
+                self._set_expanded(self._expanded ^ {item.index})
+            return
         if 0 <= x < SIDEBAR_W and TOPBAR_H <= y < SIDEBAR_BOTTOM:
-            return  # a gap between sidebar items
+            return  # a gap in the strip, or empty space below the last tree item
         if self._play_btn_rect and self._play_btn_rect.collidepoint(x, y):
             audio.play_sfx("select")
             self._launch_selected_game()
@@ -403,25 +556,46 @@ class LessonMenuScene(Scene):
     # ── Sidebar ─────────────────────────────────────────────────────────────
 
     def _draw_sidebar(self, surface: pygame.Surface) -> None:
-        expanded = self.expanded_module
-        for item in self._layout:
-            if item.kind == "header":
-                self._draw_module_header(surface, item, expanded)
-            elif item.kind == "lesson":
-                self._draw_lesson_row(surface, item)
+        self._draw_strip(surface)
+        previous_clip = surface.get_clip()
+        tree_area = pygame.Rect(0, TREE_TOP, SIDEBAR_W, TREE_H)
+        surface.set_clip(tree_area.clip(previous_clip))
+        for item in self._items:
+            rect = self._item_rect(item)
+            if not rect.colliderect(tree_area):
+                continue
+            if item.kind == "module":
+                self._draw_module_header(surface, item, rect)
             else:
-                self._draw_run_button(surface, item)
+                self._draw_lesson_row(surface, item, rect)
+        self._scrollbar.draw(surface)
+        surface.set_clip(previous_clip)
         pygame.draw.line(
             surface, colors.LINE, (SIDEBAR_W, TOPBAR_H), (SIDEBAR_W, SIDEBAR_BOTTOM - 1)
         )
 
+    def _draw_strip(self, surface: pygame.Surface) -> None:
+        """The fixed "expand all" / "collapse all" strip under the top bar."""
+        bottom = TOPBAR_H + STRIP_H - 1
+        pygame.draw.line(surface, colors.LINE, (0, bottom), (SIDEBAR_W - 1, bottom))
+        labels = self._strip_labels()
+        for key, rect in self._strip_rects.items():
+            enabled = self._strip_enabled(key)
+            if enabled and key == self._hovered_strip:
+                pygame.draw.rect(surface, colors.SURFACE, rect, border_radius=6)
+            color = colors.ACCENT_LIGHT if enabled else colors.TEXT_3
+            text = self._font_strip.render(labels[key], True, color)
+            surface.blit(text, text.get_rect(center=rect.center))
+
     def _draw_module_header(
-        self, surface: pygame.Surface, item: SidebarItem, expanded: int
+        self, surface: pygame.Surface, item: TreeItem, rect: pygame.Rect
     ) -> None:
-        rect = item.rect
         module = MODULES[item.index]
-        is_open = item.index == expanded
-        if item == self._hovered:
+        is_open = item.index in self._expanded
+        if item.focus == self._focus:
+            pygame.draw.rect(surface, colors.ACCENT_BG, rect)
+            pygame.draw.rect(surface, colors.ACCENT, (rect.left, rect.top, 3, rect.h))
+        elif item == self._hovered:
             pygame.draw.rect(surface, colors.SURFACE, rect)
         pygame.draw.line(
             surface, colors.LINE, (rect.left, rect.bottom - 1), (rect.right - 1, rect.bottom - 1)
@@ -436,8 +610,9 @@ class LessonMenuScene(Scene):
         if icon is not None:
             surface.blit(icon, (_CIRCLE_X, cy - _CIRCLE_D // 2))
         else:
+            current = item.index == self._focus_module()
             fill, fg = (
-                (colors.ACCENT, colors.TEXT) if is_open else (colors.SURFACE_2, colors.TEXT_2)
+                (colors.ACCENT, colors.TEXT) if current else (colors.SURFACE_2, colors.TEXT_2)
             )
             centre = (_CIRCLE_X + _CIRCLE_D // 2, cy)
             pygame.draw.circle(surface, fill, centre, _CIRCLE_D // 2)
@@ -472,11 +647,10 @@ class LessonMenuScene(Scene):
         done, total = self._module_progress(module_idx)
         return self._strings.menu_module_progress_fmt.format(done=done, total=total)
 
-    def _draw_lesson_row(self, surface: pygame.Surface, item: SidebarItem) -> None:
-        rect = item.rect
+    def _draw_lesson_row(self, surface: pygame.Surface, item: TreeItem, rect: pygame.Rect) -> None:
         lesson: Lesson = LESSONS[item.index]
-        selected = item.index == self._selected
-        if selected:
+        focused = item.focus == self._focus
+        if focused:
             pygame.draw.rect(surface, colors.ACCENT_BG, rect)
             pygame.draw.rect(surface, colors.ACCENT, (rect.left, rect.top, 3, rect.h))
         elif item == self._hovered:
@@ -485,7 +659,7 @@ class LessonMenuScene(Scene):
         cy = rect.centery
         num = self._font_row_num.render(lesson_label(lesson.num), True, colors.TEXT_3)
         surface.blit(num, (ROW_INDENT, cy - num.get_height() // 2))
-        name_color = colors.TEXT if selected else colors.TEXT_2
+        name_color = colors.TEXT if focused else colors.TEXT_2
         name = self._font_row_name.render(lesson.name, True, name_color)
         surface.blit(name, (_ROW_NAME_X, cy - name.get_height() // 2))
 
@@ -494,15 +668,6 @@ class LessonMenuScene(Scene):
             surface.blit(tick, tick.get_rect(center=(_MARK_X, cy)))
         else:
             pygame.draw.circle(surface, _TYPE_COLORS[lesson.type], (_MARK_X, cy), 4)
-
-    def _draw_run_button(self, surface: pygame.Surface, item: SidebarItem) -> None:
-        rect = item.rect
-        fill = colors.SURFACE_2 if item == self._hovered else colors.SURFACE
-        pygame.draw.rect(surface, fill, rect, border_radius=8)
-        pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=8)
-        label = "▶ " + self._strings.menu_run_module_fmt.format(n=item.index + 1)
-        text = self._font_run.render(label, True, colors.ACCENT_LIGHT)
-        surface.blit(text, text.get_rect(center=rect.center))
 
     # ── Lesson panel ────────────────────────────────────────────────────────
 

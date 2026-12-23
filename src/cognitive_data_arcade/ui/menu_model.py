@@ -9,7 +9,6 @@ turns it into screen space for a given scroll offset.
 
 from __future__ import annotations
 
-from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Literal
 
@@ -27,11 +26,6 @@ TREE_H = SIDEBAR_BOTTOM - TREE_TOP  # 632
 HEADER_H = 54
 ROW_H = 40
 ROW_INDENT = 56
-
-# Old single-expansion sidebar, still used by menu.py until the tree replaces it.
-RUN_MARGIN = 12
-RUN_H = 36
-_RUN_X = 18
 
 ALL_MODULES: frozenset[int] = frozenset(range(len(MODULES)))
 
@@ -173,67 +167,5 @@ def item_at(items: list[TreeItem], scroll: int, pos: tuple[int, int]) -> TreeIte
     content_y = y - TREE_TOP + scroll
     for item in items:
         if item.top <= content_y < item.top + item.height:
-            return item
-    return None
-
-
-# --- Old single-expansion sidebar (removed once menu.py draws the tree) ---
-
-
-def step_row(row: int, delta: int) -> int:
-    """Move the selection by *delta* rows (↑/↓), crossing modules, clamped to the list."""
-    return clamp_row(row + delta)
-
-
-def first_row_of_module(module_idx: int, completed: Collection[int]) -> int:
-    """Row of the module's first incomplete lesson, or its first lesson if all are done."""
-    first = _FIRST_ROW[module_idx]
-    for offset, lesson in enumerate(MODULES[module_idx].lessons):
-        if lesson.num not in completed:
-            return first + offset
-    return first
-
-
-def jump_module(row: int, delta: int, completed: Collection[int]) -> int:
-    """Jump to the previous/next module (←/→); at either end the row stays put."""
-    target = module_of_row(row) + delta
-    if not 0 <= target < len(MODULES):
-        return row
-    return first_row_of_module(target, completed)
-
-
-@dataclass(frozen=True)
-class SidebarItem:
-    """One clickable element of the old sidebar."""
-
-    kind: Literal["header", "lesson", "run_module"]
-    index: int  # module idx for header / run_module, LESSONS row for lesson
-    rect: pygame.Rect
-
-
-def sidebar_layout(expanded_module: int) -> list[SidebarItem]:
-    """Headers of all modules, with *expanded_module*'s rows and run button under its header."""
-    items: list[SidebarItem] = []
-    y = TOPBAR_H
-    for module in MODULES:
-        items.append(SidebarItem("header", module.idx, pygame.Rect(0, y, SIDEBAR_W, HEADER_H)))
-        y += HEADER_H
-        if module.idx != expanded_module:
-            continue
-        first = _FIRST_ROW[module.idx]
-        for offset in range(len(module.lessons)):
-            items.append(SidebarItem("lesson", first + offset, pygame.Rect(0, y, SIDEBAR_W, ROW_H)))
-            y += ROW_H
-        y += RUN_MARGIN
-        run_rect = pygame.Rect(_RUN_X, y, SIDEBAR_W - 2 * _RUN_X, RUN_H)
-        items.append(SidebarItem("run_module", module.idx, run_rect))
-        y += RUN_H + RUN_MARGIN
-    return items
-
-
-def sidebar_item_at(layout: list[SidebarItem], pos: tuple[int, int]) -> SidebarItem | None:
-    """The old sidebar item under *pos*, or None for gaps and points outside the sidebar."""
-    for item in layout:
-        if item.rect.collidepoint(pos):
             return item
     return None

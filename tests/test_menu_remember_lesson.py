@@ -55,8 +55,8 @@ def test_last_row_expands_its_module(tmp_path: Path) -> None:
     pm.set_last_lesson(LESSONS[-1].num)
     scene = LessonMenuScene(pm, PL)
     assert scene._selected == len(LESSONS) - 1
-    assert scene.expanded_module == LESSONS[-1].module_idx
-    assert any(i.kind == "lesson" and i.index == scene._selected for i in scene._layout)
+    assert LESSONS[-1].module_idx in scene._expanded
+    assert any(i.kind == "lesson" and i.index == scene._selected for i in scene._items)
 
 
 def test_pause_menu_exit_returns_to_launched_lesson(tmp_path: Path) -> None:
