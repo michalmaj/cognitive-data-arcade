@@ -5,15 +5,15 @@ from __future__ import annotations
 CONTENT: dict[str, dict[str, list[str]]] = {
     "pl": {
         "theory": [
-            "Bag of Words (BoW) to najprostszy sposób zamiany tekstu na liczby: liczymy, ile razy każdy token pojawia się w dokumencie. Wynikiem jest wektor o długości równej rozmiarowi słownika. Dwa dokumenty z tym samym słowem dostaną niezerową wartość na tej samej pozycji - to fundament wielu metod klasyfikacji tekstu.",
+            "Bag of Words (BoW) to najprostszy sposób zamiany tekstu na liczby: liczymy, ile razy każdy token pojawia się w dokumencie. Wynikiem jest wektor o długości równej rozmiarowi słownika. Dwa dokumenty z tym samym słowem dostaną niezerową wartość na tej samej pozycji — to fundament wielu metod klasyfikacji tekstu.",
             "Term Frequency (TF) normalizuje surowe zliczenia przez długość dokumentu: TF(t, d) = count(t, d) / |d|. Dzięki temu krótki i długi dokument są porównywalne: słowo pojawiające się 3 razy w zdaniu 10-słowowym (TF=0.3) waży więcej niż 3 razy w eseju 300-słowowym (TF=0.01).",
-            "Inverse Document Frequency (IDF) - Karen Spärck Jones (1972), brytyjska informatyczka, wynalazła miarę IDF i opublikowała ją w Journal of Documentation. Formalnie: IDF(t) = log((N+1) / (df(t)+1)), gdzie N to liczba dokumentów, a df(t) - liczba dokumentów zawierających token t. Słowa pospolite mają niski IDF, słowa specjalistyczne - wysoki. Spärck Jones otrzymała nagrodę ACM Software System Award w 2004 r.",
-            "TF-IDF łączy obie miary: TF-IDF(t, d) = TF(t, d) x IDF(t). Token wysoko oceniony przez TF-IDF jest jednocześnie częsty w danym dokumencie i rzadki w korpusie - co czyni go charakterystycznym sygnałem tego dokumentu. To intuicja stojąca za wyszukiwarkami internetowymi i klasyfikacją tekstu.",
-            "Word2Vec (Mikolov i in., 2013) - osadzenia słów, które kodują semantykę: wynik operacji 'król' - 'mężczyzna' + 'kobieta' daje wektor bliski słowu 'królowa'. TF-IDF liczy słowa niezależnie; Word2Vec koduje ich znaczenie jako miejsce w przestrzeni wektorowej. Oba podejścia łączy współczesne wyszukiwanie semantyczne.",
+            "Inverse Document Frequency (IDF) — Karen Spärck Jones (1972), brytyjska informatyczka, wynalazła miarę IDF i opublikowała ją w Journal of Documentation. Formalnie: IDF(t) = log((N+1) / (df(t)+1)), gdzie N to liczba dokumentów, a df(t) — liczba dokumentów zawierających token t. Słowa pospolite mają niski IDF, słowa specjalistyczne — wysoki. Spärck Jones otrzymała nagrodę ACM Software System Award w 2004 r.",
+            "TF-IDF łączy obie miary: TF-IDF(t, d) = TF(t, d) x IDF(t). Token wysoko oceniony przez TF-IDF jest jednocześnie częsty w danym dokumencie i rzadki w korpusie — co czyni go charakterystycznym sygnałem tego dokumentu. To intuicja stojąca za wyszukiwarkami internetowymi i klasyfikacją tekstu.",
+            "Word2Vec (Mikolov i in., 2013) — osadzenia słów, które kodują semantykę: wynik operacji 'król' — 'mężczyzna' + 'kobieta' daje wektor bliski słowu 'królowa'. TF-IDF liczy słowa niezależnie; Word2Vec koduje ich znaczenie jako miejsce w przestrzeni wektorowej. Oba podejścia łączy współczesne wyszukiwanie semantyczne.",
         ],
         "notes": [
-            "BoW i TF-IDF ignorują kolejność słów - zdania 'pies gryzie człowieka' i 'człowiek gryzie psa' mają identyczny wektor. Modele sekwencyjne (RNN, Transformer) przezwyciężają to przez kodowanie pozycji.",
-            "Dobór korpusu mocno wpływa na IDF. Jeśli wszystkie dokumenty dotyczą psychologii poznawczej, słowo 'reakcja' będzie miało niski IDF i małą wagę TF-IDF - mimo że jest kluczowe dziedzinowo. Warto zestawiać korpusy z różnych dziedzin.",
+            "BoW i TF-IDF ignorują kolejność słów — zdania 'pies gryzie człowieka' i 'człowiek gryzie psa' mają identyczny wektor. Modele sekwencyjne (RNN, Transformer) przezwyciężają to przez kodowanie pozycji.",
+            "Dobór korpusu mocno wpływa na IDF. Jeśli wszystkie dokumenty dotyczą psychologii poznawczej, słowo 'reakcja' będzie miało niski IDF i małą wagę TF-IDF — mimo że jest kluczowe dziedzinowo. Warto zestawiać korpusy z różnych dziedzin.",
         ],
         "tasks": [
             "Uruchom Word Weight Factory i przejdź do kroku BoW. Porównaj wiersz 'Stroop PL' z wierszem 'N-Back EN'. Które tokeny mają wartość 0 w obu dokumentach? Co to znaczy?",
@@ -24,15 +24,15 @@ CONTENT: dict[str, dict[str, list[str]]] = {
     },
     "en": {
         "theory": [
-            "Bag of Words (BoW) is the simplest way to convert text to numbers: count how many times each token appears in a document. The result is a vector whose length equals the vocabulary size. Two documents sharing a word get a non-zero value at the same position - this is the foundation of many text classification methods.",
+            "Bag of Words (BoW) is the simplest way to convert text to numbers: count how many times each token appears in a document. The result is a vector whose length equals the vocabulary size. Two documents sharing a word get a non-zero value at the same position — this is the foundation of many text classification methods.",
             "Term Frequency (TF) normalises raw counts by document length: TF(t, d) = count(t, d) / |d|. This makes short and long documents comparable: a word appearing 3 times in a 10-word sentence (TF=0.3) carries more weight than 3 times in a 300-word essay (TF=0.01).",
-            "Inverse Document Frequency (IDF) - Karen Sparck Jones (1972), a British computer scientist, invented IDF and published it in the Journal of Documentation. Formally: IDF(t) = log((N+1) / (df(t)+1)), where N is the number of documents and df(t) is the count containing token t. Common words have low IDF; domain-specific words have high IDF. Sparck Jones received the ACM Software System Award in 2004.",
-            "TF-IDF combines both measures: TF-IDF(t, d) = TF(t, d) x IDF(t). A token with a high TF-IDF score is both frequent in the document and rare in the corpus - making it a distinctive signal for that document. This is the intuition behind search engines and text classification.",
-            "Word2Vec (Mikolov et al., 2013) - word embeddings that encode semantics: the operation 'king' - 'man' + 'woman' yields a vector close to 'queen'. TF-IDF counts words independently; Word2Vec encodes their meaning as a position in vector space. Both approaches are combined in modern semantic search.",
+            "Inverse Document Frequency (IDF) — Karen Sparck Jones (1972), a British computer scientist, invented IDF and published it in the Journal of Documentation. Formally: IDF(t) = log((N+1) / (df(t)+1)), where N is the number of documents and df(t) is the count containing token t. Common words have low IDF; domain-specific words have high IDF. Sparck Jones received the ACM Software System Award in 2004.",
+            "TF-IDF combines both measures: TF-IDF(t, d) = TF(t, d) x IDF(t). A token with a high TF-IDF score is both frequent in the document and rare in the corpus — making it a distinctive signal for that document. This is the intuition behind search engines and text classification.",
+            "Word2Vec (Mikolov et al., 2013) — word embeddings that encode semantics: the operation 'king' — 'man' + 'woman' yields a vector close to 'queen'. TF-IDF counts words independently; Word2Vec encodes their meaning as a position in vector space. Both approaches are combined in modern semantic search.",
         ],
         "notes": [
-            "BoW and TF-IDF ignore word order - 'dog bites man' and 'man bites dog' produce identical vectors. Sequential models (RNN, Transformer) overcome this by encoding position.",
-            "Corpus choice strongly affects IDF. If all documents concern cognitive psychology, the word 'reaction' will have a low IDF and small TF-IDF weight - even though it is domain-critical. Mixing corpora from different fields is helpful.",
+            "BoW and TF-IDF ignore word order — 'dog bites man' and 'man bites dog' produce identical vectors. Sequential models (RNN, Transformer) overcome this by encoding position.",
+            "Corpus choice strongly affects IDF. If all documents concern cognitive psychology, the word 'reaction' will have a low IDF and small TF-IDF weight — even though it is domain-critical. Mixing corpora from different fields is helpful.",
         ],
         "tasks": [
             "Open Word Weight Factory and go to the BoW step. Compare the 'Stroop PL' row with the 'N-Back EN' row. Which tokens have value 0 in both documents? What does that mean?",
