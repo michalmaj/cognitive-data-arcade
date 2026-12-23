@@ -15,18 +15,10 @@ import pygame
 
 from cognitive_data_arcade.data.lesson_catalogue import lesson_by_num, lesson_label
 from cognitive_data_arcade.engine import audio, colors, display
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import fit_text, get_font, get_font_px
+from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.engine.scrollbar import ScrollBar
 from cognitive_data_arcade.ui.widgets import (
     KEYCAP_H,
     button_size,
@@ -83,17 +75,22 @@ _DOT, _PILL_W, _DOT_GAP = 7, 18, 6
 _MAX_DOTS = 12
 _COUNTER_PX = 13
 
-# Table of contents (restyled in its own step)
-_LEFT = 40
-_DIVIDER_Y = 58
-_TOC_PANEL_W = 330
+# Table of contents: a panel under the Contents button whose list scrolls.
+_TOC_W = 358
+_TOC_TOP = 75
+_TOC_MAX_BOTTOM = 752
+_TOC_PAD = 14
+_TOC_RADIUS = 10
 _TOC_SECTION_H = 40
 _TOC_ITEM_H = 32
-_TOC_PAD = 14
-_TOC_PANEL_BG = (14, 14, 38, 235)
-_TOC_HOVER_BG = (40, 40, 80)
-_TOC_ACTIVE_BG = (55, 40, 100)
-_TOC_TEXT_INDENT = 22  # space for "  · " prefix in pixels
+_TOC_HEADING_PX = 14
+_TOC_ITEM_PX = 15
+_TOC_ROW_INSET = 6
+_TOC_ROW_RADIUS = 6
+_TOC_TEXT_PAD = 8
+_TOC_WHEEL_STEP = 40
+_TOC_BAR_W = 4
+_TOC_BAR_INSET = 5
 
 
 def _load_content(lesson_num: int, lang: str) -> list[tuple[str, str]]:
@@ -136,11 +133,13 @@ class LessonReaderScene(Scene):
         self._next: Scene | None = None
         self._slides = _load_content(lesson_num, strings.language)
         self._idx = 0
-        self._font_toc = get_font(20)
 
-        # TOC state
+        # TOC state: entries are (slide index or None for a heading, text, y, height).
         self._toc_open = False
         self._toc_item_rects: list[tuple[int, pygame.Rect]] = []
+        self._toc_entries: list[tuple[int | None, str, int, int]] = []
+        self._toc_panel_rect = pygame.Rect(0, 0, 0, 0)
+        self._layout_toc()
 
         # What the last draw produced (the fixed chrome is laid out right away).
         self._rects: dict[str, pygame.Rect] = {}
@@ -237,6 +236,46 @@ class LessonReaderScene(Scene):
         self._rects["title"] = pygame.Rect(x, _TOP_MID - h // 2, total, h)
         self._title_parts = (prefix, name, x)
 
+    def _layout_toc(self) -> None:
+        """Lay out the contents list once; the panel is as tall as it, up to the screen."""
+        y = 0
+        for section in _SECTIONS:
+            items = [(i, text) for i, (s, text) in enumerate(self._slides) if s == section]
+            if not items:
+                continue
+            heading = f"  {self._section_label(section)}  ({len(items)})"
+            self._toc_entries.append((None, heading, y, _TOC_SECTION_H))
+            y += _TOC_SECTION_H
+            for slide_idx, text in items:
+                self._toc_entries.append((slide_idx, text, y, _TOC_ITEM_H))
+                y += _TOC_ITEM_H
+        height = min(y + 2 * _TOC_PAD, _TOC_MAX_BOTTOM - _TOC_TOP)
+        self._toc_panel_rect = pygame.Rect(_W - _EDGE - _TOC_W, _TOC_TOP, _TOC_W, height)
+        visible = height - 2 * _TOC_PAD
+        self._toc_scrollbar = ScrollBar(
+            y,
+            visible,
+            self._toc_panel_rect.right - _TOC_BAR_INSET - _TOC_BAR_W,
+            _TOC_TOP + _TOC_PAD,
+            visible,
+            _TOC_BAR_W,
+            track=colors.SURFACE_2,
+            thumb=colors.ACCENT_BORDER,
+        )
+
+    def _toc_list_area(self) -> pygame.Rect:
+        """The part of the panel the list scrolls in."""
+        return self._toc_panel_rect.inflate(0, -2 * _TOC_PAD)
+
+    def _open_toc(self) -> None:
+        """Open the contents with the current slide centred in the list when possible."""
+        self._toc_open = True
+        visible = self._toc_list_area().h
+        for slide_idx, _text, y, h in self._toc_entries:
+            if slide_idx == self._idx:
+                self._toc_scrollbar.scroll_to(y + h // 2 - visible // 2)
+                return
+
     def _block_height(self, text: str, task: bool, px: int) -> int:
         font = get_font_px(px)
         eyebrow_h = get_font_px(_EYEBROW_PX, "medium").get_height()
@@ -298,12 +337,27 @@ class LessonReaderScene(Scene):
             self._handle_click(event.pos)
             return
 
+        if event.type == pygame.MOUSEWHEEL:
+            if self._toc_open:
+                self._toc_scrollbar.handle_wheel(-event.y * _TOC_WHEEL_STEP)
+            return
+
+        if event.type == pygame.MOUSEMOTION:
+            if self._toc_open:
+                self._toc_scrollbar.handle_mousemotion(
+                    event.pos, getattr(event, "buttons", (0, 0, 0))
+                )
+            return
+
         if event.type != pygame.KEYDOWN:
             return
         key = event.key
 
         if key == pygame.K_t:
-            self._toc_open = not self._toc_open
+            if self._toc_open:
+                self._toc_open = False
+            else:
+                self._open_toc()
             return
 
         if key == pygame.K_ESCAPE:
@@ -328,6 +382,8 @@ class LessonReaderScene(Scene):
     def _handle_click(self, pos: tuple[int, int]) -> None:
         """One action per click: the open contents, a control, else half-screen paging."""
         if self._toc_open:
+            if self._toc_scrollbar.handle_mousedown(pos):
+                return
             for slide_idx, rect in self._toc_item_rects:
                 if rect.collidepoint(pos):
                     if slide_idx != self._idx:
@@ -339,7 +395,7 @@ class LessonReaderScene(Scene):
             return
 
         if self._toc_btn_rect.collidepoint(pos):
-            self._toc_open = True
+            self._open_toc()
             return
         if self._rects["menu"].collidepoint(pos):
             self._next = self._back
@@ -375,8 +431,6 @@ class LessonReaderScene(Scene):
 
     def draw(self, surface: pygame.Surface) -> None:
         surface.fill(colors.CANVAS)
-        w, _h = surface.get_size()
-
         if not self._slides:
             return
 
@@ -388,7 +442,7 @@ class LessonReaderScene(Scene):
 
         # TOC dropdown panel (drawn last — on top of everything)
         if self._toc_open:
-            self._draw_toc_panel(surface, w)
+            self._draw_toc_panel(surface)
 
     def _draw_top_bar(self, surface: pygame.Surface, section: str) -> None:
         s = self._strings
@@ -521,61 +575,49 @@ class LessonReaderScene(Scene):
             x = dot.right + _DOT_GAP
         self._rects["dots"] = self._dot_rects[0].unionall(self._dot_rects[1:])
 
-    def _draw_toc_panel(self, surface: pygame.Surface, w: int) -> None:
-        panel_x = w - _TOC_PANEL_W - _LEFT
-        item_y = _DIVIDER_Y + _TOC_PAD
+    def _draw_toc_panel(self, surface: pygame.Surface) -> None:
+        panel = self._toc_panel_rect
+        pygame.draw.rect(surface, colors.SURFACE, panel, border_radius=_TOC_RADIUS)
+        pygame.draw.rect(surface, colors.LINE, panel, 1, border_radius=_TOC_RADIUS)
 
-        # Calculate total panel height
-        total_h = _TOC_PAD
-        for s in _SECTIONS:
-            items = [i for i, (sec, _) in enumerate(self._slides) if sec == s]
-            if items:
-                total_h += _TOC_SECTION_H + len(items) * _TOC_ITEM_H
-        total_h += _TOC_PAD
-
-        panel_rect = pygame.Rect(
-            panel_x - _TOC_PAD, _DIVIDER_Y, _TOC_PANEL_W + _TOC_PAD * 2, total_h
-        )
-
-        # Semi-transparent panel background
-        panel_surf = pygame.Surface((panel_rect.w, panel_rect.h), pygame.SRCALPHA)
-        panel_surf.fill(_TOC_PANEL_BG)
-        surface.blit(panel_surf, (panel_rect.x, panel_rect.y))
-        pygame.draw.rect(surface, _DIM, panel_rect, 1, border_radius=6)
+        area = self._toc_list_area()
+        scrolls = self._toc_entries_height() > area.h
+        row_right = panel.right - _TOC_ROW_INSET - (_TOC_BAR_INSET + _TOC_BAR_W if scrolls else 0)
+        row_left = panel.left + _TOC_ROW_INSET
+        text_x = panel.left + _TOC_PAD
+        font_heading = get_font_px(_TOC_HEADING_PX, "medium")
+        font_item = get_font_px(_TOC_ITEM_PX)
+        mouse = display.mouse_pos()
 
         self._toc_item_rects = []
-        mouse_pos = display.mouse_pos()
-
-        # Max pixel width available for preview text (panel minus bullet indent and right pad)
-        max_text_px = _TOC_PANEL_W - _TOC_TEXT_INDENT - _TOC_PAD
-
-        for s in _SECTIONS:
-            items = [(i, txt) for i, (sec, txt) in enumerate(self._slides) if sec == s]
-            if not items:
+        previous_clip = surface.get_clip()
+        surface.set_clip(area.clip(previous_clip))
+        for slide_idx, text, y, h in self._toc_entries:
+            top = area.top + y - self._toc_scrollbar.scroll
+            if top + h <= area.top or top >= area.bottom:
                 continue
+            if slide_idx is None:
+                heading = font_heading.render(text, True, colors.ACCENT_LIGHT)
+                surface.blit(heading, (text_x, top + (h - heading.get_height()) // 2))
+                continue
+            row = pygame.Rect(row_left, top, row_right - row_left, h)
+            visible = row.clip(area)
+            active = slide_idx == self._idx
+            if active:
+                pygame.draw.rect(surface, colors.ACCENT_BG, row, border_radius=_TOC_ROW_RADIUS)
+            elif visible.collidepoint(mouse):
+                pygame.draw.rect(surface, colors.SURFACE_2, row, border_radius=_TOC_ROW_RADIUS)
+            prefix = "  · "
+            max_w = row.right - _TOC_TEXT_PAD - text_x - font_item.size(prefix)[0]
+            label = prefix + _fit_text(font_item, text, max_w)
+            rendered = font_item.render(label, True, colors.TEXT if active else colors.TEXT_2)
+            surface.blit(rendered, (text_x, top + (h - rendered.get_height()) // 2))
+            self._toc_item_rects.append((slide_idx, visible))
+        surface.set_clip(previous_clip)
+        self._toc_scrollbar.draw(surface)
 
-            # Section heading
-            sec_label = f"  {self._section_label(s)}  ({len(items)})"
-            sec_surf = self._font_toc.render(sec_label, True, _ORANGE)
-            surface.blit(sec_surf, (panel_x, item_y + 8))
-            item_y += _TOC_SECTION_H
-
-            for slide_idx, txt in items:
-                item_rect = pygame.Rect(
-                    panel_x - _TOC_PAD, item_y, _TOC_PANEL_W + _TOC_PAD, _TOC_ITEM_H
-                )
-
-                is_active = slide_idx == self._idx
-                is_hovered = item_rect.collidepoint(mouse_pos)
-
-                if is_active:
-                    pygame.draw.rect(surface, _TOC_ACTIVE_BG, item_rect)
-                elif is_hovered:
-                    pygame.draw.rect(surface, _TOC_HOVER_BG, item_rect)
-
-                color = _ORANGE if is_active else _WHITE
-                preview = _fit_text(self._font_toc, txt, max_text_px)
-                preview_surf = self._font_toc.render(f"  · {preview}", True, color)
-                surface.blit(preview_surf, (panel_x, item_y + 6))
-                self._toc_item_rects.append((slide_idx, item_rect))
-                item_y += _TOC_ITEM_H
+    def _toc_entries_height(self) -> int:
+        if not self._toc_entries:
+            return 0
+        _idx, _text, y, h = self._toc_entries[-1]
+        return y + h

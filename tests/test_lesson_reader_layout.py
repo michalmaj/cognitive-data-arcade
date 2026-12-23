@@ -145,3 +145,49 @@ def test_task_slides_draw_a_card() -> None:
     _draw(scene)
     assert scene._text_px == 19
     assert scene._rects["text"].left == 182 and scene._rects["text"].w == 660
+
+
+def _key(k: int) -> pygame.event.Event:
+    return pygame.event.Event(pygame.KEYDOWN, key=k, mod=0, unicode="")
+
+
+def _wheel(y: int) -> pygame.event.Event:
+    return pygame.event.Event(pygame.MOUSEWHEEL, y=y, x=0)
+
+
+def test_toc_scrolls_and_shows_the_active_slide() -> None:
+    scene = LessonReaderScene(4, PL, None)  # 26 slides
+    scene._idx = 25
+    scene.handle_event(_key(pygame.K_t))
+    _draw(scene)
+    panel = scene._toc_panel_rect
+    assert panel.top >= 67 and panel.bottom <= 752
+    active = dict(scene._toc_item_rects)[25]
+    assert panel.contains(active)
+    for _ in range(40):
+        scene.handle_event(_wheel(1))
+    _draw(scene)
+    first = dict(scene._toc_item_rects)[0]
+    scene.handle_event(_click(first.center))
+    assert scene._idx == 0 and not scene._toc_open
+
+
+def test_toc_items_are_only_the_visible_ones() -> None:
+    scene = LessonReaderScene(4, PL, None)
+    scene.handle_event(_key(pygame.K_t))
+    _draw(scene)
+    assert all(scene._toc_panel_rect.contains(r) for _, r in scene._toc_item_rects)
+    assert len(scene._toc_item_rects) < 26
+
+
+def test_short_toc_does_not_scroll() -> None:
+    scene = LessonReaderScene(31, PL, None)  # 10 slides
+    scene.handle_event(_key(pygame.K_t))
+    _draw(scene)
+    assert len(scene._toc_item_rects) == 10 and scene._toc_scrollbar.scroll == 0
+
+
+def test_wheel_does_nothing_while_the_toc_is_closed() -> None:
+    scene = LessonReaderScene(4, PL, None)
+    scene.handle_event(_wheel(-3))
+    assert scene._idx == 0 and scene._toc_scrollbar.scroll == 0
