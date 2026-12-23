@@ -28,11 +28,13 @@ from cognitive_data_arcade.ui.menu_model import (
     SidebarItem,
     clamp_row,
     first_row_of_module,
-    item_at,
     jump_module,
     module_of_row,
     sidebar_layout,
     step_row,
+)
+from cognitive_data_arcade.ui.menu_model import (
+    sidebar_item_at as item_at,
 )
 from cognitive_data_arcade.ui.widgets import (
     CHIP_H,

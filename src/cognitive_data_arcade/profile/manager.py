@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
@@ -46,6 +47,7 @@ class Profile:
     last_active_date: str = ""  # ISO date "YYYY-MM-DD", empty = never
     onboarding_done: bool = False
     last_lesson_num: int | None = None  # lesson number (not menu row) last launched
+    menu_expanded_modules: list[int] | None = None  # None = never saved; menu decides
 
 
 class ProfileManager:
@@ -136,6 +138,13 @@ class ProfileManager:
     def set_current_module(self, idx: int) -> Profile:
         profile = self.load()
         profile.current_module_idx = idx
+        self.save(profile)
+        return profile
+
+    def set_menu_expanded(self, modules: Iterable[int]) -> Profile:
+        """Remember which main-menu modules are expanded (sorted, no duplicates)."""
+        profile = self.load()
+        profile.menu_expanded_modules = sorted(set(modules))
         self.save(profile)
         return profile
 
