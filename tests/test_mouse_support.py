@@ -54,8 +54,9 @@ def _make_menu():
 def test_menu_sidebar_mousemotion_hovers_item():
     pygame.init()
     menu = _make_menu()
-    row_0 = next(i for i in menu._layout if i.kind == "lesson" and i.index == 0)
-    event = pygame.event.Event(pygame.MOUSEMOTION, pos=row_0.rect.center, buttons=(0, 0, 0))
+    row_0 = next(i for i in menu._items if i.kind == "lesson" and i.index == 0)
+    pos = menu._item_rect(row_0).center
+    event = pygame.event.Event(pygame.MOUSEMOTION, pos=pos, buttons=(0, 0, 0))
     menu.handle_event(event)
     assert menu._hovered == row_0
 
@@ -63,8 +64,8 @@ def test_menu_sidebar_mousemotion_hovers_item():
 def test_menu_sidebar_click_selects_item():
     pygame.init()
     menu = _make_menu()
-    row_1 = next(i for i in menu._layout if i.kind == "lesson" and i.index == 1)
-    event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=row_1.rect.center, button=1)
+    row_1 = next(i for i in menu._items if i.kind == "lesson" and i.index == 1)
+    event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=menu._item_rect(row_1).center, button=1)
     menu.handle_event(event)
     assert menu._selected == 1
 

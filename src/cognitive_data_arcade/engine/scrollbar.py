@@ -15,7 +15,12 @@ class ScrollBar:
         y: int,
         h: int,
         width: int = 6,
+        *,
+        track: tuple[int, int, int] = _TRACK,
+        thumb: tuple[int, int, int] = _THUMB,
     ) -> None:
+        self._track = track
+        self._thumb = thumb
         self._total = total
         self._visible = visible
         self._x = x
@@ -110,7 +115,7 @@ class ScrollBar:
         r = self._width // 2
         pygame.draw.rect(
             surface,
-            _TRACK,
+            self._track,
             (self._x, self._y, self._width, self._h),
             border_radius=r,
         )
@@ -118,7 +123,7 @@ class ScrollBar:
         ty = self._thumb_y()
         pygame.draw.rect(
             surface,
-            _THUMB,
+            self._thumb,
             (self._x, ty, self._width, th),
             border_radius=r,
         )

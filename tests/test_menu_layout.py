@@ -75,7 +75,7 @@ def test_topbar_hides_streak_chip_without_streak(tmp_path: Path) -> None:
 @pytest.mark.parametrize("lang", ["pl", "en"])
 def test_hint_bar_fits(tmp_path: Path, lang: str) -> None:
     s = _busy(tmp_path, lang)
-    assert len(s._hint_rects) == 8
+    assert len(s._hint_rects) == 9
     assert s._hint_rects[0].left >= 20 and s._hint_rects[-1].right <= 1024 - 20
     assert all(h.top >= 732 and h.bottom <= 768 for h in s._hint_rects)
     assert _no_overlap(s._hint_rects)

@@ -76,8 +76,8 @@ def test_sidebar_click_changes_selection():
     surface = pygame.Surface((1024, 768))
     s = _make(selected=0)
     s.draw(surface)  # populate _play_btn_rect
-    row_2 = next(i for i in s._layout if i.kind == "lesson" and i.index == 2)
-    click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=row_2.rect.center, button=1)
+    row_2 = next(i for i in s._items if i.kind == "lesson" and i.index == 2)
+    click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=s._item_rect(row_2).center, button=1)
     s.handle_event(click)
     assert s._selected == 2
 
@@ -88,13 +88,13 @@ def test_down_at_last_row_stays():
     assert s._selected == 30
 
 
-def test_click_run_module_button_opens_runner():
+def test_enter_on_focused_module_header_opens_runner():
     from cognitive_data_arcade.ui.act_intro_scene import ActIntroScene
 
     pygame.init()
     s = _make()
-    run = next(i for i in s._layout if i.kind == "run_module" and i.index == 0)
-    click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=run.rect.center)
-    s.handle_event(click)
+    s.handle_event(_key(pygame.K_LEFT))  # lesson 0 -> its module header
+    s.handle_event(_key(pygame.K_RETURN))
     assert s.is_done()
     assert isinstance(s.next_scene(), ActIntroScene)
+    s._pm.set_current_module.assert_called_once_with(0)

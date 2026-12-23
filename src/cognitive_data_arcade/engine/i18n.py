@@ -159,10 +159,14 @@ class Strings:
     menu_lesson_prefix: str
     menu_hintbar_items: tuple
     menu_module_progress_fmt: str
-    menu_run_module_fmt: str
+    menu_play_module: str
+    menu_lessons_few_fmt: str
+    menu_lessons_many_fmt: str
     menu_streak_one: str
     menu_streak_many: str
     menu_continue_label: str
+    menu_expand_all: str
+    menu_collapse_all: str
     menu_type_arcade: str
     menu_type_lab: str
     menu_type_puzzle: str
@@ -181,6 +185,7 @@ class Strings:
     app_tutorial_title: str
     app_tutorial_nav: str
     app_tutorial_module: str
+    app_tutorial_expand_all: str
     app_tutorial_enter: str
     app_tutorial_theory: str
     app_tutorial_profile: str
@@ -342,7 +347,8 @@ EN = Strings(
     menu_lesson_prefix="Lesson",
     menu_hintbar_items=(
         ("↑↓", "select"),
-        ("←→", "module"),
+        ("←→", "collapse/expand"),
+        ("+−", "all"),
         ("Enter", "play"),
         ("T", "theory"),
         ("P", "profile"),
@@ -351,10 +357,14 @@ EN = Strings(
         ("Esc", "quit"),
     ),
     menu_module_progress_fmt="{done} / {total} completed",
-    menu_run_module_fmt="Play all of module {n} in order",
+    menu_play_module="Play the whole module in order",
+    menu_lessons_few_fmt="{n} lessons",
+    menu_lessons_many_fmt="{n} lessons",
     menu_streak_one="1-day streak",
     menu_streak_many="{n}-day streak",
     menu_continue_label="Continue course:",
+    menu_expand_all="Expand all",
+    menu_collapse_all="Collapse all",
     menu_type_arcade="arcade",
     menu_type_lab="lab",
     menu_type_puzzle="puzzle",
@@ -369,7 +379,8 @@ EN = Strings(
     intro_hint="press any key",
     app_tutorial_title="How to use the menu",
     app_tutorial_nav="select lesson",
-    app_tutorial_module="switch module",
+    app_tutorial_module="collapse / expand module",
+    app_tutorial_expand_all="expand / collapse all",
     app_tutorial_enter="play or read theory",
     app_tutorial_theory="theory directly",
     app_tutorial_profile="profile and progress",
@@ -532,7 +543,8 @@ PL = Strings(
     menu_lesson_prefix="Lekcja",
     menu_hintbar_items=(
         ("↑↓", "wybór"),
-        ("←→", "moduł"),
+        ("←→", "zwiń/rozwiń"),
+        ("+−", "wszystko"),
         ("Enter", "graj"),
         ("T", "teoria"),
         ("P", "profil"),
@@ -541,10 +553,14 @@ PL = Strings(
         ("Esc", "wyjście"),
     ),
     menu_module_progress_fmt="{done} / {total} ukończone",
-    menu_run_module_fmt="Przejdź cały moduł {n} po kolei",
+    menu_play_module="Przejdź cały moduł po kolei",
+    menu_lessons_few_fmt="{n} lekcje",
+    menu_lessons_many_fmt="{n} lekcji",
     menu_streak_one="1 dzień z rzędu",
     menu_streak_many="{n} dni z rzędu",
     menu_continue_label="Kontynuuj kurs:",
+    menu_expand_all="Rozwiń wszystko",
+    menu_collapse_all="Zwiń wszystko",
     menu_type_arcade="zręcznościowa",
     menu_type_lab="laboratorium",
     menu_type_puzzle="łamigłówka",
@@ -559,7 +575,8 @@ PL = Strings(
     intro_hint="naciśnij dowolny klawisz",
     app_tutorial_title="Jak używać menu",
     app_tutorial_nav="wybierz lekcję",
-    app_tutorial_module="zmień moduł",
+    app_tutorial_module="zwiń / rozwiń moduł",
+    app_tutorial_expand_all="rozwiń / zwiń wszystko",
     app_tutorial_enter="graj lub czytaj teorię",
     app_tutorial_theory="teoria od razu",
     app_tutorial_profile="profil i postęp",
