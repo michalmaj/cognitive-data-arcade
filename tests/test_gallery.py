@@ -135,3 +135,21 @@ def test_tracing_canvas_records_only_the_visible_part_of_clipped_text() -> None:
     finally:
         del _TRACE[id(text)]
     assert [b.rect for b in canvas.blits] == [(10, 100, 50, 10), (10, 150, 50, 20)]
+
+
+def test_tracing_canvas_without_clip_still_reports_text_past_the_edge() -> None:
+    import pygame
+
+    from tools.gallery import _TRACE, TracingCanvas
+
+    pygame.font.init()
+    canvas = TracingCanvas(CANVAS)  # no clip set: get_clip() is the whole canvas
+    text = pygame.Surface((100, 20))
+    _TRACE[id(text)] = ("long", (240, 240, 240), None, 16, text)
+    try:
+        canvas.blit(text, (1000, 10))  # runs past the right edge
+        canvas.blit(text, (1100, 10))  # wholly off the canvas
+    finally:
+        del _TRACE[id(text)]
+    assert [b.rect for b in canvas.blits] == [(1000, 10, 100, 20), (1100, 10, 100, 20)]
+    assert [i.kind for i in find_issues(canvas.blits, CANVAS, ok)] == ["clipped", "clipped"]

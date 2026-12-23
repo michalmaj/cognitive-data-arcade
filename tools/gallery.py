@@ -159,8 +159,12 @@ class TracingCanvas(pygame.Surface):
                 w, h = pygame.Rect(area).size
             else:
                 w, h = source.get_size()
-            # Only what the clip lets through is on screen (scrolled lists draw clipped).
-            visible = pygame.Rect(int(x), int(y), int(w), int(h)).clip(self.get_clip())
+            visible = pygame.Rect(int(x), int(y), int(w), int(h))
+            # Under an explicit clip (a scrolled list) only what it lets through is on
+            # screen. Without one, keep the full rect so text past the canvas edge is
+            # still reported as clipped.
+            if self.get_clip() != self.get_rect():
+                visible = visible.clip(self.get_clip())
             if visible.w and visible.h:
                 rect = (visible.x, visible.y, visible.w, visible.h)
                 bg = bg_param if bg_param is not None else self._sample(rect)
