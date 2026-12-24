@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.word_weight_factory.corpus import CorpusState
 from cognitive_data_arcade.games.word_weight_factory.engine import WeightEngine, WeightMatrix
@@ -13,25 +14,30 @@ from cognitive_data_arcade.games.word_weight_factory.step_idf import StepIdfScen
 from cognitive_data_arcade.games.word_weight_factory.step_tf import StepTfScene
 from cognitive_data_arcade.games.word_weight_factory.step_tfidf import StepTfidfScene
 from cognitive_data_arcade.games.word_weight_factory.widgets import CorpusPanel
+from cognitive_data_arcade.ui.widgets import (
+    KEYCAP_H,
+    draw_key_hint,
+    draw_segmented,
+    key_hint_size,
+    segmented_layout,
+)
 
 _W, _H = 1024, 768
 _PIPE_H = 48  # pipeline bar height
 _PANEL_W = 220  # CorpusPanel width
 _STEP_H = _H - _PIPE_H  # 720
 _STEP_W = _W - _PANEL_W  # 804
+_EDGE = 16
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-
-_NAV_BG = (12, 12, 28)
-_AMBER = (243, 156, 18)
-
-_STEP_NAMES = ["KORPUS", "BoW", "TF", "IDF", "TF-IDF"]
+_STEP_NAMES = ["1 · Korpus", "2 · BoW", "3 · TF", "4 · IDF", "5 · TF-IDF"]
 _N_STEPS = len(_STEP_NAMES)
+_STEP_HINT_KEYS = ["←", "→"]
+_STEP_HINT = "zmień krok"
+
+_SUMMARY_TITLE_PX = 20
+_SUMMARY_BODY_PX = 16
+_SUMMARY_HINT_PX = 13
+_SUMMARY_PAD = 28
 
 
 class WordWeightFactoryScene(Scene):
@@ -153,42 +159,31 @@ class WordWeightFactoryScene(Scene):
 
     # ------------------------------------------------------------------
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
 
         # -- Pipeline bar (top 48 px) ------------------------------------------
         pipe_surf = pygame.Surface((_W, _PIPE_H))
-        pipe_surf.fill(_NAV_BG)
-        pygame.draw.line(pipe_surf, (40, 40, 70), (0, _PIPE_H - 1), (_W, _PIPE_H - 1))
+        pipe_surf.fill(colors.CANVAS)
+        pygame.draw.line(pipe_surf, colors.LINE, (0, _PIPE_H - 1), (_W, _PIPE_H - 1))
 
-        self._step_label_rects = []
-        font_nav = get_font(13)
-        tx = 20
-        for i, name in enumerate(_STEP_NAMES):
-            tw = font_nav.size(name)[0] + 20
-            rect = pygame.Rect(tx, 8, tw, _PIPE_H - 16)
-            self._step_label_rects.append(rect)
-            active = i == self._step
-            bg = (50, 50, 90) if active else _NAV_BG
-            border = _AMBER if active else (40, 40, 70)
-            pygame.draw.rect(pipe_surf, bg, rect, border_radius=4)
-            pygame.draw.rect(pipe_surf, border, rect, 1, border_radius=4)
-            col = _AMBER if active else _DIM
-            lbl = font_nav.render(name, True, col)
-            pipe_surf.blit(lbl, (tx + 10, rect.y + (rect.h - lbl.get_height()) // 2))
-            tx += tw
-            # Arrow between steps
-            if i < _N_STEPS - 1:
-                arr = get_font(11).render("→", True, (50, 50, 80))
-                pipe_surf.blit(arr, (tx + 2, rect.y + (rect.h - arr.get_height()) // 2))
-                tx += 18
+        track, segments = segmented_layout(_STEP_NAMES, (_EDGE, 0))
+        track.centery = _PIPE_H // 2
+        segments = [seg.move(0, track.top) for seg in segments]
+        draw_segmented(pipe_surf, track, segments, _STEP_NAMES, self._step)
+        self._step_label_rects = segments
 
-        hint = get_font(11).render("← / → = zmień krok", True, _DIM)
-        pipe_surf.blit(hint, (_W - hint.get_width() - 12, (_PIPE_H - hint.get_height()) // 2))
+        hint_w, _ = key_hint_size(_STEP_HINT_KEYS, _STEP_HINT)
+        draw_key_hint(
+            pipe_surf,
+            (_W - _EDGE - hint_w, (_PIPE_H - KEYCAP_H) // 2),
+            _STEP_HINT_KEYS,
+            _STEP_HINT,
+        )
         surface.blit(pipe_surf, (0, 0))
 
         # -- Content area (below pipeline bar) --------------------------------
         content_surf = pygame.Surface((_W, _STEP_H))
-        content_surf.fill(_BG)
+        content_surf.fill(colors.CANVAS)
 
         # Left panel (CorpusPanel)
         panel_surf = pygame.Surface((_PANEL_W, _STEP_H))
@@ -211,37 +206,42 @@ class WordWeightFactoryScene(Scene):
     def _draw_summary(self, surface: pygame.Surface) -> None:
         w, h = surface.get_width(), surface.get_height()
         overlay = pygame.Surface((w, h), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 200))
+        overlay.fill((*colors.CANVAS, 200))
         surface.blit(overlay, (0, 0))
-
-        panel_w, panel_h = 560, 260
-        px = (w - panel_w) // 2
-        py = (h - panel_h) // 2
-        pygame.draw.rect(surface, (14, 14, 36), (px, py, panel_w, panel_h), border_radius=10)
-        pygame.draw.rect(surface, (70, 70, 130), (px, py, panel_w, panel_h), 2, border_radius=10)
 
         elapsed_s = (pygame.time.get_ticks() - self._session_start_ms) // 1000
         mins, secs = divmod(elapsed_s, 60)
         visited = len(self._steps_visited)
 
-        font_h = get_font(24)
-        font_b = get_font(20)
-        font_hint = get_font(14)
         lines = [
-            ("Word Weight Factory - Podsumowanie", font_h, (200, 200, 240)),
-            (f"Czas sesji: {mins}m {secs}s", font_b, (160, 160, 200)),
-            (f"Kroki odwiedzone: {visited} / 5", font_b, (160, 160, 200)),
-            ("", font_b, (0, 0, 0)),
-            ("Naciśnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
+            (
+                "Word Weight Factory — podsumowanie",
+                get_font_px(_SUMMARY_TITLE_PX, "semibold"),
+                colors.TEXT,
+            ),
+            (f"Czas sesji: {mins} min {secs} s", get_font_px(_SUMMARY_BODY_PX), colors.TEXT_2),
+            (f"Odwiedzone kroki: {visited} z 5", get_font_px(_SUMMARY_BODY_PX), colors.TEXT_2),
+            ("", None, colors.TEXT_3),
+            (
+                "Naciśnij dowolny klawisz lub kliknij",
+                get_font_px(_SUMMARY_HINT_PX),
+                colors.TEXT_3,
+            ),
         ]
-        y = py + 20
+        content_h = sum(font.get_height() + 10 if font else 12 for _, font, _ in lines) - 10
+        panel = pygame.Rect(0, 0, 560, content_h + 2 * _SUMMARY_PAD)
+        panel.center = (w // 2, h // 2)
+        pygame.draw.rect(surface, colors.SURFACE, panel, border_radius=12)
+        pygame.draw.rect(surface, colors.LINE, panel, 1, border_radius=12)
+
+        y = panel.top + _SUMMARY_PAD
         for text, font, color in lines:
-            if not text:
-                y += 10
+            if font is None:
+                y += 12
                 continue
-            s = font.render(text, True, color)
-            surface.blit(s, (px + panel_w // 2 - s.get_width() // 2, y))
-            y += font.get_height() + 8
+            rendered = font.render(text, True, color)
+            surface.blit(rendered, (panel.centerx - rendered.get_width() // 2, y))
+            y += font.get_height() + 10
 
     def _build_next_scene(self) -> Scene:
         from cognitive_data_arcade.engine.badges import BadgeEngine, SessionResult

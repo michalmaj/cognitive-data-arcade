@@ -353,6 +353,15 @@ _POLISHED_GAME_SCREENS = {
         "fh-phase-b-revealed",
         "fh-phase-c",
     ),
+    "word_weight_factory": (
+        "wwf-steps",
+        "wwf-bow-cell",
+        "wwf-tfidf-cell",
+        "wwf-tooltip-edge",
+        "wwf-custom",
+        "wwf-custom-bow",
+        "wwf-summary",
+    ),
 }
 
 

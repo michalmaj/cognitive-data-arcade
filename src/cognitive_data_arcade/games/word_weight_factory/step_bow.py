@@ -1,65 +1,120 @@
 # src/cognitive_data_arcade/games/word_weight_factory/step_bow.py
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
+
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    PURPLE as _PURPLE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.word_weight_factory.corpus import CorpusState
 from cognitive_data_arcade.games.word_weight_factory.engine import WeightMatrix
-
-_AMBER = (243, 156, 18)
+from cognitive_data_arcade.ui.widgets import draw_callout, draw_tooltip
 
 _STEP_H = 672
 _W = 804
-_LABEL_W = 100
-_COL_W = 36
+_LABEL_W = 120
+_COL_W = 56
 _ROW_H = 30
 _HDR_H = 28
-_MAX_COLS = 19
-
-_TOOLTIP_W = 300
-_TOOLTIP_PAD = 8
-_TOOLTIP_LINE = 18
-
-
-def _draw_tooltip_box(surface: pygame.Surface, lines: list[str], pos: tuple[int, int]) -> None:
-    bh = len(lines) * _TOOLTIP_LINE + _TOOLTIP_PAD * 2
-    sw, sh = surface.get_size()
-    tx = max(4, min(pos[0], sw - _TOOLTIP_W - 4))
-    ty = max(4, min(pos[1], sh - bh - 4))
-    r = pygame.Rect(tx, ty, _TOOLTIP_W, bh)
-    pygame.draw.rect(surface, (12, 12, 30), r, border_radius=4)
-    pygame.draw.rect(surface, _PURPLE, r, 1, border_radius=4)
-    font10 = get_font(10)
-    for i, line in enumerate(lines):
-        if not line:
-            continue
-        col = _AMBER if i == 0 else _WHITE
-        s = font10.render(line, True, col)
-        surface.blit(s, (tx + _TOOLTIP_PAD, ty + _TOOLTIP_PAD + i * _TOOLTIP_LINE))
+_MAX_COLS = (_W - _LABEL_W - 8) // _COL_W
+_CELL_PX = 13
+_TITLE_PX = 16
+_BODY_PX = 14
+_HINT_PX = 13
+_CALLOUT_H = 46
 
 
-def _green_cell(value: float, max_val: float) -> tuple[int, int, int]:
-    if max_val == 0:
-        return (20, 20, 38)
-    ratio = min(1.0, value / max_val)
-    r = int(20 + ratio * (46 - 20))
-    g = int(20 + ratio * (204 - 20))
-    b = int(38 + ratio * (30 - 38))
-    return (r, g, b)
+def heat_color(value: float, max_val: float) -> colors.RGB:
+    """Cell fill: SURFACE for zero, then deeper ACCENT as *value* nears *max_val*."""
+    if value <= 0 or max_val <= 0:
+        return colors.SURFACE
+    return colors.mix(colors.SURFACE, colors.ACCENT, 0.15 + 0.65 * min(1.0, value / max_val))
+
+
+def draw_title(surface: pygame.Surface, text: str, formula: str | None = None) -> None:
+    """Step title (16 SemiBold) and, below it, an optional formula line (14 TEXT_2)."""
+    surface.blit(get_font_px(_TITLE_PX, "semibold").render(text, True, colors.TEXT), (8, 6))
+    if formula is not None:
+        surface.blit(get_font_px(_BODY_PX).render(formula, True, colors.TEXT_2), (8, 28))
+
+
+def draw_scroll_hint(surface: pygame.Surface, start: int, end: int, total: int) -> None:
+    """Right-aligned "Kolumny a–b z V" hint, shown only when columns are hidden."""
+    if total <= _MAX_COLS:
+        return
+    hint = get_font_px(_HINT_PX).render(
+        f"Kolumny {start + 1}–{end} z {total} · kółko myszy przewija", True, colors.TEXT_3
+    )
+    surface.blit(hint, (_W - hint.get_width() - 8, 9))
+
+
+def draw_detail(surface: pygame.Surface, y: int, text: str) -> None:
+    """The selected cell's explanation line (14 ACCENT_LIGHT)."""
+    font = get_font_px(_BODY_PX)
+    surface.blit(font.render(fit_text(font, text, _W - 16), True, colors.ACCENT_LIGHT), (8, y))
+
+
+def draw_insight(surface: pygame.Surface, text: str) -> None:
+    """The step's insight banner along the bottom edge."""
+    draw_callout(surface, pygame.Rect(0, _STEP_H - _CALLOUT_H, _W, _CALLOUT_H), text)
+
+
+def draw_empty(surface: pygame.Surface, text: str) -> None:
+    surface.blit(get_font_px(_BODY_PX).render(text, True, colors.TEXT_3), (8, 8))
+
+
+def draw_matrix(
+    surface: pygame.Surface,
+    matrix: WeightMatrix,
+    values: Sequence[Sequence[float]],
+    fmt: Callable[[float], str],
+    top: int,
+    visible_cols: Sequence[int],
+    *,
+    selected_row: int,
+    selected_cell: tuple[int, int] | None,
+    selected_col: int | None = None,
+) -> None:
+    """Draw the header row and a row of heat cells per document, starting at *top*."""
+    n_rows = len(matrix.doc_titles)
+    n_cols = len(matrix.vocab)
+    max_val = max((values[i][j] for i in range(n_rows) for j in range(n_cols)), default=1) or 1
+    font = get_font_px(_CELL_PX)
+    right = _LABEL_W + len(visible_cols) * _COL_W
+
+    for ci, j in enumerate(visible_cols):
+        x0 = _LABEL_W + ci * _COL_W
+        on = j == selected_col
+        head = pygame.Rect(x0, top, _COL_W, _HDR_H)
+        pygame.draw.rect(surface, colors.ACCENT_BG if on else colors.SURFACE, head)
+        pygame.draw.line(surface, colors.LINE, head.topleft, head.bottomleft)
+        label = fit_text(font, matrix.vocab[j], _COL_W - 6)
+        ls = font.render(label, True, colors.ACCENT_LIGHT if on else colors.TEXT_2)
+        surface.blit(ls, ls.get_rect(center=head.center))
+
+    for ri in range(n_rows):
+        y0 = top + _HDR_H + ri * _ROW_H
+        active_row = ri == selected_row
+        row_bg = colors.ACCENT_BG if active_row else colors.CANVAS
+        pygame.draw.rect(surface, row_bg, (0, y0, right, _ROW_H))
+        title = fit_text(font, matrix.doc_titles[ri], _LABEL_W - 8)
+        rl = font.render(title, True, colors.ACCENT_LIGHT if active_row else colors.TEXT_2)
+        surface.blit(rl, (8, y0 + (_ROW_H - rl.get_height()) // 2))
+        for ci, j in enumerate(visible_cols):
+            x0 = _LABEL_W + ci * _COL_W
+            val = values[ri][j]
+            cell = pygame.Rect(x0 + 1, y0 + 1, _COL_W - 2, _ROW_H - 2)
+            picked = selected_cell == (ri, j) or j == selected_col
+            pygame.draw.rect(
+                surface, colors.ACCENT_BG if picked else heat_color(val, max_val), cell
+            )
+            if selected_cell == (ri, j):
+                pygame.draw.rect(surface, colors.ACCENT_LIGHT, cell, 1)
+            vs = font.render(fmt(val), True, colors.TEXT if val > 0 else colors.TEXT_3)
+            surface.blit(vs, vs.get_rect(center=cell.center))
+        pygame.draw.line(surface, colors.LINE, (0, y0 + _ROW_H - 1), (right, y0 + _ROW_H - 1))
 
 
 class StepBowScene(Scene):
@@ -209,85 +264,31 @@ class StepBowScene(Scene):
     def draw(self, surface: pygame.Surface, matrix: WeightMatrix | None = None) -> None:
         if matrix is not None:
             self._last_matrix = matrix
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
         if matrix is None or not matrix.vocab:
-            msg = get_font(12).render("Brak tokenów — zmień ustawienia.", True, _DIM)
-            surface.blit(msg, (8, 8))
+            draw_empty(surface, "Brak tokenów — zmień ustawienia.")
             return
 
         V = len(matrix.vocab)
         N = len(matrix.doc_titles)
-        max_val = max((matrix.bow[i][j] for i in range(N) for j in range(V)), default=1) or 1
 
-        # Title
-        t = get_font(12).render("BoW — surowe zliczenia tokenów", True, _AMBER)
-        surface.blit(t, (8, 6))
+        draw_title(surface, "BoW — surowe zliczenia tokenów")
 
         visible_start = self._col_offset
         visible_end = min(V, visible_start + _MAX_COLS)
         visible_cols = list(range(visible_start, visible_end))
-
-        font9 = get_font(9)
-        font11 = get_font(11)
-
-        # Column headers
-        hdr_y = 28
-        for ci, j in enumerate(visible_cols):
-            x0 = _LABEL_W + ci * _COL_W
-            label = matrix.vocab[j][:6]
-            active_col = j == self._selected_col
-            bg = (40, 30, 10) if active_col else (20, 20, 38)
-            pygame.draw.rect(surface, bg, (x0, hdr_y, _COL_W, _HDR_H))
-            pygame.draw.line(surface, (40, 40, 70), (x0, hdr_y), (x0, hdr_y + _HDR_H))
-            ls = font9.render(label, True, _AMBER if active_col else _DIM)
-            surface.blit(
-                ls, (x0 + (_COL_W - ls.get_width()) // 2, hdr_y + (_HDR_H - ls.get_height()) // 2)
-            )
-
-        # Rows
-        for ri in range(N):
-            y0 = 28 + _HDR_H + ri * _ROW_H
-            active_row = ri == self._state.selected_idx
-            row_bg = (25, 22, 10) if active_row else _BG
-            pygame.draw.rect(surface, row_bg, (0, y0, _W, _ROW_H))
-            # Row label
-            rl = font9.render(matrix.doc_titles[ri][:13], True, _AMBER if active_row else _DIM)
-            surface.blit(rl, (4, y0 + (_ROW_H - rl.get_height()) // 2))
-            # Cells
-            for ci, j in enumerate(visible_cols):
-                x0 = _LABEL_W + ci * _COL_W
-                val = matrix.bow[ri][j]
-                active_cell = self._selected_cell == (ri, j)
-                active_col_h = j == self._selected_col
-                cell_bg = (
-                    (50, 40, 5)
-                    if active_cell
-                    else (35, 28, 5)
-                    if active_col_h
-                    else _green_cell(val, max_val)
-                )
-                pygame.draw.rect(surface, cell_bg, (x0 + 1, y0 + 1, _COL_W - 2, _ROW_H - 2))
-                pygame.draw.line(surface, (30, 30, 55), (x0, y0), (x0, y0 + _ROW_H))
-                pygame.draw.line(
-                    surface, (30, 30, 55), (x0, y0), (_LABEL_W + len(visible_cols) * _COL_W, y0)
-                )
-                vs = font9.render(str(val), True, _WHITE if val > 0 else _DIM)
-                surface.blit(
-                    vs, (x0 + (_COL_W - vs.get_width()) // 2, y0 + (_ROW_H - vs.get_height()) // 2)
-                )
-            pygame.draw.line(
-                surface,
-                (30, 30, 55),
-                (0, y0 + _ROW_H),
-                (_LABEL_W + len(visible_cols) * _COL_W, y0 + _ROW_H),
-            )
-
-        # Scroll hint
-        if V > _MAX_COLS:
-            sh = font9.render(
-                f"Kolumny {visible_start + 1}-{visible_end}/{V}  (scroll)", True, _DIM
-            )
-            surface.blit(sh, (_W - sh.get_width() - 8, 8))
+        draw_matrix(
+            surface,
+            matrix,
+            matrix.bow,
+            lambda v: str(int(v)),
+            28,
+            visible_cols,
+            selected_row=self._state.selected_idx,
+            selected_cell=self._selected_cell,
+            selected_col=self._selected_col,
+        )
+        draw_scroll_hint(surface, visible_start, visible_end, V)
 
         # Selected cell detail
         detail_y = 28 + _HDR_H + N * _ROW_H + 8
@@ -297,25 +298,16 @@ class StepBowScene(Scene):
                 tok = matrix.vocab[j]
                 cnt = matrix.bow[ri][j]
                 dtitle = matrix.doc_titles[ri]
-                detail = f'"{tok}" w "{dtitle}": {cnt}x'
-                ds = font11.render(detail, True, _AMBER)
-                surface.blit(ds, (8, detail_y))
+                draw_detail(surface, detail_y, f'"{tok}" w "{dtitle}": {cnt}×')
         elif self._selected_col is not None and self._selected_col < V:
             tok = matrix.vocab[self._selected_col]
-            detail = f'Token "{tok}" — zaznaczony w całej macierzy'
-            ds = font11.render(detail, True, _AMBER)
-            surface.blit(ds, (8, detail_y))
+            draw_detail(surface, detail_y, f'Token "{tok}" — zaznaczony w całej macierzy')
 
-        # Insight banner
-        insight = (
+        draw_insight(
+            surface,
             "BoW = surowe zliczenia. Długi dokument dostaje duże liczby"
-            " -- dlatego potrzebujemy normalizacji."
+            " — dlatego potrzebujemy normalizacji.",
         )
-        iy = _STEP_H - 40
-        pygame.draw.rect(surface, (20, 15, 35), (0, iy - 6, _W, 46))
-        pygame.draw.line(surface, _PURPLE, (0, iy - 6), (0, iy + 40), 3)
-        ins = get_font(11).render(insight, True, (200, 180, 220))
-        surface.blit(ins, (8, iy + 4))
 
         if self._tooltip:
-            _draw_tooltip_box(surface, self._tooltip, self._tooltip_pos)
+            draw_tooltip(surface, self._tooltip_pos, self._tooltip)

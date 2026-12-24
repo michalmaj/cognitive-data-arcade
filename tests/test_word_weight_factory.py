@@ -209,3 +209,46 @@ def test_menu_has_lesson_22():
     assert 22 in nums
     idx = nums.index(22)
     assert _LESSONS[idx][1] == "Word Weight Factory"
+
+
+# ── Shared look (batch-1 polish) ─────────────────────────────────────────────
+
+
+def test_matrix_columns_fit_labels_and_values() -> None:
+    import pygame
+
+    from cognitive_data_arcade.engine.fonts import get_font_px
+    from cognitive_data_arcade.games.word_weight_factory import step_bow
+
+    pygame.init()
+    font = get_font_px(step_bow._CELL_PX)
+    for text in ("99", "1.00", "1.386", "0.000"):
+        assert font.size(text)[0] <= step_bow._COL_W - 6
+    assert step_bow._LABEL_W + step_bow._MAX_COLS * step_bow._COL_W <= step_bow._W
+
+
+def test_corpus_panel_options_are_polish() -> None:
+    import pygame
+
+    from cognitive_data_arcade.games.word_weight_factory.corpus import CorpusState
+    from cognitive_data_arcade.games.word_weight_factory.widgets import CorpusPanel
+
+    pygame.init()
+    assert CorpusPanel(CorpusState())._chk_labels == [
+        "Małe litery",
+        "Bez interpunkcji",
+        "Bez stop words",
+    ]
+
+
+def test_pipeline_tab_click_selects_the_drawn_segment() -> None:
+    import pygame
+
+    from cognitive_data_arcade.games.word_weight_factory.scene import WordWeightFactoryScene
+
+    pygame.init()
+    scene = WordWeightFactoryScene()
+    scene.draw(pygame.Surface((1024, 768)))
+    pos = scene._step_label_rects[3].center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+    assert scene._step == 3
