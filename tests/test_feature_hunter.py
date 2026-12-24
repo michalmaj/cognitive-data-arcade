@@ -328,3 +328,13 @@ def test_every_feature_name_fits_the_narrowest_card() -> None:
             surf = render_card(feature, card_w=164, card_h=304, seed=0)
             outside += [(b.text, b.rect) for b in surf.blits if not card.contains(b.rect)]
     assert outside == []
+
+
+def test_polish_controls_name_the_levels_as_the_game_does():
+    # The game shows "Łatwy" / "Średni"; the description must not say "Easy/Medium".
+    from cognitive_data_arcade.engine.i18n import get_strings
+    from cognitive_data_arcade.games.feature_hunter.info import get_game_info
+
+    keys = [key for key, _ in get_game_info(get_strings("pl")).key_bindings]
+    assert not any("Easy" in k or "Medium" in k for k in keys)
+    assert any("Łatwy/Średni" in k for k in keys), keys
