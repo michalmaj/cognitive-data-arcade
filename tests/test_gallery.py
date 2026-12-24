@@ -362,6 +362,7 @@ _POLISHED_GAME_SCREENS = {
         "wwf-custom-bow",
         "wwf-summary",
     ),
+    "text_tokenizer": ("tt-phases", "tt-token", "tt-bigrams", "tt-custom", "tt-summary"),
 }
 
 
