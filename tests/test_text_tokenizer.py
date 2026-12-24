@@ -454,3 +454,33 @@ def test_phases_fill_the_area_the_scene_gives_them():
 
     for module in (phase_tokenizer, phase_ngrams, phase_frequency):
         assert module._PHASE_H == tt_scene._PHASE_H, module.__name__
+
+
+def test_stop_words_label_click_toggles_the_chart_option():
+    import pygame
+
+    from cognitive_data_arcade.games.text_tokenizer.phase_frequency import PhaseFrequencyScene
+    from cognitive_data_arcade.games.text_tokenizer.widgets import SharedState
+
+    pygame.init()
+    state = SharedState()
+    scene = PhaseFrequencyScene(state)
+    before = state.show_stops_in_chart
+    box = scene._checkbox_rect
+    pos = (box.right + 40, box.centery)  # on the "Pokaż stop words" label
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+    assert state.show_stops_in_chart is not before
+
+
+def test_custom_field_shows_the_end_of_what_is_typed():
+    import pygame
+
+    from cognitive_data_arcade.engine.fonts import get_font_px
+    from cognitive_data_arcade.games.text_tokenizer.widgets import SharedInputBar, SharedState
+
+    pygame.init()
+    bar = SharedInputBar(SharedState(text="W" * 140 + " koniec"))
+    bar._custom_active = True
+    shown = bar._field_text()
+    assert shown.startswith("…") and shown.endswith("koniec"), shown
+    assert get_font_px(13).size(shown)[0] <= bar._field_rect.w - 8

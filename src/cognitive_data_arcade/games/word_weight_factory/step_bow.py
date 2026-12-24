@@ -12,7 +12,7 @@ from cognitive_data_arcade.games.word_weight_factory.corpus import CorpusState
 from cognitive_data_arcade.games.word_weight_factory.engine import WeightMatrix
 from cognitive_data_arcade.ui.widgets import draw_callout, draw_tooltip
 
-_STEP_H = 672
+_STEP_H = 720  # the scene's step area: 768 - 48 pipeline bar
 _W = 804
 _LABEL_W = 120
 _COL_W = 56
@@ -63,6 +63,11 @@ def draw_insight(surface: pygame.Surface, text: str) -> None:
 
 def draw_empty(surface: pygame.Surface, text: str) -> None:
     surface.blit(get_font_px(_BODY_PX).render(text, True, colors.TEXT_3), (8, 8))
+
+
+def clamp_col_offset(offset: int, total: int) -> int:
+    """Keep a horizontal scroll offset between 0 and the start of the last full page."""
+    return max(0, min(offset, total - _MAX_COLS))
 
 
 def draw_matrix(
@@ -274,6 +279,7 @@ class StepBowScene(Scene):
 
         draw_title(surface, "BoW — surowe zliczenia tokenów")
 
+        self._col_offset = clamp_col_offset(self._col_offset, V)
         visible_start = self._col_offset
         visible_end = min(V, visible_start + _MAX_COLS)
         visible_cols = list(range(visible_start, visible_end))

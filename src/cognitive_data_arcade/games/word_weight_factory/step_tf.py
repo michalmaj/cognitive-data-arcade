@@ -15,6 +15,7 @@ from cognitive_data_arcade.games.word_weight_factory.step_bow import (
     _ROW_H,
     _STEP_H,
     _W,
+    clamp_col_offset,
     draw_detail,
     draw_empty,
     draw_insight,
@@ -166,6 +167,7 @@ class StepTfScene(Scene):
         )
 
         HDR_TOP = 52  # shifted down because of formula line
+        self._col_offset = clamp_col_offset(self._col_offset, V)
         visible_start = self._col_offset
         visible_end = min(V, visible_start + _MAX_COLS)
         visible_cols = list(range(visible_start, visible_end))

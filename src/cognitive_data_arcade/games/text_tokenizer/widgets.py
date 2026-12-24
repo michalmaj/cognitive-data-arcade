@@ -97,12 +97,20 @@ class SharedInputBar:
         return False
 
     def _field_text(self) -> str:
-        """The start of the text, cut with an ellipsis so it fits inside the field."""
+        """The text cut with an ellipsis so it fits inside the field.
+
+        A preset shows its start; while the student types ("Własny") the field shows
+        the end after a leading "…", so each typed or deleted character is visible.
+        """
         font = get_font_px(_FIELD_PX)
         max_w = self._field_rect.w - 8
         text = self._state.text
         if font.size(text)[0] <= max_w:
             return text
+        if self._custom_active:
+            while text and font.size("…" + text)[0] > max_w:
+                text = text[1:]
+            return "…" + text
         while text and font.size(text + "…")[0] > max_w:
             text = text[:-1]
         return text + "…"

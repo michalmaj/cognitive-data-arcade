@@ -380,9 +380,13 @@ def draw_tooltip(
 
 
 def draw_checkbox(surface: pygame.Surface, rect: pygame.Rect, checked: bool) -> None:
-    """Draw a SURFACE box with a LINE border and, when *checked*, a 2 px ACCENT check."""
+    """Draw a SURFACE box with a TEXT_3 border and, when *checked*, a 2 px ACCENT check.
+
+    The border is TEXT_3, not LINE, so an unchecked box still reads as a control on a
+    SURFACE panel (LINE on SURFACE is 1.2:1).
+    """
     pygame.draw.rect(surface, colors.SURFACE, rect, border_radius=_CHECKBOX_RADIUS)
-    pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=_CHECKBOX_RADIUS)
+    pygame.draw.rect(surface, colors.TEXT_3, rect, 1, border_radius=_CHECKBOX_RADIUS)
     if checked:
         points = [
             (rect.x + 2, rect.centery),

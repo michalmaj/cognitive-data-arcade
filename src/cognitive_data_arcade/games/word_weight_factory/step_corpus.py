@@ -12,7 +12,7 @@ from cognitive_data_arcade.games.word_weight_factory.engine import WeightMatrix
 from cognitive_data_arcade.games.word_weight_factory.step_bow import draw_insight, draw_title
 from cognitive_data_arcade.ui.widgets import draw_tooltip, wrap_text
 
-_STEP_H = 672
+_STEP_H = 720  # the scene's step area: 768 - 48 pipeline bar
 _W = 804
 _TEXT_PX = 14
 _CHIP_PX = 13

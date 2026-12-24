@@ -16,7 +16,7 @@ from cognitive_data_arcade.games.word_weight_factory.step_bow import (
 )
 from cognitive_data_arcade.ui.widgets import draw_tooltip
 
-_STEP_H = 672
+_STEP_H = 720  # the scene's step area: 768 - 48 pipeline bar
 _W = 804
 _TITLE_H = 28
 _INSIGHT_H = 46

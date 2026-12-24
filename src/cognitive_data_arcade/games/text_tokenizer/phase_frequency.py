@@ -37,6 +37,8 @@ class PhaseFrequencyScene(Scene):
         self._slider_rect = pygame.Rect(8, 60, _LEFT_W - 16, 20)
         self._dragging_slider = False
         self._checkbox_rect = pygame.Rect(8, 110, 16, 16)
+        # The box and its "Pokaż stop words" label both toggle the option.
+        self._checkbox_hit = pygame.Rect(4, 106, _LEFT_W - 8, 24)
 
     def _chart_key(self, result: TokenizerState) -> tuple:
         return (
@@ -48,7 +50,7 @@ class PhaseFrequencyScene(Scene):
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self._checkbox_rect.collidepoint(event.pos):
+            if self._checkbox_hit.collidepoint(event.pos):
                 self._state.show_stops_in_chart = not self._state.show_stops_in_chart
                 return
             if self._slider_rect.collidepoint(event.pos):

@@ -156,3 +156,19 @@ def test_checkbox_draws_a_check_only_when_checked() -> None:
 
     assert accent_pixels(False) == 0
     assert accent_pixels(True) > 0
+
+
+def test_unchecked_checkbox_border_is_visible_on_a_panel():
+    # An unchecked box on a SURFACE panel must read as a control (≥ 3:1, WCAG non-text).
+    import pygame
+
+    from cognitive_data_arcade.engine import colors
+    from cognitive_data_arcade.ui.widgets import draw_checkbox
+
+    pygame.init()
+    surf = pygame.Surface((40, 40))
+    surf.fill(colors.SURFACE)
+    rect = pygame.Rect(10, 10, 16, 16)
+    draw_checkbox(surf, rect, False)
+    border = tuple(surf.get_at((rect.centerx, rect.y)))[:3]
+    assert colors.contrast_ratio(border, colors.SURFACE) >= 3.0, border

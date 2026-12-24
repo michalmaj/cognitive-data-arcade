@@ -27,7 +27,7 @@ class CorpusPanel:
         self._custom_active = False
         pygame.key.set_repeat(400, 50)
 
-        # Checkbox rects (in panel-local coords, inside a 672 px tall surface)
+        # Checkbox rects (in panel-local coords)
         chk_top = _DOCS_TOP + (len(_PRESETS) + 1) * _DOC_ROW_H + 16
         self._chk_rects = [
             pygame.Rect(8, chk_top, _CHK_SIZE, _CHK_SIZE),
@@ -89,9 +89,9 @@ class CorpusPanel:
             self._custom_active = True
             return True
 
-        # Checkboxes
-        for i, rect in enumerate(self._chk_rects):
-            if rect.collidepoint(pos):
+        # Checkboxes: the box and its label both toggle the option
+        for i in range(len(self._chk_rects)):
+            if self._chk_row_rect(i).collidepoint(pos):
                 setattr(
                     self._state, self._chk_flags[i], not getattr(self._state, self._chk_flags[i])
                 )
@@ -140,9 +140,8 @@ class CorpusPanel:
             ["Bez interpunkcji", "", "Usuwa kropki, przecinki.", "'słowo.' staje się 'słowo'."],
             ["Bez stop words", "", "Usuwa słowa bez wartości", "informacyjnej (i, w, z, ale…)."],
         ]
-        for i, rect in enumerate(self._chk_rects):
-            expanded = pygame.Rect(rect.x - 2, rect.y - 4, _PANEL_W - 12, rect.h + 8)
-            if expanded.collidepoint(pos):
+        for i in range(len(self._chk_rects)):
+            if self._chk_row_rect(i).collidepoint(pos):
                 self._tooltip_lines = _chk_explanations[i]
                 self._tooltip_panel_pos = pos
                 return
@@ -174,6 +173,11 @@ class CorpusPanel:
         draw_tooltip(surface, (max(_PANEL_W + 4, sx + _PANEL_W), sy + pipe_h), self._tooltip_lines)
 
     # ------------------------------------------------------------------
+    def _chk_row_rect(self, i: int) -> pygame.Rect:
+        """The whole row of checkbox *i*: the box plus its label."""
+        box = self._chk_rects[i]
+        return pygame.Rect(box.x - 2, box.y - 4, _PANEL_W - 12, box.h + 8)
+
     def _custom_display(self, font: pygame.font.Font, max_w: int) -> str:
         """The custom text with a cursor; when too long, its end after a leading "…"."""
         shown = self._state.custom_text + "|"
