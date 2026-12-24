@@ -209,3 +209,113 @@ def test_menu_has_lesson_22():
     assert 22 in nums
     idx = nums.index(22)
     assert _LESSONS[idx][1] == "Word Weight Factory"
+
+
+# ── Shared look (batch-1 polish) ─────────────────────────────────────────────
+
+
+def test_matrix_columns_fit_labels_and_values() -> None:
+    import pygame
+
+    from cognitive_data_arcade.engine.fonts import get_font_px
+    from cognitive_data_arcade.games.word_weight_factory import step_bow
+
+    pygame.init()
+    font = get_font_px(step_bow._CELL_PX)
+    for text in ("99", "1.00", "1.386", "0.000"):
+        assert font.size(text)[0] <= step_bow._COL_W - 6
+    assert step_bow._LABEL_W + step_bow._MAX_COLS * step_bow._COL_W <= step_bow._W
+
+
+def test_corpus_panel_options_are_polish() -> None:
+    import pygame
+
+    from cognitive_data_arcade.games.word_weight_factory.corpus import CorpusState
+    from cognitive_data_arcade.games.word_weight_factory.widgets import CorpusPanel
+
+    pygame.init()
+    assert CorpusPanel(CorpusState())._chk_labels == [
+        "Małe litery",
+        "Bez interpunkcji",
+        "Bez stop words",
+    ]
+
+
+def test_pipeline_tab_click_selects_the_drawn_segment() -> None:
+    import pygame
+
+    from cognitive_data_arcade.games.word_weight_factory.scene import WordWeightFactoryScene
+
+    pygame.init()
+    scene = WordWeightFactoryScene()
+    scene.draw(pygame.Surface((1024, 768)))
+    pos = scene._step_label_rects[3].center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+    assert scene._step == 3
+
+
+def _default_matrix():
+    from cognitive_data_arcade.games.word_weight_factory.corpus import CorpusState
+    from cognitive_data_arcade.games.word_weight_factory.engine import WeightEngine
+
+    state = CorpusState()
+    docs = state.active_docs()
+    matrix = WeightEngine().process(
+        docs=[t for _, t in docs],
+        titles=[ti for ti, _ in docs],
+        lowercase=True,
+        rm_punct=True,
+        rm_stops=False,
+        lang="pl",
+    )
+    return state, matrix
+
+
+def test_checkbox_label_click_toggles_the_option() -> None:
+    import pygame
+
+    from cognitive_data_arcade.games.word_weight_factory.corpus import CorpusState
+    from cognitive_data_arcade.games.word_weight_factory.widgets import CorpusPanel
+
+    pygame.init()
+    state = CorpusState()
+    panel = CorpusPanel(state)
+    before = state.rm_stops
+    box = panel._chk_rects[2]
+    pos = (box.right + 40, box.centery)  # on the "Bez stop words" label
+    panel.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+    assert state.rm_stops is not before
+
+
+def test_matrix_scroll_stops_at_the_last_columns() -> None:
+    import pygame
+
+    from cognitive_data_arcade.games.word_weight_factory import step_bow
+    from cognitive_data_arcade.games.word_weight_factory.step_bow import StepBowScene
+    from cognitive_data_arcade.games.word_weight_factory.step_tf import StepTfScene
+    from cognitive_data_arcade.games.word_weight_factory.step_tfidf import StepTfidfScene
+
+    pygame.init()
+    state, matrix = _default_matrix()
+    last_start = len(matrix.vocab) - step_bow._MAX_COLS
+    assert last_start > 0
+    surface = pygame.Surface((804, 720))
+    for cls in (StepBowScene, StepTfScene, StepTfidfScene):
+        scene = cls(state)
+        scene.draw(surface, matrix)
+        for _ in range(200):  # a trackpad flick
+            scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-1))
+        scene.draw(surface, matrix)
+        assert scene._col_offset == last_start, cls.__name__
+
+
+def test_steps_fill_the_area_the_scene_gives_them() -> None:
+    from cognitive_data_arcade.games.word_weight_factory import scene as wwf_scene
+    from cognitive_data_arcade.games.word_weight_factory import (
+        step_bow,
+        step_corpus,
+        step_idf,
+    )
+
+    for module in (step_bow, step_corpus, step_idf):
+        assert module._STEP_H == wwf_scene._STEP_H, module.__name__

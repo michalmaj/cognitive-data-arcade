@@ -6,35 +6,22 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pygame
 
-from cognitive_data_arcade.engine.chart import figure_to_surface
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    BLUE as _BLUE,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.chart import figure_to_surface, mpl_color, style_axes
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.ui.widgets import button_size, draw_button, draw_eyebrow, wrap_text
 
-_PANEL = (18, 18, 42)
-_FIG_BG = "#0f0f23"
-_AX_BG = "#1a1a3e"
 _W, _H = 1024, 768
+_TOP_H = 60
+_TITLE_PX = 24
+_SCORE_PX = 40
+_UNIT_PX = 14
+_ROW_PX = 15
+_MSG_PX = 15
+_MSG_W = 760
+_COLS = [120, 260, 420]  # x of each table column (a list: 3-int tuples read as RGB)
+_REPLAY_LABEL = "Zagraj ponownie"
 
 _MSG_GREEN = "Świetna intuicja! Cechy z wyraźnym trendem rzeczywiście pomagają modelom."
 _MSG_ORANGE = "Nieźle! Słabe korelacje są trudne do wychwycenia — modele też mają z tym problem."
@@ -56,19 +43,21 @@ class PhaseCScene(Scene):
     def _render_bar_chart(self) -> pygame.Surface:
         rounds = [f"R{i + 1}" for i in range(len(self._round_results))]
         scores = [r[2] for r in self._round_results]
-        fig, ax = plt.subplots(figsize=(6, 2), dpi=100, facecolor=_FIG_BG)
-        ax.set_facecolor(_AX_BG)
-        ax.bar(rounds, scores, color="#f39c12", width=0.5)
+        fig, ax = plt.subplots(figsize=(6, 2), dpi=100)
+        ax.bar(rounds, scores, color=mpl_color(colors.ACCENT_LIGHT), width=0.5)
         ax.set_ylim(0, max(scores or [1]) * 1.25)
-        ax.tick_params(colors="#787890", labelsize=8)
-        for spine in ax.spines.values():
-            spine.set_edgecolor("#2a2a50")
+        ax.tick_params(labelsize=8)
+        style_axes(ax)
         return figure_to_surface(fig, (600, 200))
+
+    def _replay_rect(self) -> pygame.Rect:
+        rect = pygame.Rect((0, _H - 70), button_size(_REPLAY_LABEL))
+        rect.centerx = _W // 2
+        return rect
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            btn = pygame.Rect(_W // 2 - 120, _H - 70, 240, 44)
-            if btn.collidepoint(event.pos):
+            if self._replay_rect().collidepoint(event.pos):
                 from cognitive_data_arcade.games.feature_hunter.phase_a import PhaseAScene
 
                 self._next = PhaseAScene()
@@ -77,12 +66,23 @@ class PhaseCScene(Scene):
     def update(self, dt_ms: float = 0.0) -> None:
         pass
 
-    def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 60))
+    @staticmethod
+    def _result_color(correct: int, total: int) -> colors.RGB:
+        if correct == total:
+            return colors.DONE
+        return colors.PUZZLE if correct >= total - 1 else colors.ERROR
 
-        title = get_font(24).render("Wyniki sesji — Feature Hunter", True, _WHITE)
-        surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
+    def draw(self, surface: pygame.Surface) -> None:
+        surface.fill(colors.CANVAS)
+        pygame.draw.rect(surface, colors.SURFACE, (0, 0, _W, _TOP_H))
+        pygame.draw.line(surface, colors.LINE, (0, _TOP_H - 1), (_W, _TOP_H - 1))
+
+        title = get_font_px(_TITLE_PX, "semibold").render(
+            "Wyniki sesji — Feature Hunter", True, colors.TEXT
+        )
+        surface.blit(
+            title, (_W // 2 - title.get_width() // 2, _TOP_H // 2 - title.get_height() // 2)
+        )
 
         total_rounds = len(self._round_results)
         mean_acc = (
@@ -91,25 +91,30 @@ class PhaseCScene(Scene):
             else 0.0
         )
         score_col = (
-            _GREEN
+            colors.DONE
             if self._session_score >= 300
-            else (_ORANGE if self._session_score >= 150 else _RED)
+            else (colors.PUZZLE if self._session_score >= 150 else colors.ERROR)
         )
-        score_surf = get_font(36).render(str(self._session_score), True, score_col)
-        surface.blit(score_surf, (_W // 2 - score_surf.get_width() // 2, 74))
-        pts_surf = get_font(14).render("punktów", True, _DIM)
-        surface.blit(pts_surf, (_W // 2 - pts_surf.get_width() // 2, 118))
+        score_surf = get_font_px(_SCORE_PX, "semibold").render(
+            str(self._session_score), True, score_col
+        )
+        surface.blit(score_surf, (_W // 2 - score_surf.get_width() // 2, 70))
+        pts_surf = get_font_px(_UNIT_PX).render("punktów", True, colors.TEXT_3)
+        surface.blit(pts_surf, (_W // 2 - pts_surf.get_width() // 2, 120))
 
         # Round table
-        font = get_font(14)
-        header = font.render("Runda   Poprawne   Wynik rundy", True, _DIM)
-        surface.blit(header, (120, 158))
+        for x, header in zip(_COLS, ("Runda", "Poprawne", "Punkty")):
+            draw_eyebrow(surface, (x, 160), header)
+        font = get_font_px(_ROW_PX)
         for i, (correct, total, score) in enumerate(self._round_results):
-            col = _GREEN if correct == total else (_ORANGE if correct >= total - 1 else _RED)
-            row = get_font(14).render(
-                f"  {i + 1}       {correct}/{total}         {score} pkt", True, col
+            y = 182 + i * 22
+            cells = (
+                (str(i + 1), colors.TEXT_2),
+                (f"{correct}/{total}", self._result_color(correct, total)),
+                (f"{score} pkt", colors.TEXT_2),
             )
-            surface.blit(row, (120, 182 + i * 22))
+            for x, (text, col) in zip(_COLS, cells):
+                surface.blit(font.render(text, True, col), (x, y))
 
         # Bar chart
         if self._chart_surf:
@@ -117,15 +122,14 @@ class PhaseCScene(Scene):
 
         # Educational message
         msg = _MSG_GREEN if mean_acc >= 0.80 else (_MSG_ORANGE if mean_acc >= 0.60 else _MSG_RED)
-        msg_surf = get_font(13).render(msg, True, _DIM)
-        surface.blit(msg_surf, (_W // 2 - msg_surf.get_width() // 2, 516))
+        msg_font = get_font_px(_MSG_PX)
+        y = 516
+        for line in wrap_text(msg, msg_font, _MSG_W):
+            line_surf = msg_font.render(line, True, colors.TEXT_2)
+            surface.blit(line_surf, (_W // 2 - line_surf.get_width() // 2, y))
+            y += msg_font.get_linesize()
 
-        # Replay button
-        btn = pygame.Rect(_W // 2 - 120, _H - 70, 240, 44)
-        pygame.draw.rect(surface, _PANEL, btn, border_radius=6)
-        pygame.draw.rect(surface, _BLUE, btn, 2, border_radius=6)
-        btn_lbl = get_font(18).render("Zagraj ponownie", True, _BLUE)
-        surface.blit(btn_lbl, (_W // 2 - btn_lbl.get_width() // 2, _H - 58))
+        draw_button(surface, self._replay_rect().topleft, _REPLAY_LABEL, "primary")
 
     def is_done(self) -> bool:
         return self._done

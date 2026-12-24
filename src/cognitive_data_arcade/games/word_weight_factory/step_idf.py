@@ -3,32 +3,20 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    PURPLE as _PURPLE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.engine.scrollbar import ScrollBar
 from cognitive_data_arcade.games.word_weight_factory.corpus import CorpusState
 from cognitive_data_arcade.games.word_weight_factory.engine import WeightMatrix
+from cognitive_data_arcade.games.word_weight_factory.step_bow import (
+    draw_empty,
+    draw_insight,
+    draw_title,
+)
+from cognitive_data_arcade.ui.widgets import draw_tooltip
 
-_PANEL = (18, 18, 42)
-_AMBER = (243, 156, 18)
-_GREY = (90, 90, 120)
-
-_STEP_H = 672
+_STEP_H = 720  # the scene's step area: 768 - 48 pipeline bar
 _W = 804
 _TITLE_H = 28
 _INSIGHT_H = 46
@@ -43,17 +31,13 @@ _SB_W = 8
 _SB_X = _W - _SB_W - 4
 _SB_MARGIN = 4  # gap between bar area and scrollbar
 
-_TOOLTIP_W = 300
-_TOOLTIP_PAD = 8
-_TOOLTIP_LINE = 18
+_ROW_PX = 13
+_HINT_PX = 13
 
 
-def _bar_color(ratio: float) -> tuple[int, int, int]:
-    if ratio > 0.6:
-        return _GREEN
-    if ratio > 0.3:
-        return _AMBER
-    return _GREY
+def _bar_color(ratio: float) -> colors.RGB:
+    """Rare tokens (high IDF) are green, common ones fade to grey."""
+    return colors.mix(colors.TEXT_3, colors.DONE, min(1.0, max(0.0, ratio)))
 
 
 class StepIdfScene(Scene):
@@ -169,27 +153,26 @@ class StepIdfScene(Scene):
 
     # ------------------------------------------------------------------
     def draw(self, surface: pygame.Surface, matrix: WeightMatrix | None = None) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
         if matrix is None or not matrix.vocab:
-            msg = get_font(12).render("Brak tokenów.", True, _DIM)
-            surface.blit(msg, (8, 8))
+            draw_empty(surface, "Brak tokenów.")
             return
 
         self._rebuild(matrix)
 
         # ── Title ──────────────────────────────────────────────────────
-        font12 = get_font(12)
-        t = font12.render("IDF — rzadkość tokenów w korpusie", True, _AMBER)
-        surface.blit(t, (8, 6))
-        hint = get_font(10).render("PPM = opis   |   kółko = scroll", True, _DIM)
-        surface.blit(hint, (_W - hint.get_width() - _SB_W - 10, 8))
+        draw_title(surface, "IDF — rzadkość tokenów w korpusie")
+        hint = get_font_px(_HINT_PX).render(
+            "PPM: opis · kółko myszy: przewijanie", True, colors.TEXT_3
+        )
+        surface.blit(hint, (_W - hint.get_width() - _SB_W - 10, 9))
 
         # ── Chart clip region ──────────────────────────────────────────
         clip = pygame.Rect(0, _CHART_Y, _W, _CHART_H)
         surface.set_clip(clip)
 
         scroll = self._sb.scroll
-        font9 = get_font(9)
+        font = get_font_px(_ROW_PX)
 
         for idx, (idf_val, tok, _df) in enumerate(self._pairs):
             row_y = _CHART_Y + idx * _BAR_ROW - scroll
@@ -200,25 +183,23 @@ class StepIdfScene(Scene):
 
             ratio = idf_val / self._max_idf
             bar_px = max(2, round(ratio * _BAR_MAX))
-            color = _bar_color(ratio)
 
             # Row background (alternating)
-            row_bg = (17, 17, 38) if idx % 2 == 0 else _BG
+            row_bg = colors.SURFACE if idx % 2 == 0 else colors.CANVAS
             pygame.draw.rect(surface, row_bg, (0, row_y, _SB_X - _SB_MARGIN, _BAR_ROW))
 
             # Token label (right-aligned in label column)
-            label_text = tok if len(tok) <= 18 else tok[:17] + "…"
-            lbl = font9.render(label_text, True, _WHITE)
+            lbl = font.render(fit_text(font, tok, _LABEL_W - 8), True, colors.TEXT)
             surface.blit(
                 lbl, (_LABEL_W - lbl.get_width() - 4, row_y + (_BAR_ROW - lbl.get_height()) // 2)
             )
 
             # Bar
             bar_rect = pygame.Rect(_LABEL_W, row_y + 4, bar_px, _BAR_ROW - 8)
-            pygame.draw.rect(surface, color, bar_rect, border_radius=2)
+            pygame.draw.rect(surface, _bar_color(ratio), bar_rect, border_radius=2)
 
             # IDF value text
-            val_lbl = font9.render(f"{idf_val:.3f}", True, _DIM)
+            val_lbl = font.render(f"{idf_val:.3f}", True, colors.TEXT_3)
             surface.blit(
                 val_lbl, (_LABEL_W + bar_px + 4, row_y + (_BAR_ROW - val_lbl.get_height()) // 2)
             )
@@ -226,7 +207,7 @@ class StepIdfScene(Scene):
             # Row separator
             pygame.draw.line(
                 surface,
-                (30, 30, 55),
+                colors.LINE,
                 (0, row_y + _BAR_ROW - 1),
                 (_SB_X - _SB_MARGIN, row_y + _BAR_ROW - 1),
             )
@@ -234,7 +215,7 @@ class StepIdfScene(Scene):
         # x-axis grid lines (faint verticals at 25% intervals)
         for frac in (0.25, 0.5, 0.75, 1.0):
             gx = _LABEL_W + round(frac * _BAR_MAX)
-            pygame.draw.line(surface, (30, 30, 58), (gx, _CHART_Y), (gx, _CHART_Y + _CHART_H))
+            pygame.draw.line(surface, colors.LINE, (gx, _CHART_Y), (gx, _CHART_Y + _CHART_H))
 
         surface.set_clip(None)
 
@@ -254,37 +235,8 @@ class StepIdfScene(Scene):
             )
         else:
             insight = "IDF karze za popularność — słowa wspólne mają niski IDF."
-        iy = _STEP_H - 40
-        pygame.draw.rect(surface, (20, 15, 35), (0, iy - 6, _W, 46))
-        pygame.draw.line(surface, _PURPLE, (0, iy - 6), (0, iy + 40), 3)
-        ins = get_font(11).render(insight[:115], True, (200, 180, 220))
-        surface.blit(ins, (8, iy + 4))
+        draw_insight(surface, insight)
 
         # ── Tooltip ───────────────────────────────────────────────────
         if self._tooltip:
-            self._draw_tooltip(surface)
-
-    def _draw_tooltip(self, surface: pygame.Surface) -> None:
-        lines = self._tooltip
-        if not lines:
-            return
-        font10 = get_font(10)
-        n_lines = len(lines)
-        box_h = n_lines * _TOOLTIP_LINE + _TOOLTIP_PAD * 2
-        tx, ty = self._tooltip_pos
-        # Keep tooltip inside the surface
-        if tx + _TOOLTIP_W > _W:
-            tx = _W - _TOOLTIP_W - 4
-        if ty + box_h > _STEP_H - _INSIGHT_H:
-            ty = max(0, _STEP_H - _INSIGHT_H - box_h - 4)
-
-        bg_rect = pygame.Rect(tx, ty, _TOOLTIP_W, box_h)
-        pygame.draw.rect(surface, (12, 12, 30), bg_rect, border_radius=4)
-        pygame.draw.rect(surface, _PURPLE, bg_rect, 1, border_radius=4)
-
-        for i, line in enumerate(lines):
-            if line == "":
-                continue
-            col = _AMBER if i == 0 else (_DIM if line.startswith("Wzór") or "=" in line else _WHITE)
-            s = font10.render(line, True, col)
-            surface.blit(s, (tx + _TOOLTIP_PAD, ty + _TOOLTIP_PAD + i * _TOOLTIP_LINE))
+            draw_tooltip(surface, self._tooltip_pos, self._tooltip)

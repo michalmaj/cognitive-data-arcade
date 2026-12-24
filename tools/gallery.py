@@ -4,7 +4,8 @@ Every screen that can be reached cheaply (menu, reader, how-to-play, profile and
 first screens of each lesson's game) is drawn onto a tracing canvas. Each text blit is
 recorded, and the detector flags text that is clipped by the canvas edge, overlaps
 other text, has too little contrast against what it was drawn on, or uses a glyph the
-bundled font lacks.
+bundled font lacks. Text drawn on an off-screen surface is merged into the canvas when
+that surface is blitted, and is also flagged when it runs past the surface's edge.
 
 Usage::
 
@@ -57,6 +58,8 @@ class TextBlit:
     color: Color
     bg: Color  # colour under rect just before the blit
     px: int  # font pixel size the text was rendered with
+    # Area the text may draw in (an off-screen surface it was drawn on), canvas coords.
+    bounds: tuple[int, int, int, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -85,6 +88,12 @@ def _overlaps(a: TextBlit, b: TextBlit) -> bool:
     return ih > 0.3 * min(ah, bh) and iw > 0.3 * min(aw, bw)
 
 
+def _inside(rect: tuple[int, int, int, int], area: tuple[int, int, int, int]) -> bool:
+    x, y, w, h = rect
+    ax, ay, aw, ah = area
+    return x >= ax and y >= ay and x + w <= ax + aw and y + h <= ay + ah
+
+
 def find_issues(
     blits: list[TextBlit],
     canvas_size: tuple[int, int],
@@ -95,9 +104,10 @@ def find_issues(
     live = [b for b in blits if b.text.strip()]
     issues: list[Issue] = []
     for b in live:
-        x, y, w, h = b.rect
-        if x < 0 or y < 0 or x + w > width or y + h > height:
+        if not _inside(b.rect, (0, 0, width, height)):
             issues.append(Issue("clipped", b.text, f"rect={b.rect}"))
+        elif b.bounds is not None and not _inside(b.rect, b.bounds):
+            issues.append(Issue("clipped", b.text, f"rect={b.rect} bounds={b.bounds}"))
         need = 3.0 if b.px >= 24 else 4.5
         ratio = contrast_ratio(b.color, b.bg)
         if ratio < need:
@@ -143,18 +153,63 @@ class TracingFont(_BaseFont):  # type: ignore[misc, valid-type]
         return surf
 
 
-class TracingCanvas(pygame.Surface):
-    """Canvas that records a TextBlit for every traced text surface blitted onto it."""
+_BaseSurface = pygame.Surface
 
-    def __init__(self, size: tuple[int, int]) -> None:
-        super().__init__(size)
-        self.blits: list[TextBlit] = []
+
+class TracingCanvas(_BaseSurface):  # type: ignore[misc, valid-type]
+    """Surface that records a TextBlit for every traced text surface blitted onto it.
+
+    While :func:`_patched` is active every ``pygame.Surface(...)`` is one of these, so
+    text drawn on an off-screen buffer is carried over when the buffer is blitted.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.blits = []
+
+    # ``copy()``, ``convert()`` and ``subsurface()`` build instances without calling
+    # ``__init__``, so the list lives in ``__dict__`` and is created on first use. It
+    # shadows ``Surface.blits()``, which no screen calls.
+    @property
+    def blits(self) -> list[TextBlit]:  # type: ignore[override]
+        found = self.__dict__.get("_trace_blits")
+        if found is None:
+            found = self.__dict__["_trace_blits"] = []
+        return found  # type: ignore[no-any-return]
+
+    @blits.setter
+    def blits(self, value: list[TextBlit]) -> None:
+        self.__dict__["_trace_blits"] = value
+
+    def copy(self) -> TracingCanvas:  # type: ignore[override]
+        new = super().copy()
+        new.blits = list(self.blits)
+        return new  # type: ignore[no-any-return]
+
+    def convert(self, *args: Any) -> TracingCanvas:  # type: ignore[override]
+        new = super().convert(*args)
+        new.blits = list(self.blits)
+        return new  # type: ignore[no-any-return]
+
+    def convert_alpha(self, *args: Any) -> TracingCanvas:  # type: ignore[override]
+        new = super().convert_alpha(*args)
+        new.blits = list(self.blits)
+        return new  # type: ignore[no-any-return]
+
+    def fill(self, color, rect=None, special_flags=0):  # type: ignore[no-untyped-def, override]
+        filled = super().fill(color, rect, special_flags)
+        if special_flags == 0:
+            if filled.contains(self.get_rect()):
+                self.blits = []
+            else:
+                self.occlude(filled)
+        return filled
 
     def blit(self, source, dest, area=None, special_flags=0):  # type: ignore[no-untyped-def, override]
         info = _TRACE.get(id(source))
+        x, y = (dest[0], dest[1]) if not isinstance(dest, pygame.Rect) else dest.topleft
         if info is not None:
             text, color, bg_param, px, _surf = info
-            x, y = (dest[0], dest[1]) if not isinstance(dest, pygame.Rect) else dest.topleft
             if area is not None:
                 w, h = pygame.Rect(area).size
             else:
@@ -169,7 +224,39 @@ class TracingCanvas(pygame.Surface):
                 rect = (visible.x, visible.y, visible.w, visible.h)
                 bg = bg_param if bg_param is not None else self._sample(rect)
                 self.blits.append(TextBlit(text, rect, color, bg, px))
+        elif isinstance(source, TracingCanvas):
+            self._merge(source, int(x), int(y), area)
         return super().blit(source, dest, area, special_flags)
+
+    def _merge(self, source: TracingCanvas, x: int, y: int, area: object) -> None:
+        """Carry *source*'s text over to this surface, as if it were drawn here."""
+        src_area = pygame.Rect(area) if area is not None else source.get_rect()
+        dx, dy = x - src_area.x, y - src_area.y
+        placed = pygame.Rect(x, y, src_area.w, src_area.h)
+        clip = self.get_clip()
+        clipped = clip != self.get_rect()
+        opaque = (
+            not source.get_flags() & pygame.SRCALPHA
+            and source.get_colorkey() is None
+            and source.get_alpha() in (None, 255)
+        )
+        if opaque:
+            self.occlude(placed.clip(clip) if clipped else placed)
+        for b in source.blits:
+            r = pygame.Rect(b.rect).move(dx, dy)
+            bounds = placed
+            if b.bounds is not None:
+                bounds = bounds.clip(pygame.Rect(b.bounds).move(dx, dy))
+            if clipped:
+                r = r.clip(clip)
+                bounds = bounds.clip(clip)
+                if not (r.w and r.h):
+                    continue
+            rect = (r.x, r.y, r.w, r.h)
+            bg = b.bg if opaque else self._sample(rect)
+            self.blits.append(
+                replace(b, rect=rect, bg=bg, bounds=(bounds.x, bounds.y, bounds.w, bounds.h))
+            )
 
     def occlude(self, cover: pygame.Rect) -> None:
         """Forget text that an opaque fill drawn later hides, or trim it to what shows.
@@ -207,12 +294,13 @@ class TracingCanvas(pygame.Surface):
 
 @contextlib.contextmanager
 def _patched() -> Iterator[None]:
-    """Install tracing font and silent audio; restore both afterwards."""
+    """Install the tracing font and surface and silent audio; restore them afterwards."""
     from cognitive_data_arcade.engine import audio, fonts
 
     saved_audio = {n: getattr(audio, n) for n in ("play_sfx", "play_music", "stop_music")}
     saved_font = pygame.font.Font
     saved_rect = pygame.draw.rect
+    saved_surface = pygame.Surface
 
     def occluding_rect(surface, color, rect, width=0, *args, **kwargs):  # type: ignore[no-untyped-def]
         drawn = saved_rect(surface, color, rect, width, *args, **kwargs)
@@ -225,9 +313,11 @@ def _patched() -> Iterator[None]:
             setattr(audio, name, lambda *_a, **_k: None)
         pygame.font.Font = TracingFont  # type: ignore[misc]
         pygame.draw.rect = occluding_rect
+        pygame.Surface = TracingCanvas  # type: ignore[misc]
         fonts.reset()
         yield
     finally:
+        pygame.Surface = saved_surface  # type: ignore[misc]
         pygame.draw.rect = saved_rect
         pygame.font.Font = saved_font  # type: ignore[misc]
         for name, fn in saved_audio.items():
@@ -305,6 +395,7 @@ def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("profile", lambda pm, s: ProfileScene(pm, s, LessonMenuScene(pm, s)), (None,)),
         ("fh-phase-b", lambda pm, s: PhaseBScene(fh_config.EASY, session_seed=1), _GENERIC_STEPS),
         *_shared_entries(),
+        *_batch1_entries(),
     ]
     for lesson in LESSONS:
 
@@ -313,6 +404,180 @@ def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
 
         entries.append((f"lesson-{lesson.display_num:02d}", _make, _GENERIC_STEPS))
     return entries
+
+
+# A custom text a student might type: ordinary words plus one 31-letter word.
+_LONG_TEXT = (
+    "Uczniowie czytają krótkie zdania i liczą słowa, a mały model sprawdza, które są "
+    "najprawdopodobniejszymiwyrazami w tekście o pogodzie, szkole i kotach."
+)
+
+
+def _batch1_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
+    """Every phase or step of the batch-1 games (Polish only: they have no English UI)."""
+    from cognitive_data_arcade.games.feature_hunter import config as fh
+    from cognitive_data_arcade.games.feature_hunter.phase_a import PhaseAScene
+    from cognitive_data_arcade.games.feature_hunter.phase_b import PhaseBScene
+    from cognitive_data_arcade.games.feature_hunter.phase_c import PhaseCScene
+    from cognitive_data_arcade.games.human_vs_model.challenge_data import (
+        CLASSIFY_CHALLENGES,
+        COMPLETE_CHALLENGES,
+        DETECT_CHALLENGES,
+    )
+    from cognitive_data_arcade.games.human_vs_model.phase_classify import PhaseClassifyScene
+    from cognitive_data_arcade.games.human_vs_model.phase_complete import PhaseCompleteScene
+    from cognitive_data_arcade.games.human_vs_model.phase_detect import PhaseDetectScene
+    from cognitive_data_arcade.games.human_vs_model.phase_intro import PhaseIntroScene
+    from cognitive_data_arcade.games.human_vs_model.phase_result import PhaseResultScene
+    from cognitive_data_arcade.games.text_tokenizer.scene import TextTokenizerLabScene
+    from cognitive_data_arcade.games.text_tokenizer.widgets import _PRESETS as TT_PRESETS
+    from cognitive_data_arcade.games.word_weight_factory.corpus import _PRESETS as WWF_PRESETS
+    from cognitive_data_arcade.games.word_weight_factory.scene import WordWeightFactoryScene
+
+    def phase_b(diff: Any, setup: Callable[[Any], None]) -> SceneFactory:
+        def make(pm: object, s: object) -> object:
+            scene = PhaseBScene(diff, session_seed=1)
+            setup(scene)
+            return scene
+
+        return make
+
+    def hint(index: int) -> Callable[[Any], None]:
+        def setup(scene: Any) -> None:
+            scene._hint_card = scene._cards[index]
+
+        return setup
+
+    def late(scene: Any) -> None:
+        scene._timer_remaining = 8.0
+
+    def revealed_round(scene: Any) -> None:
+        for i, card in enumerate(scene._cards):
+            card.assigned = "useful" if i % 2 else "noise"
+        scene._confirm()
+
+    def wwf(setup: Callable[[Any], None] | None = None) -> SceneFactory:
+        def make(pm: object, s: object) -> object:
+            scene = WordWeightFactoryScene(None, s)
+            if setup is not None:
+                setup(scene)
+            return scene
+
+        return make
+
+    def wwf_cell(step: int, cell: tuple[int, int]) -> Callable[[Any], None]:
+        def setup(scene: Any) -> None:
+            scene._step = step
+            scene._steps[step]._selected_cell = cell
+
+        return setup
+
+    def wwf_tooltip_edge(scene: Any) -> None:
+        scene._step = 2
+        scene.draw(pygame.Surface(CANVAS_SIZE))  # the TF step keeps the matrix it drew
+        scene._steps[2]._open_tooltip((790, 560))
+
+    def wwf_custom_text(scene: Any) -> None:
+        scene._corpus_panel._custom_active = True
+        scene._state.selected_idx = len(WWF_PRESETS)
+        scene._state.custom_text = _LONG_TEXT
+        scene._matrix = scene._recompute()
+
+    def wwf_custom(scene: Any) -> None:
+        wwf_custom_text(scene)
+        panel = scene._corpus_panel
+        panel._open_tooltip(panel._chk_rects[0].center)
+
+    def wwf_custom_bow(scene: Any) -> None:
+        wwf_custom_text(scene)
+        scene._step = 1  # arrow keys do not change steps while the custom field is active
+
+    def tt(setup: Callable[[Any], None] | None = None) -> SceneFactory:
+        def make(pm: object, s: object) -> object:
+            scene = TextTokenizerLabScene(None, s)
+            if setup is not None:
+                setup(scene)
+            return scene
+
+        return make
+
+    def tt_token(scene: Any) -> None:
+        scene._phases[0]._selected_idx = 1
+
+    def tt_bigrams(scene: Any) -> None:
+        scene._tab = 1
+        scene._state.ngram_n = 2
+        scene._result = scene._recompute()
+
+    def tt_custom(scene: Any) -> None:
+        scene._input_bar._custom_active = True
+        scene._input_bar._active_preset = len(TT_PRESETS) - 1
+        scene._state.text = _LONG_TEXT
+        scene._result = scene._recompute()
+
+    def revealed(
+        scene_cls: Any, challenges: list[Any], answer_of: Callable[[Any], str]
+    ) -> SceneFactory:
+        """A round right after the AI answered; the round the model gets wrong if any."""
+
+        def make(pm: object, s: object) -> object:
+            idx = next(
+                (
+                    i
+                    for i, ch in enumerate(challenges)
+                    if getattr(ch, "model_answer", answer_of(ch)) != answer_of(ch)
+                ),
+                0,
+            )
+            scene = scene_cls(challenges, idx, 0, 0)
+            scene._submit(answer_of(challenges[idx]))
+            scene._ai_timer = 1.0
+            return scene
+
+        return make
+
+    one = (None,)
+    rounds = [(4, 4, 60), (3, 4, 30), (4, 4, 60), (2, 4, 20), (4, 4, 40)]
+    return [
+        ("fh-phase-a", lambda pm, s: PhaseAScene(), one),
+        ("fh-phase-b-medium-hint", phase_b(fh.MEDIUM, hint(0)), one),
+        ("fh-phase-b-hint-edge", phase_b(fh.EASY, hint(-1)), one),
+        ("fh-phase-b-hard-late", phase_b(fh.HARD, late), one),
+        ("fh-phase-b-revealed", phase_b(fh.EASY, revealed_round), one),
+        ("fh-phase-c", lambda pm, s: PhaseCScene(210, rounds), one),
+        ("wwf-steps", wwf(), (None, *([pygame.K_RIGHT] * 4))),
+        ("wwf-bow-cell", wwf(wwf_cell(1, (0, 0))), one),
+        ("wwf-tfidf-cell", wwf(wwf_cell(4, (1, 2))), one),
+        ("wwf-tooltip-edge", wwf(wwf_tooltip_edge), one),
+        ("wwf-custom", wwf(wwf_custom), one),
+        ("wwf-custom-bow", wwf(wwf_custom_bow), one),
+        ("wwf-summary", wwf(), (None, pygame.K_q)),
+        ("tt-phases", tt(), (None, pygame.K_RIGHT, pygame.K_RIGHT)),
+        ("tt-token", tt(tt_token), one),
+        ("tt-bigrams", tt(tt_bigrams), one),
+        ("tt-custom", tt(tt_custom), (None, pygame.K_RIGHT, pygame.K_RIGHT)),
+        ("tt-summary", tt(), (None, pygame.K_q)),
+        ("hvm-intro", lambda pm, s: PhaseIntroScene(), (None, pygame.K_SPACE, pygame.K_SPACE)),
+        ("hvm-classify", lambda pm, s: PhaseClassifyScene(CLASSIFY_CHALLENGES, 0, 0, 0), one),
+        (
+            "hvm-classify-reveal",
+            revealed(PhaseClassifyScene, CLASSIFY_CHALLENGES, lambda ch: ch.answer),
+            one,
+        ),
+        ("hvm-detect", lambda pm, s: PhaseDetectScene(DETECT_CHALLENGES, 0, 0, 0), one),
+        (
+            "hvm-detect-reveal",
+            revealed(PhaseDetectScene, DETECT_CHALLENGES, lambda ch: "Lewy"),
+            one,
+        ),
+        ("hvm-complete", lambda pm, s: PhaseCompleteScene(COMPLETE_CHALLENGES, 0, 0, 0), one),
+        (
+            "hvm-complete-reveal",
+            revealed(PhaseCompleteScene, COMPLETE_CHALLENGES, lambda ch: ch.answer),
+            one,
+        ),
+        ("hvm-result", lambda pm, s: PhaseResultScene(120, 3, pm, s), one),
+    ]
 
 
 def _shared_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:

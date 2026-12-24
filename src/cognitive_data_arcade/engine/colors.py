@@ -18,6 +18,7 @@ READING = (217, 220, 245)  # #d9dcf5  lesson-reader body text
 DONE = (74, 222, 128)  # #4ade80  completed
 LAB = (34, 211, 238)  # #22d3ee  lesson type: lab
 PUZZLE = (251, 191, 36)  # #fbbf24  lesson type: puzzle
+ERROR = (248, 113, 113)  # #f87171  wrong, noise, hard
 
 # ── Legacy palette used by existing scenes ──────────────────────────────────
 BG = (10, 10, 20)
@@ -54,7 +55,8 @@ def contrast_ratio(a: RGB, b: RGB) -> float:
     return (hi + 0.05) / (lo + 0.05)
 
 
-def _mix(a: RGB, b: RGB, t: float) -> RGB:
+def mix(a: RGB, b: RGB, t: float) -> RGB:
+    """Blend *a* toward *b*: 0 gives *a*, 1 gives *b*."""
     return (
         round(a[0] + (b[0] - a[0]) * t),
         round(a[1] + (b[1] - a[1]) * t),
@@ -74,7 +76,7 @@ def readable_on(fg: RGB, bg: RGB, minimum: float = 4.5) -> RGB:
     best: tuple[int, RGB] | None = None
     for end in ((255, 255, 255), (0, 0, 0)):
         for step in range(1, 101):
-            shade = _mix(fg, end, step / 100)
+            shade = mix(fg, end, step / 100)
             if contrast_ratio(shade, bg) >= minimum:
                 if best is None or step < best[0]:
                     best = (step, shade)

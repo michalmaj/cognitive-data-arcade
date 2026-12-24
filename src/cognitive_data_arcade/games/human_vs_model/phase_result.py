@@ -4,56 +4,31 @@ import random
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    BLUE as _BLUE,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.ui.widgets import button_size, draw_button, wrap_text
 
 _W, _H = 1024, 768
-_TOP_BG = (10, 10, 28)
-_PANEL = (18, 18, 42)
-_GOLD = (240, 165, 0)
-_GREY = (60, 60, 80)
-
-_BTN_PLAY = pygame.Rect(_W // 2 - 120, 460, 240, 50)
-_BTN_MENU = pygame.Rect(_W // 2 - 120, 530, 240, 50)
+_TOP_H = 44
+_BAR_PX = 16
+_TITLE_PX = 28
+_SCORE_PX = 18
+_BEAT_PX = 16
+_AHA_PX = 15
+_AHA_W = 700
+_AHA_STEP = 24
+_BUTTONS_Y = 470
+_BUTTON_GAP = 12
+_PLAY_LABEL = "Zagraj ponownie"
+_MENU_LABEL = "Menu"
+_MENU_KEY = "Esc"
 
 _AHA_INSIGHTS = [
-    "AI najczęściej myli się na negacji -- 'nie był zły' to dla modelu chaos.",
-    "Detekcja tekstu AI jest trudna nawet dla modeli -- formalizm to nie dowód.",
-    "Uzupełnianie zdań ujawnia że AI wybiera 'bezpieczne' zakończenia, nie naturalne.",
+    "AI najczęściej myli się na negacji — 'nie był zły' to dla modelu chaos.",
+    "Detekcja tekstu AI jest trudna nawet dla modeli — formalizm to nie dowód.",
+    "Uzupełnianie zdań ujawnia, że AI wybiera 'bezpieczne' zakończenia, nie naturalne.",
 ]
-
-
-def _wrap_text(text: str, font: pygame.font.Font, max_width: int) -> list[str]:
-    """Wrap text into lines that fit within max_width pixels."""
-    words = text.split()
-    lines: list[str] = []
-    current = ""
-    for word in words:
-        candidate = (current + " " + word).strip()
-        if font.size(candidate)[0] <= max_width:
-            current = candidate
-        else:
-            if current:
-                lines.append(current)
-            current = word
-    if current:
-        lines.append(current)
-    return lines
 
 
 class PhaseResultScene(Scene):
@@ -80,12 +55,13 @@ class PhaseResultScene(Scene):
                     self._next = self._build_next_scene()
                 self._done = True
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if _BTN_PLAY.collidepoint(event.pos):
+            play, menu = self._button_rects()
+            if play.collidepoint(event.pos):
                 from cognitive_data_arcade.games.human_vs_model.phase_intro import PhaseIntroScene
 
                 self._next = PhaseIntroScene()
                 self._done = True
-            elif _BTN_MENU.collidepoint(event.pos):
+            elif menu.collidepoint(event.pos):
                 if not self._done and self._pm is not None:
                     self._next = self._build_next_scene()
                 else:
@@ -128,73 +104,53 @@ class PhaseResultScene(Scene):
     def update(self, dt_ms: float = 0.0) -> None:
         pass
 
+    def _button_rects(self) -> tuple[pygame.Rect, pygame.Rect]:
+        """The "Zagraj ponownie" and "Menu" buttons, side by side and centred."""
+        play = pygame.Rect((0, _BUTTONS_Y), button_size(_PLAY_LABEL))
+        menu = pygame.Rect((0, _BUTTONS_Y), button_size(_MENU_LABEL, _MENU_KEY))
+        play.x = _W // 2 - (play.w + _BUTTON_GAP + menu.w) // 2
+        menu.x = play.right + _BUTTON_GAP
+        return play, menu
+
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
         self._draw_top_bar(surface)
         self._draw_content(surface)
         self._draw_buttons(surface)
 
     def _draw_top_bar(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _TOP_BG, (0, 0, _W, 44))
-        label = get_font(22).render("WYNIKI", True, _WHITE)
-        surface.blit(label, (_W // 2 - label.get_width() // 2, 10))
+        pygame.draw.rect(surface, colors.SURFACE, (0, 0, _W, _TOP_H))
+        pygame.draw.line(surface, colors.LINE, (0, _TOP_H - 1), (_W, _TOP_H - 1))
+        label = get_font_px(_BAR_PX, "semibold").render("Wyniki", True, colors.TEXT)
+        surface.blit(label, (_W // 2 - label.get_width() // 2, (_TOP_H - label.get_height()) // 2))
 
     def _draw_content(self, surface: pygame.Surface) -> None:
-        # Title
-        title = get_font(30).render("KONIEC GRY", True, _GOLD)
-        surface.blit(title, (_W // 2 - title.get_width() // 2, 100))
+        def centred(rendered: pygame.Surface, y: int) -> None:
+            surface.blit(rendered, (_W // 2 - rendered.get_width() // 2, y))
 
-        # Score line
-        score_text = f"Wynik: {self._session_score} / 270 pkt"
-        score_surf = get_font(20).render(score_text, True, _WHITE)
-        surface.blit(score_surf, (_W // 2 - score_surf.get_width() // 2, 160))
+        centred(get_font_px(_TITLE_PX, "semibold").render("Koniec gry", True, colors.TEXT), 100)
+        score = f"Wynik: {self._session_score} / 270 pkt"
+        centred(get_font_px(_SCORE_PX).render(score, True, colors.TEXT), 160)
+        beat = f"Wygrane z AI: {self._beat_ai_count} z 8"
+        centred(get_font_px(_BEAT_PX).render(beat, True, colors.TEXT_2), 196)
 
-        # Beat AI line
-        beat_text = f"Razy pobił AI: {self._beat_ai_count}/8"
-        beat_surf = get_font(18).render(beat_text, True, _WHITE)
-        surface.blit(beat_surf, (_W // 2 - beat_surf.get_width() // 2, 200))
-
-        # Stars as circles
         star_y = 250
         for i in range(3):
             filled = i < self._stars
-            color = _GOLD if filled else _GREY
+            colour = colors.PUZZLE if filled else colors.KEYCAP_BORDER
             cx = _W // 2 - 40 + i * 40
-            pygame.draw.circle(surface, color, (cx, star_y), 14, 0 if filled else 2)
+            pygame.draw.circle(surface, colour, (cx, star_y), 14, 0 if filled else 2)
 
-        # AHA insight text (word-wrapped, centered)
-        aha_font = get_font(14)
-        wrapped = _wrap_text(self._aha, aha_font, 700)
-        y = 320
-        for line in wrapped:
-            line_surf = aha_font.render(line, True, _DIM)
-            surface.blit(line_surf, (_W // 2 - line_surf.get_width() // 2, y))
-            y += 22
+        aha_font = get_font_px(_AHA_PX)
+        y = 310
+        for line in wrap_text(self._aha, aha_font, _AHA_W):
+            centred(aha_font.render(line, True, colors.TEXT_2), y)
+            y += _AHA_STEP
 
     def _draw_buttons(self, surface: pygame.Surface) -> None:
-        # "Zagraj ponownie" button
-        pygame.draw.rect(surface, _PANEL, _BTN_PLAY, border_radius=8)
-        pygame.draw.rect(surface, _GREEN, _BTN_PLAY, 2, border_radius=8)
-        lbl_play = get_font(20).render("Zagraj ponownie", True, _GREEN)
-        surface.blit(
-            lbl_play,
-            (
-                _W // 2 - lbl_play.get_width() // 2,
-                _BTN_PLAY.y + (_BTN_PLAY.height - lbl_play.get_height()) // 2,
-            ),
-        )
-
-        # "Menu" button
-        pygame.draw.rect(surface, _PANEL, _BTN_MENU, border_radius=8)
-        pygame.draw.rect(surface, _BLUE, _BTN_MENU, 2, border_radius=8)
-        lbl_menu = get_font(20).render("Menu", True, _BLUE)
-        surface.blit(
-            lbl_menu,
-            (
-                _W // 2 - lbl_menu.get_width() // 2,
-                _BTN_MENU.y + (_BTN_MENU.height - lbl_menu.get_height()) // 2,
-            ),
-        )
+        play, menu = self._button_rects()
+        draw_button(surface, play.topleft, _PLAY_LABEL, "primary")
+        draw_button(surface, menu.topleft, _MENU_LABEL, "secondary", _MENU_KEY)
 
     def is_done(self) -> bool:
         return self._done

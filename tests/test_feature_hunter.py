@@ -246,3 +246,95 @@ def test_feature_hunter_scene_smoke(tmp_path):
     s.draw(surf)
     assert not s.is_done()
     pygame.quit()
+
+
+# ── Shared look (batch-1 polish) ─────────────────────────────────────────────
+
+
+def _assigned_scene():  # type: ignore[no-untyped-def]
+    from cognitive_data_arcade.games.feature_hunter.config import EASY
+    from cognitive_data_arcade.games.feature_hunter.phase_b import PhaseBScene
+
+    scene = PhaseBScene(EASY, session_seed=1)
+    for i, card in enumerate(scene._cards):
+        card.assigned = "useful" if i % 2 else "noise"
+    return scene
+
+
+def _click(pos: tuple[int, int]):  # type: ignore[no-untyped-def]
+    import pygame
+
+    return pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos)
+
+
+def test_difficulty_colours_are_the_semantic_tokens() -> None:
+    from cognitive_data_arcade.engine import colors
+    from cognitive_data_arcade.games.feature_hunter import phase_a
+
+    assert [c for _, c, _ in phase_a._DIFFICULTIES] == [colors.DONE, colors.PUZZLE, colors.ERROR]
+
+
+def test_confirm_click_on_the_drawn_button_reveals_the_round() -> None:
+    import pygame
+
+    pygame.init()
+    scene = _assigned_scene()
+    scene.draw(pygame.Surface((1024, 768)))
+    scene.handle_event(_click(scene._confirm_rect().center))
+    assert scene._state == "revealed"
+
+
+def test_replay_click_on_the_drawn_button_restarts() -> None:
+    import pygame
+
+    from cognitive_data_arcade.games.feature_hunter.phase_a import PhaseAScene
+    from cognitive_data_arcade.games.feature_hunter.phase_c import PhaseCScene
+
+    pygame.init()
+    scene = PhaseCScene(210, [(4, 4, 60), (3, 4, 30)])
+    scene.draw(pygame.Surface((1024, 768)))
+    scene.handle_event(_click(scene._replay_rect().center))
+    assert scene.is_done()
+    assert isinstance(scene.next_scene(), PhaseAScene)
+
+
+def test_reveal_marks_are_drawn_over_the_cards() -> None:
+    import pygame
+
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    pygame.init()
+    with _patched():
+        scene = _assigned_scene()
+        scene._confirm()
+        canvas = TracingCanvas(CANVAS_SIZE)
+        scene.draw(canvas)
+    texts = {b.text for b in canvas.blits}
+    assert texts & {"Dobrze", "Źle"}
+
+
+def test_every_feature_name_fits_the_narrowest_card() -> None:
+    import pygame
+
+    from cognitive_data_arcade.games.feature_hunter.features import FEATURE_BANK
+    from cognitive_data_arcade.games.feature_hunter.widgets import render_card
+    from tools.gallery import _patched
+
+    pygame.init()
+    card = pygame.Rect(0, 0, 164, 304)
+    outside: list[tuple[str, tuple[int, int, int, int]]] = []
+    with _patched():
+        for feature in FEATURE_BANK:
+            surf = render_card(feature, card_w=164, card_h=304, seed=0)
+            outside += [(b.text, b.rect) for b in surf.blits if not card.contains(b.rect)]
+    assert outside == []
+
+
+def test_polish_controls_name_the_levels_as_the_game_does():
+    # The game shows "Łatwy" / "Średni"; the description must not say "Easy/Medium".
+    from cognitive_data_arcade.engine.i18n import get_strings
+    from cognitive_data_arcade.games.feature_hunter.info import get_game_info
+
+    keys = [key for key, _ in get_game_info(get_strings("pl")).key_bindings]
+    assert not any("Easy" in k or "Medium" in k for k in keys)
+    assert any("Łatwy/Średni" in k for k in keys), keys

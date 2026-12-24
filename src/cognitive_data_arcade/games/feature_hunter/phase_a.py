@@ -2,35 +2,24 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.feature_hunter.config import EASY, HARD, MEDIUM
+from cognitive_data_arcade.games.feature_hunter.widgets import difficulty_color
 
-_PANEL = (18, 18, 42)
 _W, _H = 1024, 768
+_TITLE_PX = 24
+_SUBTITLE_PX = 16
+_NAME_PX = 20
+_DESC_PX = 14
+_ACCENT_BAR_W = 4
+_CARD_RADIUS = 8
 
 _DIFFICULTIES = [
-    (EASY, _GREEN, "4 cechy  |  bez limitu czasu  |  podpowiedzi z r"),
-    (MEDIUM, _ORANGE, "6 cech   |  45 sekund          |  tylko wykres"),
-    (HARD, _RED, "8 cech   |  20 sekund          |  brak podpowiedzi"),
+    (EASY, difficulty_color(EASY), "4 cechy · bez limitu czasu · podpowiedź z wartością r"),
+    (MEDIUM, difficulty_color(MEDIUM), "6 cech · 45 sekund · podpowiedź: sam wykres"),
+    (HARD, difficulty_color(HARD), "8 cech · 20 sekund · bez podpowiedzi"),
 ]
 
 
@@ -54,20 +43,27 @@ class PhaseAScene(Scene):
         pass
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        title = get_font(28).render("Feature Hunter", True, _WHITE)
+        surface.fill(colors.CANVAS)
+        title = get_font_px(_TITLE_PX, "semibold").render("Feature Hunter", True, colors.TEXT)
         surface.blit(title, (_W // 2 - title.get_width() // 2, 80))
-        sub = get_font(16).render("Wybierz poziom trudności", True, _DIM)
-        surface.blit(sub, (_W // 2 - sub.get_width() // 2, 128))
+        sub = get_font_px(_SUBTITLE_PX).render("Wybierz poziom trudności", True, colors.TEXT_2)
+        surface.blit(sub, (_W // 2 - sub.get_width() // 2, 124))
 
         for i, (diff, col, desc) in enumerate(_DIFFICULTIES):
-            btn_rect = self._btn_rect(i)
-            pygame.draw.rect(surface, _PANEL, btn_rect, border_radius=8)
-            pygame.draw.rect(surface, col, btn_rect, 2, border_radius=8)
-            name_lbl = get_font(22).render(diff.name_pl, True, col)
-            surface.blit(name_lbl, (btn_rect.x + 20, btn_rect.y + 14))
-            desc_lbl = get_font(13).render(desc, True, _DIM)
-            surface.blit(desc_lbl, (btn_rect.x + 20, btn_rect.y + 44))
+            rect = self._btn_rect(i)
+            pygame.draw.rect(surface, colors.SURFACE, rect, border_radius=_CARD_RADIUS)
+            pygame.draw.rect(
+                surface,
+                col,
+                (rect.x, rect.y, _ACCENT_BAR_W, rect.h),
+                border_top_left_radius=_CARD_RADIUS,
+                border_bottom_left_radius=_CARD_RADIUS,
+            )
+            pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=_CARD_RADIUS)
+            name_lbl = get_font_px(_NAME_PX, "semibold").render(diff.name_pl, True, col)
+            surface.blit(name_lbl, (rect.x + 24, rect.y + 14))
+            desc_lbl = get_font_px(_DESC_PX).render(desc, True, colors.TEXT_2)
+            surface.blit(desc_lbl, (rect.x + 24, rect.y + 46))
 
     def _btn_rect(self, i: int) -> pygame.Rect:
         return pygame.Rect(_W // 2 - 280, 200 + i * 130, 560, 80)

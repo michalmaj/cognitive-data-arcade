@@ -7,34 +7,24 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pygame
 
-from cognitive_data_arcade.engine.chart import figure_to_surface
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    PURPLE as _PURPLE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.chart import figure_to_surface, mpl_color, style_axes
+from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.text_tokenizer.engine import TokenizerState
 from cognitive_data_arcade.games.text_tokenizer.stop_words import STOP_WORDS_EN, STOP_WORDS_PL
 from cognitive_data_arcade.games.text_tokenizer.widgets import SharedState
+from cognitive_data_arcade.ui.widgets import draw_callout, draw_checkbox, draw_eyebrow
 
-_FIG_BG = "#0f0f23"
-_AX_BG = "#1a1a3e"
-_PANEL = (18, 18, 42)
-_AMBER = (243, 156, 18)
 _LEFT_W = 220
-_PHASE_H = 636
+_PHASE_H = 676  # the scene's phase area: 768 - 48 input bar - 44 tab bar
 _CHART_W = 1024 - _LEFT_W - 8
 _CHART_H = _PHASE_H - 60
 _DPI = 96
+_W = 1024
+_LABEL_PX = 14
+_SMALL_PX = 13
+_CALLOUT_H = 46
 
 
 class PhaseFrequencyScene(Scene):
@@ -47,6 +37,8 @@ class PhaseFrequencyScene(Scene):
         self._slider_rect = pygame.Rect(8, 60, _LEFT_W - 16, 20)
         self._dragging_slider = False
         self._checkbox_rect = pygame.Rect(8, 110, 16, 16)
+        # The box and its "Pokaż stop words" label both toggle the option.
+        self._checkbox_hit = pygame.Rect(4, 106, _LEFT_W - 8, 24)
 
     def _chart_key(self, result: TokenizerState) -> tuple:
         return (
@@ -58,7 +50,7 @@ class PhaseFrequencyScene(Scene):
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self._checkbox_rect.collidepoint(event.pos):
+            if self._checkbox_hit.collidepoint(event.pos):
                 self._state.show_stops_in_chart = not self._state.show_stops_in_chart
                 return
             if self._slider_rect.collidepoint(event.pos):
@@ -86,69 +78,60 @@ class PhaseFrequencyScene(Scene):
     def draw(self, surface: pygame.Surface, result: TokenizerState | None = None) -> None:  # type: ignore[override]
         if result is None:
             return
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _LEFT_W, _PHASE_H))
+        surface.fill(colors.CANVAS)
+        pygame.draw.rect(surface, colors.SURFACE, (0, 0, _LEFT_W, _PHASE_H))
 
-        hdr = get_font(12).render("KONTROLKI", True, _PURPLE)
-        surface.blit(hdr, (8, 12))
+        draw_eyebrow(surface, (8, 16), "Ustawienia")
 
         # Top-N slider
-        topn_lbl = get_font(12).render(f"Top N: {self._state.topn}", True, _WHITE)
-        surface.blit(topn_lbl, (8, 38))
-        pygame.draw.rect(surface, (42, 42, 80), self._slider_rect, border_radius=2)
+        topn_lbl = get_font_px(_LABEL_PX).render(f"Top N: {self._state.topn}", True, colors.TEXT)
+        surface.blit(topn_lbl, (8, 36))
+        track = self._slider_rect.inflate(0, -12)
+        pygame.draw.rect(surface, colors.SURFACE_2, track, border_radius=track.h // 2)
         ratio = (self._state.topn - 5) / 15.0
         filled_w = int(ratio * self._slider_rect.w)
         if filled_w > 0:
             pygame.draw.rect(
                 surface,
-                _AMBER,
-                (self._slider_rect.x, self._slider_rect.y, filled_w, self._slider_rect.h),
-                border_radius=2,
+                colors.ACCENT,
+                (track.x, track.y, filled_w, track.h),
+                border_radius=track.h // 2,
             )
         thumb_x = self._slider_rect.x + filled_w
-        pygame.draw.circle(surface, _AMBER, (thumb_x, self._slider_rect.centery), 7)
+        pygame.draw.circle(surface, colors.ACCENT, (thumb_x, self._slider_rect.centery), 7)
 
         # Show stop words checkbox
-        pygame.draw.rect(surface, (30, 30, 55), self._checkbox_rect, border_radius=2)
-        pygame.draw.rect(surface, _AMBER, self._checkbox_rect, 1, border_radius=2)
-        if self._state.show_stops_in_chart:
-            pygame.draw.line(
-                surface,
-                _AMBER,
-                (self._checkbox_rect.x + 2, self._checkbox_rect.centery),
-                (self._checkbox_rect.centerx, self._checkbox_rect.bottom - 2),
-                2,
-            )
-            pygame.draw.line(
-                surface,
-                _AMBER,
-                (self._checkbox_rect.centerx, self._checkbox_rect.bottom - 2),
-                (self._checkbox_rect.right - 2, self._checkbox_rect.y + 2),
-                2,
-            )
-        chk_lbl = get_font(11).render("Pokaż stop words", True, _DIM)
-        surface.blit(chk_lbl, (self._checkbox_rect.right + 6, self._checkbox_rect.y))
+        font_small = get_font_px(_SMALL_PX)
+        draw_checkbox(surface, self._checkbox_rect, self._state.show_stops_in_chart)
+        chk_lbl = font_small.render("Pokaż stop words", True, colors.TEXT_2)
+        surface.blit(
+            chk_lbl,
+            (
+                self._checkbox_rect.right + 8,
+                self._checkbox_rect.centery - chk_lbl.get_height() // 2,
+            ),
+        )
 
         # Stats
         y = 145
-        pygame.draw.line(surface, (40, 40, 70), (8, y), (_LEFT_W - 8, y))
-        y += 10
+        pygame.draw.line(surface, colors.LINE, (8, y), (_LEFT_W - 8, y))
+        y += 12
+        font_value = get_font_px(_LABEL_PX)
         if result.freq:
             top_tok = next(iter(result.freq))
             top_cnt = result.freq[top_tok]
             hapax = sum(1 for v in result.freq.values() if v == 1)
             for label, val, col in [
-                ("Najczęstszy:", f'"{top_tok}" ({top_cnt}x)', _AMBER),
-                ("Unikalnych:", str(len(result.freq)), _WHITE),
-                ("Hapax legomena:", str(hapax), _DIM),
+                ("Najczęstszy:", f'"{top_tok}" ({top_cnt}×)', colors.ACCENT_LIGHT),
+                ("Unikalne:", str(len(result.freq)), colors.TEXT),
+                ("Hapax legomena:", str(hapax), colors.TEXT),
             ]:
-                lbl_s = get_font(11).render(label, True, _DIM)
-                val_s = get_font(11).render(val, True, col)
-                surface.blit(lbl_s, (8, y))
+                surface.blit(font_small.render(label, True, colors.TEXT_2), (8, y))
                 y += 18
-                surface.blit(val_s, (8, y))
-                y += 22
-        hapax_hint = get_font(10).render("Hapax = token jednorazowy", True, (70, 70, 100))
+                shown = fit_text(font_value, val, _LEFT_W - 16)
+                surface.blit(font_value.render(shown, True, col), (8, y))
+                y += 24
+        hapax_hint = font_small.render("Hapax = token jednorazowy", True, colors.TEXT_3)
         surface.blit(hapax_hint, (8, y))
 
         # Chart (right panel) — cached
@@ -160,18 +143,17 @@ class PhaseFrequencyScene(Scene):
             surface.blit(self._chart_surf, (_LEFT_W + 4, 10))
 
         # Insight banner
-        insight = self._make_insight(result)
-        iy = _PHASE_H - 40
-        pygame.draw.rect(surface, (20, 15, 35), (0, iy - 6, 1024, 46))
-        pygame.draw.line(surface, _PURPLE, (0, iy - 6), (0, iy + 40), 3)
-        ins_s = get_font(11).render(insight[:115], True, (200, 180, 220))
-        surface.blit(ins_s, (8, iy + 4))
+        draw_callout(
+            surface,
+            pygame.Rect(0, _PHASE_H - _CALLOUT_H, _W, _CALLOUT_H),
+            self._make_insight(result),
+        )
 
     def _make_insight(self, result: TokenizerState) -> str:
         vals = list(result.freq.values())
         if len(vals) >= 2 and vals[0] >= 2 * vals[1]:
             return (
-                "Prawo Zipfa: najczęstszy token pojawia się ~2x częściej "
+                "Prawo Zipfa: najczęstszy token pojawia się ~2× częściej "
                 "niż drugi — nawet w krótkich tekstach."
             )
         return (
@@ -193,26 +175,27 @@ def _render_chart(result: TokenizerState, state: SharedState) -> pygame.Surface:
 
     tokens = [t for t, _ in items]
     counts = [c for _, c in items]
-    colors = ["#7f8c8d" if t.lower() in stops else "#2ecc71" for t in tokens]
+    bar_colors = [
+        mpl_color(colors.TEXT_3) if t.lower() in stops else mpl_color(colors.DONE) for t in tokens
+    ]
 
     fig, ax = plt.subplots(
-        facecolor=_FIG_BG,
         figsize=(_CHART_W / _DPI, _CHART_H / _DPI),
         dpi=_DPI,
     )
-    ax.set_facecolor(_AX_BG)
     y_pos = range(len(tokens))
-    ax.barh(list(y_pos), counts, color=colors, edgecolor="none")
+    ax.barh(list(y_pos), counts, color=bar_colors, edgecolor="none")
     ax.set_yticks(list(y_pos))
-    ax.set_yticklabels(tokens, color="#c8c8d8", fontsize=8)
-    ax.set_xlabel("Częstotliwość", color="#787890", fontsize=8)
-    ax.tick_params(colors="#787890", labelsize=8)
-    for spine in ax.spines.values():
-        spine.set_color("#2a2a50")
+    ax.set_yticklabels(tokens, fontsize=8)
+    ax.set_xlabel("Częstotliwość", fontsize=8)
+    ax.tick_params(labelsize=8)
     if max(counts, default=0) > 0:
-        ax.axvline(x=1, color="#3a3a6a", linestyle="--", linewidth=0.8)
+        ax.axvline(x=1, color=mpl_color(colors.LINE), linestyle="--", linewidth=0.8)
     ax.invert_yaxis()
-    ax.set_title(f"Top {state.topn} tokenów", color="#787890", fontsize=9, pad=4)
+    ax.set_title(f"Top {state.topn} tokenów", fontsize=9, pad=4)
+    style_axes(ax)
+    # Token names are the content of this chart, so they read in TEXT_2, not caption grey.
+    ax.tick_params(axis="y", labelcolor=mpl_color(colors.TEXT_2))
     # Lay out at draw time, after figure_to_surface raises the font sizes.
     fig.set_layout_engine("tight", pad=0.5)
     surf = figure_to_surface(fig, (_CHART_W, _CHART_H))

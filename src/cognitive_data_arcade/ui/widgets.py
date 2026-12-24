@@ -1,4 +1,4 @@
-"""Shared drawing widgets for redesigned screens (menu now, description screens in PR3).
+"""Shared drawing widgets for redesigned screens (menu, description screens and games).
 
 Every ``draw_*`` function draws onto a surface and, where useful, returns the rect it
 covered so callers can use it for hit-testing. Fonts are picked inside each function,
@@ -7,12 +7,13 @@ so callers never pass one.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Literal
 
 import pygame
 
 from cognitive_data_arcade.engine import colors
-from cognitive_data_arcade.engine.fonts import get_font_px
+from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 
 RGB = tuple[int, int, int]
 ButtonKind = Literal["primary", "secondary", "disabled"]
@@ -30,6 +31,32 @@ _BUTTON_PAD = 22
 _BUTTON_GAP = 10
 _BUTTON_RADIUS = 9
 _EYEBROW_PX = 12
+
+# Segmented tabs: the lesson reader's metrics.
+SEGMENT_PX = 14
+_SEG_PAD = 3
+_SEG_PAD_Y, _SEG_PAD_X = 6, 14
+_SEG_GAP = 2
+_SEG_RADIUS = 9
+_SEG_INNER_RADIUS = 7
+
+_HINT_PX = 13
+_HINT_KEY_GAP = 4
+_HINT_CAPTION_GAP = 6
+
+_CALLOUT_PX = 14
+_CALLOUT_BAR_W = 3
+_CALLOUT_PAD_X = 12
+_CALLOUT_LINE_GAP = 2
+
+_TOOLTIP_PX = 13
+_TOOLTIP_PAD = 10
+_TOOLTIP_STEP = 18
+_TOOLTIP_BLANK = 8
+_TOOLTIP_RADIUS = 8
+_TOOLTIP_MARGIN = 4
+
+_CHECKBOX_RADIUS = 3
 
 # Keycap inside a primary button (spec: border #8f92f5, bg #5558e0). The spec text
 # colour #e0e1ff gives 4.25:1 on that bg, below AA for 12 px text; TEXT gives 4.85:1.
@@ -220,3 +247,150 @@ def wrap_text(text: str, font: pygame.font.Font, max_w: int) -> list[str]:
         if current:
             lines.append(current)
     return lines
+
+
+def segmented_layout(
+    labels: Sequence[str], pos: tuple[int, int]
+) -> tuple[pygame.Rect, list[pygame.Rect]]:
+    """Place segmented tabs: the track rect (top-left at *pos*) and one rect per label."""
+    font = get_font_px(SEGMENT_PX, "medium")
+    seg_h = 2 * _SEG_PAD_Y + font.get_height()
+    widths = [2 * _SEG_PAD_X + font.size(label)[0] for label in labels]
+    track_w = 2 * _SEG_PAD + sum(widths) + _SEG_GAP * max(0, len(labels) - 1)
+    track = pygame.Rect(pos, (track_w, seg_h + 2 * _SEG_PAD))
+    segments: list[pygame.Rect] = []
+    x = track.left + _SEG_PAD
+    for w in widths:
+        segments.append(pygame.Rect(x, track.top + _SEG_PAD, w, seg_h))
+        x += w + _SEG_GAP
+    return track, segments
+
+
+def draw_segmented(
+    surface: pygame.Surface,
+    track: pygame.Rect,
+    segments: Sequence[pygame.Rect],
+    labels: Sequence[str],
+    active: int,
+) -> None:
+    """Draw segmented tabs from :func:`segmented_layout`; segment *active* is filled ACCENT."""
+    pygame.draw.rect(surface, colors.SURFACE, track, border_radius=_SEG_RADIUS)
+    pygame.draw.rect(surface, colors.LINE, track, 1, border_radius=_SEG_RADIUS)
+    for i, (rect, label) in enumerate(zip(segments, labels)):
+        on = i == active
+        if on:
+            pygame.draw.rect(surface, colors.ACCENT, rect, border_radius=_SEG_INNER_RADIUS)
+        font = get_font_px(SEGMENT_PX, "medium" if on else "regular")
+        text = font.render(label, True, colors.TEXT if on else colors.TEXT_2)
+        surface.blit(text, text.get_rect(center=rect.center))
+
+
+def key_hint_size(keys: Sequence[str], caption: str) -> tuple[int, int]:
+    """Size of a key hint: keycaps 4 px apart, then the caption 6 px after the last one."""
+    keys_w = sum(keycap_size(k)[0] for k in keys) + _HINT_KEY_GAP * max(0, len(keys) - 1)
+    caption_w, caption_h = get_font_px(_HINT_PX).size(caption)
+    return keys_w + _HINT_CAPTION_GAP + caption_w, max(KEYCAP_H, caption_h)
+
+
+def draw_key_hint(
+    surface: pygame.Surface, pos: tuple[int, int], keys: Sequence[str], caption: str
+) -> pygame.Rect:
+    """Draw keycaps followed by a 13 px TEXT_3 caption; returns the rect it covers."""
+    rect = pygame.Rect(pos, key_hint_size(keys, caption))
+    x = rect.left
+    top = rect.centery - KEYCAP_H // 2
+    for i, key in enumerate(keys):
+        cap = draw_keycap(surface, (x, top), key)
+        x = cap.right + (_HINT_KEY_GAP if i < len(keys) - 1 else _HINT_CAPTION_GAP)
+    text = get_font_px(_HINT_PX).render(caption, True, colors.TEXT_3)
+    surface.blit(text, (x, rect.centery - text.get_height() // 2))
+    return rect
+
+
+def draw_callout(surface: pygame.Surface, rect: pygame.Rect, text: str) -> list[pygame.Rect]:
+    """Draw a tip banner: ACCENT_BG fill, a 3 px ACCENT bar, wrapped 14 px READING text.
+
+    Lines that do not fit are dropped and the last kept line ends with "…".
+    Returns the rect of each drawn line.
+    """
+    pygame.draw.rect(surface, colors.ACCENT_BG, rect)
+    pygame.draw.rect(surface, colors.ACCENT, (rect.left, rect.top, _CALLOUT_BAR_W, rect.h))
+    font = get_font_px(_CALLOUT_PX)
+    max_w = rect.w - 2 * _CALLOUT_PAD_X
+    lines = wrap_text(text, font, max_w)
+    step = font.get_height() + _CALLOUT_LINE_GAP
+    fit = max(1, (rect.h - 2 * _CALLOUT_LINE_GAP) // step)
+    if len(lines) > fit:
+        rest = " ".join(lines[fit - 1 :])
+        lines = lines[: fit - 1] + [fit_text(font, rest, max_w)]
+    lines = [fit_text(font, line, max_w) for line in lines]
+    block_h = len(lines) * step - _CALLOUT_LINE_GAP
+    y = rect.top + (rect.h - block_h) // 2
+    drawn: list[pygame.Rect] = []
+    for line in lines:
+        rendered = font.render(line, True, colors.READING)
+        drawn.append(surface.blit(rendered, (rect.left + _CALLOUT_PAD_X, y)))
+        y += step
+    return drawn
+
+
+def draw_tooltip(
+    surface: pygame.Surface,
+    pos: tuple[int, int],
+    lines: Sequence[str],
+    *,
+    max_w: int = 300,
+) -> pygame.Rect:
+    """Draw a tooltip box near *pos*, kept 4 px inside *surface*; returns the box rect.
+
+    ``lines[0]`` is the Medium title, the rest are body lines, and "" is an 8 px gap.
+    """
+    inner_w = max_w - 2 * _TOOLTIP_PAD
+    rows: list[tuple[str, bool]] = []  # (text, is_title); "" is a gap
+    for i, line in enumerate(lines):
+        if not line:
+            rows.append(("", False))
+            continue
+        font = get_font_px(_TOOLTIP_PX, "medium" if i == 0 else "regular")
+        for part in wrap_text(line, font, inner_w):
+            rows.append((fit_text(font, part, inner_w), i == 0))
+    text_w = 0
+    height = 0
+    for text, is_title in rows:
+        if not text:
+            height += _TOOLTIP_BLANK
+            continue
+        font = get_font_px(_TOOLTIP_PX, "medium" if is_title else "regular")
+        text_w = max(text_w, font.size(text)[0])
+        height += _TOOLTIP_STEP
+    box = pygame.Rect(pos, (text_w + 2 * _TOOLTIP_PAD, height + 2 * _TOOLTIP_PAD))
+    box.clamp_ip(surface.get_rect().inflate(-2 * _TOOLTIP_MARGIN, -2 * _TOOLTIP_MARGIN))
+    pygame.draw.rect(surface, colors.SURFACE_2, box, border_radius=_TOOLTIP_RADIUS)
+    pygame.draw.rect(surface, colors.KEYCAP_BORDER, box, 1, border_radius=_TOOLTIP_RADIUS)
+    y = box.top + _TOOLTIP_PAD
+    for text, is_title in rows:
+        if not text:
+            y += _TOOLTIP_BLANK
+            continue
+        font = get_font_px(_TOOLTIP_PX, "medium" if is_title else "regular")
+        rendered = font.render(text, True, colors.TEXT if is_title else colors.TEXT_2)
+        surface.blit(rendered, (box.left + _TOOLTIP_PAD, y))
+        y += _TOOLTIP_STEP
+    return box
+
+
+def draw_checkbox(surface: pygame.Surface, rect: pygame.Rect, checked: bool) -> None:
+    """Draw a SURFACE box with a TEXT_3 border and, when *checked*, a 2 px ACCENT check.
+
+    The border is TEXT_3, not LINE, so an unchecked box still reads as a control on a
+    SURFACE panel (LINE on SURFACE is 1.2:1).
+    """
+    pygame.draw.rect(surface, colors.SURFACE, rect, border_radius=_CHECKBOX_RADIUS)
+    pygame.draw.rect(surface, colors.TEXT_3, rect, 1, border_radius=_CHECKBOX_RADIUS)
+    if checked:
+        points = [
+            (rect.x + 2, rect.centery),
+            (rect.centerx, rect.bottom - 2),
+            (rect.right - 2, rect.y + 2),
+        ]
+        pygame.draw.lines(surface, colors.ACCENT, False, points, 2)

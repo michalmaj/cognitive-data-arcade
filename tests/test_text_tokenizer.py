@@ -327,30 +327,31 @@ def test_menu_includes_l21():
 def test_input_bar_label_is_not_covered_by_the_field():
     import pygame
 
-    from cognitive_data_arcade.engine.fonts import get_font
+    from cognitive_data_arcade.engine.fonts import get_font_px
     from cognitive_data_arcade.games.text_tokenizer.widgets import SharedInputBar, SharedState
 
     pygame.init()
     bar = SharedInputBar(SharedState())
-    assert bar._field_rect.x >= 8 + get_font(11).size("TEKST:")[0] + 4
+    assert bar._field_rect.x >= 8 + get_font_px(12, "medium").size("TEKST")[0] + 4
 
 
 def test_input_bar_long_text_fits_inside_the_field():
     import pygame
 
-    from cognitive_data_arcade.engine.fonts import get_font
+    from cognitive_data_arcade.engine.fonts import get_font_px
     from cognitive_data_arcade.games.text_tokenizer.widgets import SharedInputBar, SharedState
 
     pygame.init()
     bar = SharedInputBar(SharedState(text="W" * 140))
     shown = bar._field_text()
     assert shown.endswith("…")
-    assert get_font(10).size(shown)[0] <= bar._field_rect.w - 8
+    assert get_font_px(13).size(shown)[0] <= bar._field_rect.w - 8
 
 
 def test_toggle_knob_stays_inside_its_track():
     import pygame
 
+    from cognitive_data_arcade.engine import colors
     from cognitive_data_arcade.games.text_tokenizer.phase_tokenizer import _Toggle
 
     pygame.init()
@@ -359,9 +360,10 @@ def test_toggle_knob_stays_inside_its_track():
         surf.fill((0, 0, 0))
         t = _Toggle("Label", "hint", 8, 0, default=on)
         t.draw(surf)
-        # the knob is white; nothing white may sit between the track end (x+32) and the label (x+44)
+        # the knob is TEXT; nothing knob-coloured may sit between the track end (x+32) and
+        # the label (x+44)
         gap = [surf.get_at((x, 19))[:3] for x in range(8 + 33, 8 + 44)]
-        assert (240, 240, 240) not in gap
+        assert colors.TEXT not in gap
 
 
 def test_frequency_chart_labels_stay_inside_the_figure(monkeypatch) -> None:
@@ -388,3 +390,97 @@ def test_frequency_chart_labels_stay_inside_the_figure(monkeypatch) -> None:
     phase_frequency._render_chart(result, SharedState())
     assert extents
     assert min(extents) >= 0
+
+
+# ── Shared look (batch-1 polish) ─────────────────────────────────────────────
+
+
+def test_tabs_read_with_middle_dots():
+    from cognitive_data_arcade.games.text_tokenizer import scene
+
+    assert scene._TAB_NAMES == ["1 · Tokenizer", "2 · N-gramy", "3 · Częstotliwość"]
+
+
+def test_ngram_label_uses_middle_dots():
+    from cognitive_data_arcade.games.text_tokenizer.phase_ngrams import _ngram_label
+
+    assert _ngram_label(("ala", "ma", "kota")) == "ala · ma · kota"
+
+
+def test_tab_click_selects_the_drawn_segment():
+    import pygame
+
+    from cognitive_data_arcade.games.text_tokenizer.scene import (
+        _INPUT_BAR_H,
+        TextTokenizerLabScene,
+    )
+
+    pygame.init()
+    scene = TextTokenizerLabScene()
+    scene.draw(pygame.Surface((1024, 768)))
+    x, y = scene._tab_rects[2].center
+    scene.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(x, y + _INPUT_BAR_H))
+    )
+    assert scene.current_tab() == 2
+
+
+def test_ngram_size_click_selects_the_drawn_segment():
+    import pygame
+
+    from cognitive_data_arcade.games.text_tokenizer.engine import TokenizerEngine
+    from cognitive_data_arcade.games.text_tokenizer.phase_ngrams import PhaseNgramsScene
+    from cognitive_data_arcade.games.text_tokenizer.widgets import SharedState
+
+    pygame.init()
+    state = SharedState()
+    phase = PhaseNgramsScene(state)
+    result = TokenizerEngine().process(state.text, True, True, False, "pl", 2)
+    phase.draw(pygame.Surface((1024, 684)), result)
+    pos = phase._btn_rects[2].center
+    phase.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+    assert state.ngram_n == 3
+
+
+def test_phases_fill_the_area_the_scene_gives_them():
+    # The phases used to draw to 636 px of a taller area, leaving a blank band
+    # under the insight callout; each phase must use the scene's phase height.
+    from cognitive_data_arcade.games.text_tokenizer import (
+        phase_frequency,
+        phase_ngrams,
+        phase_tokenizer,
+    )
+    from cognitive_data_arcade.games.text_tokenizer import scene as tt_scene
+
+    for module in (phase_tokenizer, phase_ngrams, phase_frequency):
+        assert module._PHASE_H == tt_scene._PHASE_H, module.__name__
+
+
+def test_stop_words_label_click_toggles_the_chart_option():
+    import pygame
+
+    from cognitive_data_arcade.games.text_tokenizer.phase_frequency import PhaseFrequencyScene
+    from cognitive_data_arcade.games.text_tokenizer.widgets import SharedState
+
+    pygame.init()
+    state = SharedState()
+    scene = PhaseFrequencyScene(state)
+    before = state.show_stops_in_chart
+    box = scene._checkbox_rect
+    pos = (box.right + 40, box.centery)  # on the "Pokaż stop words" label
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+    assert state.show_stops_in_chart is not before
+
+
+def test_custom_field_shows_the_end_of_what_is_typed():
+    import pygame
+
+    from cognitive_data_arcade.engine.fonts import get_font_px
+    from cognitive_data_arcade.games.text_tokenizer.widgets import SharedInputBar, SharedState
+
+    pygame.init()
+    bar = SharedInputBar(SharedState(text="W" * 140 + " koniec"))
+    bar._custom_active = True
+    shown = bar._field_text()
+    assert shown.startswith("…") and shown.endswith("koniec"), shown
+    assert get_font_px(13).size(shown)[0] <= bar._field_rect.w - 8

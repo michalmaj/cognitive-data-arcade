@@ -197,3 +197,194 @@ def test_tracing_canvas_forgets_text_covered_by_a_later_fill() -> None:
         pygame.draw.rect(canvas, (22, 24, 40), pygame.Rect(60, 45, 240, 60))
         pygame.draw.rect(canvas, (35, 38, 63), pygame.Rect(0, 140, 300, 40), 1)  # outline only
     assert [b.rect for b in canvas.blits] == [(10, 60, 50, 20), (10, 150, 100, 20)]
+
+
+# ── Off-screen surfaces (batch-1 games draw text on buffers) ─────────────────
+
+
+def _traced_text(text: str, w: int, h: int):  # type: ignore[no-untyped-def]
+    import pygame
+
+    from tools.gallery import _TRACE
+
+    surf = pygame.Surface((w, h))
+    _TRACE[id(surf)] = (text, (240, 241, 255), None, 14, surf)
+    return surf
+
+
+def test_child_surface_text_is_merged_at_the_blit_offset() -> None:
+    import pygame
+
+    from tools.gallery import _TRACE, TracingCanvas
+
+    pygame.font.init()
+    canvas = TracingCanvas(CANVAS)
+    child = TracingCanvas((100, 50))
+    try:
+        child.blit(_traced_text("label", 20, 10), (10, 5))
+        canvas.blit(child, (200, 300))
+    finally:
+        _TRACE.clear()
+    assert canvas.blits[0].rect == (210, 305, 20, 10)
+    assert canvas.blits[0].bounds == (200, 300, 100, 50)
+
+
+def test_child_text_past_the_child_edge_is_clipped() -> None:
+    import pygame
+
+    from tools.gallery import _TRACE, TracingCanvas
+
+    pygame.font.init()
+    canvas = TracingCanvas(CANVAS)
+    child = TracingCanvas((100, 50))
+    try:
+        child.blit(_traced_text("autombadarbetwe", 80, 10), (50, 5))
+        canvas.blit(child, (0, 0))
+    finally:
+        _TRACE.clear()
+    assert [i.kind for i in find_issues(canvas.blits, CANVAS, ok)] == ["clipped"]
+
+
+def test_opaque_child_hides_canvas_text_under_it() -> None:
+    import pygame
+
+    from tools.gallery import _TRACE, TracingCanvas
+
+    pygame.font.init()
+    canvas = TracingCanvas(CANVAS)
+    try:
+        canvas.blit(_traced_text("under", 20, 10), (10, 10))
+        canvas.blit(TracingCanvas((100, 50)), (0, 0))
+    finally:
+        _TRACE.clear()
+    assert canvas.blits == []
+
+
+def test_full_fill_forgets_the_text_on_a_surface() -> None:
+    import pygame
+
+    from tools.gallery import _TRACE, TracingCanvas
+
+    pygame.font.init()
+    child = TracingCanvas((100, 50))
+    try:
+        child.blit(_traced_text("old", 20, 10), (10, 10))
+        child.fill((0, 0, 0))
+    finally:
+        _TRACE.clear()
+    assert child.blits == []
+
+
+def test_translucent_child_text_takes_the_canvas_background() -> None:
+    import pygame
+
+    from cognitive_data_arcade.engine import colors
+    from tools.gallery import _TRACE, TracingCanvas
+
+    pygame.font.init()
+    canvas = TracingCanvas(CANVAS)
+    canvas.fill(colors.SURFACE)
+    child = TracingCanvas((100, 50), pygame.SRCALPHA)
+    try:
+        child.blit(_traced_text("tip", 20, 10), (10, 10))
+        canvas.blit(child, (300, 300))
+    finally:
+        _TRACE.clear()
+    assert canvas.blits[0].bg == colors.SURFACE
+
+
+def test_patched_swaps_the_surface_class_and_restores_it() -> None:
+    import pygame
+
+    from tools.gallery import TracingCanvas, _patched
+
+    original = pygame.Surface
+    with _patched():
+        assert isinstance(pygame.Surface((4, 4)), TracingCanvas)
+    assert pygame.Surface is original
+
+
+_BATCH1_SLUGS = (
+    "fh-phase-a",
+    "fh-phase-b",
+    "fh-phase-b-medium-hint",
+    "fh-phase-b-hint-edge",
+    "fh-phase-b-hard-late",
+    "fh-phase-b-revealed",
+    "fh-phase-c",
+    "wwf-steps",
+    "wwf-bow-cell",
+    "wwf-tfidf-cell",
+    "wwf-tooltip-edge",
+    "wwf-custom",
+    "wwf-custom-bow",
+    "wwf-summary",
+    "tt-phases",
+    "tt-token",
+    "tt-bigrams",
+    "tt-custom",
+    "tt-summary",
+    "hvm-intro",
+    "hvm-classify",
+    "hvm-classify-reveal",
+    "hvm-detect",
+    "hvm-detect-reveal",
+    "hvm-complete",
+    "hvm-complete-reveal",
+    "hvm-result",
+)
+
+
+def test_batch1_gallery_entries_render(tmp_path) -> None:
+    issues = render(tmp_path, "pl", only=list(_BATCH1_SLUGS))
+    assert {k.split("/")[0] for k in issues} == set(_BATCH1_SLUGS)
+    errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
+    assert errors == []
+
+
+# Games already moved onto the shared look (batch 1): every frame is clean.
+_POLISHED_GAME_SCREENS = {
+    "feature_hunter": (
+        "fh-phase-a",
+        "fh-phase-b",
+        "fh-phase-b-medium-hint",
+        "fh-phase-b-hint-edge",
+        "fh-phase-b-hard-late",
+        "fh-phase-b-revealed",
+        "fh-phase-c",
+    ),
+    "word_weight_factory": (
+        "wwf-steps",
+        "wwf-bow-cell",
+        "wwf-tfidf-cell",
+        "wwf-tooltip-edge",
+        "wwf-custom",
+        "wwf-custom-bow",
+        "wwf-summary",
+    ),
+    "text_tokenizer": ("tt-phases", "tt-token", "tt-bigrams", "tt-custom", "tt-summary"),
+    "human_vs_model": (
+        "hvm-intro",
+        "hvm-classify",
+        "hvm-classify-reveal",
+        "hvm-detect",
+        "hvm-detect-reveal",
+        "hvm-complete",
+        "hvm-complete-reveal",
+        "hvm-result",
+    ),
+}
+
+
+@pytest.mark.parametrize("game", sorted(_POLISHED_GAME_SCREENS))
+def test_polished_game_screens_have_no_text_issues(game: str, tmp_path) -> None:
+    slugs = _POLISHED_GAME_SCREENS[game]
+    issues = render(tmp_path, lang="pl", only=list(slugs))
+    assert {key.split("/")[0] for key in issues} == set(slugs)
+    problems = [
+        (key, i.kind, i.text, i.detail)
+        for key, found in issues.items()
+        for i in found
+        if _PRIMARY_BUTTON not in i.detail
+    ]
+    assert problems == []

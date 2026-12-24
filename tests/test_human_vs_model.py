@@ -293,3 +293,55 @@ def test_menu_has_lesson_26():
 
     lesson_nums = [n for n, _ in _LESSONS]
     assert 26 in lesson_nums
+
+
+def test_phase_levels_are_polish_with_semantic_colours():
+    from cognitive_data_arcade.engine import colors
+    from cognitive_data_arcade.games.human_vs_model import (
+        phase_classify,
+        phase_complete,
+        phase_detect,
+    )
+
+    assert (phase_classify._LEVEL, phase_detect._LEVEL, phase_complete._LEVEL) == (
+        ("Łatwy", colors.DONE),
+        ("Średni", colors.PUZZLE),
+        ("Trudny", colors.ERROR),
+    )
+
+
+def test_result_buttons_click_where_drawn():
+    import pygame
+
+    pygame.init()
+    from cognitive_data_arcade.games.human_vs_model.phase_intro import PhaseIntroScene
+    from cognitive_data_arcade.games.human_vs_model.phase_result import PhaseResultScene
+
+    surf = pygame.Surface((1024, 768))
+    scene = PhaseResultScene(session_score=120, beat_ai_count=3)
+    scene.draw(surf)
+    play, _menu = scene._button_rects()
+    scene.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, {"button": 1, "pos": play.center})
+    )
+    assert isinstance(scene.next_scene(), PhaseIntroScene)
+
+    scene = PhaseResultScene(session_score=120, beat_ai_count=3, pm=None)
+    scene.draw(surf)
+    _play, menu = scene._button_rects()
+    scene.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, {"button": 1, "pos": menu.center})
+    )
+    assert scene.is_done()
+
+
+def test_explanations_use_em_dashes_and_stimuli_stay():
+    from cognitive_data_arcade.games.human_vs_model.challenge_data import (
+        CLASSIFY_CHALLENGES,
+        COMPLETE_CHALLENGES,
+        DETECT_CHALLENGES,
+    )
+
+    for ch in (*CLASSIFY_CHALLENGES, *DETECT_CHALLENGES, *COMPLETE_CHALLENGES):
+        assert " -- " not in ch.explanation, ch.explanation
+    assert any("A ty co -- notatki piszesz??" in ch.human_text for ch in DETECT_CHALLENGES)

@@ -117,3 +117,33 @@ def test_analytics_figure_gets_floor(tmp_path) -> None:
     figure_to_surface(fig, (640, 400))
     floor = 13 * 72 / fig.dpi
     assert all(t.get_fontsize() >= floor - 1e-6 for t in _texts(fig))
+
+
+# ── Token colours for game charts ──────────────────────────────────────────────
+
+import matplotlib.colors  # noqa: E402
+
+from cognitive_data_arcade.engine import colors  # noqa: E402
+
+
+def test_mpl_color_is_lowercase_hex() -> None:
+    assert chart.mpl_color((99, 102, 241)) == "#6366f1"
+
+
+def test_style_axes_uses_the_tokens() -> None:
+    fig, ax = plt.subplots()
+    ax.set_xlabel("x")
+    ax.set_title("t")
+    ax.plot([0, 1], [0, 1])
+    chart.style_axes(ax)
+    to_hex = matplotlib.colors.to_hex
+    assert (
+        to_hex(fig.get_facecolor()) == to_hex(ax.get_facecolor()) == chart.mpl_color(colors.SURFACE)
+    )
+    assert to_hex(ax.xaxis.label.get_color()) == chart.mpl_color(colors.TEXT_2)
+    assert to_hex(ax.title.get_color()) == chart.mpl_color(colors.TEXT_2)
+    assert all(
+        to_hex(s.get_edgecolor()) == chart.mpl_color(colors.LINE) for s in ax.spines.values()
+    )
+    assert to_hex(ax.get_xticklabels()[0].get_color()) == chart.mpl_color(colors.TEXT_3)
+    plt.close(fig)

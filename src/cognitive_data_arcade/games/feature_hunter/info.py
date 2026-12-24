@@ -15,7 +15,7 @@ def get_game_info(strings: Strings) -> GameInfo:
             ],
             key_bindings=[
                 ("LPM + przeciągnij", "przypisz kartę do kubka"),
-                ("PPM (Easy/Medium)", "podpowiedź"),
+                ("PPM (Łatwy/Średni)", "podpowiedź"),
             ],
         )
     return GameInfo(

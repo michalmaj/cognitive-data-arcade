@@ -45,7 +45,7 @@ CLASSIFY_CHALLENGES: list[ClassifyChallenge] = [
         options=["Pozytywny", "Negatywny", "Neutralny"],
         answer="Negatywny",
         model_answer="Pozytywny",
-        explanation="AI nie wykrywa sarkazmu -- 'wszyscy uwielbiają' to ironiczne narzekanie.",
+        explanation="AI nie wykrywa sarkazmu — 'wszyscy uwielbiają' to ironiczne narzekanie.",
         difficulty=1,
     ),
     ClassifyChallenge(
@@ -53,7 +53,7 @@ CLASSIFY_CHALLENGES: list[ClassifyChallenge] = [
         options=["Pozytywny", "Negatywny", "Neutralny"],
         answer="Pozytywny",
         model_answer="Pozytywny",
-        explanation="AI i człowiek zgadzają się -- 'naprawdę udany' to wyraźny sygnał pozytywny.",
+        explanation="AI i człowiek zgadzają się — 'naprawdę udany' to wyraźny sygnał pozytywny.",
         difficulty=1,
     ),
 ]

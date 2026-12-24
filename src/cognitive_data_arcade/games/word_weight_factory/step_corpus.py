@@ -3,48 +3,23 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    PURPLE as _PURPLE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.text_tokenizer.stop_words import STOP_WORDS_EN, STOP_WORDS_PL
 from cognitive_data_arcade.games.word_weight_factory.corpus import CorpusState
 from cognitive_data_arcade.games.word_weight_factory.engine import WeightMatrix
+from cognitive_data_arcade.games.word_weight_factory.step_bow import draw_insight, draw_title
+from cognitive_data_arcade.ui.widgets import draw_tooltip, wrap_text
 
-_AMBER = (243, 156, 18)
-_STEP_H = 672
+_STEP_H = 720  # the scene's step area: 768 - 48 pipeline bar
 _W = 804
-
-_TOOLTIP_W = 300
-_TOOLTIP_PAD = 8
-_TOOLTIP_LINE = 18
-
-
-def _draw_tooltip_box(surface: pygame.Surface, lines: list[str], pos: tuple[int, int]) -> None:
-    bh = len(lines) * _TOOLTIP_LINE + _TOOLTIP_PAD * 2
-    sw, sh = surface.get_size()
-    tx = max(4, min(pos[0], sw - _TOOLTIP_W - 4))
-    ty = max(4, min(pos[1], sh - bh - 4))
-    r = pygame.Rect(tx, ty, _TOOLTIP_W, bh)
-    pygame.draw.rect(surface, (12, 12, 30), r, border_radius=4)
-    pygame.draw.rect(surface, _PURPLE, r, 1, border_radius=4)
-    font10 = get_font(10)
-    for i, line in enumerate(lines):
-        if not line:
-            continue
-        col = _AMBER if i == 0 else _WHITE
-        s = font10.render(line, True, col)
-        surface.blit(s, (tx + _TOOLTIP_PAD, ty + _TOOLTIP_PAD + i * _TOOLTIP_LINE))
+_TEXT_PX = 14
+_CHIP_PX = 13
+_CHIP_H = 22
+_CHIP_PAD = 6
+_CHIP_GAP = 5
+_CHIP_ROW = 26
 
 
 class StepCorpusScene(Scene):
@@ -76,7 +51,7 @@ class StepCorpusScene(Scene):
                         "",
                         "To często występujące słowo",
                         "bez wartości informacyjnej.",
-                        "Włącz 'Rm stops' aby je usunąć.",
+                        "Włącz „Bez stop words”, aby je usunąć.",
                     ]
                 else:
                     self._tooltip = [
@@ -109,7 +84,7 @@ class StepCorpusScene(Scene):
         return None
 
     def draw(self, surface: pygame.Surface, matrix: WeightMatrix | None = None) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
         if matrix is None:
             return
 
@@ -120,28 +95,14 @@ class StepCorpusScene(Scene):
             return
         title, text = docs[sel]
 
-        # Title
-        t_surf = get_font(13).render(f"Dokument: {title}", True, _AMBER)
-        surface.blit(t_surf, (8, 8))
+        draw_title(surface, f"Dokument: {title}")
 
         # Raw text (word-wrapped)
-        words = text.split()
-        line, lines, max_w = "", [], _W - 16
-        font12 = get_font(12)
-        for w in words:
-            test = (line + " " + w).strip()
-            if font12.size(test)[0] > max_w:
-                lines.append(line)
-                line = w
-            else:
-                line = test
-        if line:
-            lines.append(line)
+        font_text = get_font_px(_TEXT_PX)
         y = 34
-        for ln in lines[:8]:
-            s = font12.render(ln, True, _WHITE)
-            surface.blit(s, (8, y))
-            y += font12.get_linesize()
+        for ln in wrap_text(text, font_text, _W - 16)[:8]:
+            surface.blit(font_text.render(ln, True, colors.READING), (8, y))
+            y += font_text.get_linesize()
 
         # Token chips
         stops = STOP_WORDS_PL if self._state.lang == "pl" else STOP_WORDS_EN
@@ -157,34 +118,28 @@ class StepCorpusScene(Scene):
             tokens = [t for t in tokens if t.lower() not in stops]
 
         chip_x, chip_y = 8, y + 14
-        font10 = get_font(10)
+        font_chip = get_font_px(_CHIP_PX)
         self._chip_data = []
         for tok in tokens:
             is_stop = tok.lower() in stops
-            cw = font10.size(tok)[0] + 10
+            cw = min(font_chip.size(tok)[0] + 2 * _CHIP_PAD, _W - 16)
             if chip_x + cw > _W - 8:
                 chip_x = 8
-                chip_y += 22
-            border = (80, 80, 100) if is_stop else _GREEN
-            col = (80, 80, 100) if is_stop else _GREEN
-            chip_rect = pygame.Rect(chip_x, chip_y, cw, 18)
-            pygame.draw.rect(surface, (20, 20, 40), chip_rect, border_radius=3)
-            pygame.draw.rect(surface, border, chip_rect, 1, border_radius=3)
-            lbl = font10.render(tok, True, col)
-            surface.blit(lbl, (chip_x + 5, chip_y + (18 - lbl.get_height()) // 2))
+                chip_y += _CHIP_ROW
+            chip_rect = pygame.Rect(chip_x, chip_y, cw, _CHIP_H)
+            pygame.draw.rect(surface, colors.SURFACE, chip_rect, border_radius=_CHIP_H // 2)
+            pygame.draw.rect(surface, colors.LINE, chip_rect, 1, border_radius=_CHIP_H // 2)
+            lbl = font_chip.render(tok, True, colors.TEXT_3 if is_stop else colors.DONE)
+            surface.blit(lbl, lbl.get_rect(center=chip_rect.center))
             self._chip_data.append((chip_rect, tok, is_stop))
-            chip_x += cw + 5
+            chip_x += cw + _CHIP_GAP
 
         # Insight banner
         n_vocab = len(matrix.vocab)
-        insight = (
-            f"Słownik rośnie z każdym nowym dokumentem. Teraz jest {n_vocab} tokenów wspólnych."
+        draw_insight(
+            surface,
+            f"Słownik rośnie z każdym nowym dokumentem. Teraz jest {n_vocab} tokenów wspólnych.",
         )
-        iy = _STEP_H - 40
-        pygame.draw.rect(surface, (20, 15, 35), (0, iy - 6, _W, 46))
-        pygame.draw.line(surface, _PURPLE, (0, iy - 6), (0, iy + 40), 3)
-        ins = get_font(11).render(insight[:110], True, (200, 180, 220))
-        surface.blit(ins, (8, iy + 4))
 
         if self._tooltip:
-            _draw_tooltip_box(surface, self._tooltip, self._tooltip_pos)
+            draw_tooltip(surface, self._tooltip_pos, self._tooltip)
