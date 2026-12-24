@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 _GAMES = Path(__file__).resolve().parents[1] / "src" / "cognitive_data_arcade" / "games"
-_POLISHED = ("feature_hunter", "word_weight_factory", "text_tokenizer")
+_POLISHED = ("feature_hunter", "word_weight_factory", "text_tokenizer", "human_vs_model")
 _LEGACY = {"BG", "WHITE", "DIM", "ORANGE", "GREEN", "RED", "BLUE", "YELLOW", "CYAN", "PURPLE"}
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 _MIN_PX = 13

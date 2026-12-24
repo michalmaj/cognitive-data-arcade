@@ -2,28 +2,29 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.ui.widgets import button_size, draw_button, wrap_text
 
 _W, _H = 1024, 768
-_PANEL = (18, 18, 42)
-_GOLD = (240, 165, 0)
+_HEADER_H = 56
+_HEADER_PX = 20
+_TITLE_PX = 24
+_LINE_PX = 16
+_LINE_W = 760
+_LINE_STEP = 24
+_ITEM_GAP = 14
+_BLANK_GAP = 16
+_DOTS_Y = 540
+_BUTTON_KEY = "Spacja"
 
 _SLIDES = [
     (
         "Co potrafi model językowy?",
         [
             "Model to maszyna do przewidywania następnego słowa.",
-            "Uczy się ze statystyk -- nie rozumie znaczenia.",
+            "Uczy się ze statystyk — nie rozumie znaczenia.",
             "",
             "Wzorzec bez sensu: 'nie był zły' = zły, 'wszyscy uwielbiają' = pozytywny.",
         ],
@@ -31,8 +32,8 @@ _SLIDES = [
     (
         "Kiedy AI zawodzi",
         [
-            "Negacja: 'nie był zły film' -- AI widzi 'zły', ignoruje 'nie'.",
-            "Sarkazm: 'no jasne, super robota...' -- AI widzi 'super'.",
+            "Negacja: 'nie był zły film' — AI widzi 'zły', ignoruje 'nie'.",
+            "Sarkazm: 'no jasne, super robota…' — AI widzi 'super'.",
             "",
             "Idiomy i kontekst kulturowy także zbijają model z tropu.",
         ],
@@ -43,7 +44,7 @@ _SLIDES = [
             "3 rodzaje zadań: klasyfikacja, detekcja, uzupełnianie.",
             "Pobij AI na trudnych przypadkach.",
             "",
-            "Obserwuj gdzie model się myli -- to właśnie uczy najbardziej.",
+            "Obserwuj, gdzie model się myli — to właśnie uczy najbardziej.",
             "Naciśnij Spację lub kliknij, żeby zacząć!",
         ],
     ),
@@ -86,34 +87,39 @@ class PhaseIntroScene(Scene):
         pass
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title = get_font(24).render("Human vs Model", True, _WHITE)
-        surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
+        surface.fill(colors.CANVAS)
+        pygame.draw.rect(surface, colors.SURFACE, (0, 0, _W, _HEADER_H))
+        pygame.draw.line(surface, colors.LINE, (0, _HEADER_H - 1), (_W, _HEADER_H - 1))
+        title = get_font_px(_HEADER_PX, "semibold").render("Human vs Model", True, colors.TEXT)
+        surface.blit(
+            title, (_W // 2 - title.get_width() // 2, (_HEADER_H - title.get_height()) // 2)
+        )
 
         slide_title, lines = _SLIDES[self._slide]
-        st = get_font(22).render(slide_title, True, _GOLD)
+        st = get_font_px(_TITLE_PX, "semibold").render(slide_title, True, colors.TEXT)
         surface.blit(st, (_W // 2 - st.get_width() // 2, 100))
 
+        font = get_font_px(_LINE_PX)
         y = 160
         for line in lines:
-            if line:
-                surf = get_font(16).render(line, True, _DIM)
+            if not line:
+                y += _BLANK_GAP
+                continue
+            for part in wrap_text(line, font, _LINE_W):
+                surf = font.render(part, True, colors.TEXT_2)
                 surface.blit(surf, (_W // 2 - surf.get_width() // 2, y))
-            y += 38
+                y += _LINE_STEP
+            y += _ITEM_GAP
 
         for i in range(len(_SLIDES)):
-            col = _GOLD if i == self._slide else (50, 50, 80)
-            pygame.draw.circle(surface, col, (_W // 2 - (len(_SLIDES) - 1) * 14 + i * 28, 540), 6)
+            col = colors.ACCENT if i == self._slide else colors.SURFACE_2
+            pygame.draw.circle(
+                surface, col, (_W // 2 - (len(_SLIDES) - 1) * 14 + i * 28, _DOTS_Y), 6
+            )
 
-        btn = pygame.Rect(_W // 2 - 140, _H - 90, 280, 50)
-        pygame.draw.rect(surface, _PANEL, btn, border_radius=8)
-        pygame.draw.rect(surface, _GOLD, btn, 2, border_radius=8)
         label = "Dalej" if self._slide < len(_SLIDES) - 1 else "Zacznij grę"
-        lbl = get_font(20).render(label, True, _GOLD)
-        surface.blit(lbl, (_W // 2 - lbl.get_width() // 2, _H - 74))
-        hint = get_font(14).render("Spacja lub klik — dalej", True, _DIM)
-        surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 28))
+        btn_w, _ = button_size(label, _BUTTON_KEY)
+        draw_button(surface, (_W // 2 - btn_w // 2, _H - 90), label, "primary", _BUTTON_KEY)
 
     def is_done(self) -> bool:
         return self._done

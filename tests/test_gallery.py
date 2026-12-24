@@ -363,6 +363,16 @@ _POLISHED_GAME_SCREENS = {
         "wwf-summary",
     ),
     "text_tokenizer": ("tt-phases", "tt-token", "tt-bigrams", "tt-custom", "tt-summary"),
+    "human_vs_model": (
+        "hvm-intro",
+        "hvm-classify",
+        "hvm-classify-reveal",
+        "hvm-detect",
+        "hvm-detect-reveal",
+        "hvm-complete",
+        "hvm-complete-reveal",
+        "hvm-result",
+    ),
 }
 
 

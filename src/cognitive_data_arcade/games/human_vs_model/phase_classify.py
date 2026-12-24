@@ -2,40 +2,17 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.games.human_vs_model import round_ui as ui
 from cognitive_data_arcade.games.human_vs_model.challenge_data import ClassifyChallenge
 
-_W, _H = 1024, 768
-_TOP_H = 44
-_MID = 512
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    BLUE as _BLUE,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    PURPLE as _PURPLE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
+_W, _H = ui.W, ui.H
+_TOP_H = ui.TOP_H
+_MID = ui.MID
 
-_TOP_BG = (10, 10, 28)
-_LEFT_BG = (12, 18, 32)
-_RIGHT_BG = (12, 8, 28)
-_AMBER = (240, 165, 0)
-_GREY = (60, 60, 80)
+_LEVEL = ("Łatwy", colors.DONE)
+_TASK_LABEL = "Klasyfikacja sentymentu"
 
 _BASE_SCORE = 10
 _BEAT_BONUS = 5
@@ -144,133 +121,36 @@ class PhaseClassifyScene(Scene):
     # --- draw -----------------------------------------------------------------
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        self._draw_top_bar(surface)
+        surface.fill(colors.CANVAS)
+        ui.draw_top_bar(
+            surface, _LEVEL, self._round_idx, len(self._challenges), self._session_score
+        )
+        ui.draw_halves(surface, _TASK_LABEL)
         self._draw_left_panel(surface)
         self._draw_right_panel(surface)
 
-    def _draw_top_bar(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _TOP_BG, (0, 0, _W, _TOP_H))
-        pygame.draw.line(surface, _GREY, (0, _TOP_H), (_W, _TOP_H))
-        phase_lbl = get_font(13).render("EASY (C)", True, _GREEN)
-        surface.blit(phase_lbl, (16, (_TOP_H - phase_lbl.get_height()) // 2))
-        rnd = get_font(13).render(
-            f"Runda {self._round_idx + 1}/{len(self._challenges)}", True, _DIM
-        )
-        surface.blit(rnd, (_W // 2 - rnd.get_width() // 2, (_TOP_H - rnd.get_height()) // 2))
-        score_lbl = get_font(13).render(f"{self._session_score} pkt", True, _AMBER)
-        surface.blit(
-            score_lbl, (_W - score_lbl.get_width() - 16, (_TOP_H - score_lbl.get_height()) // 2)
-        )
-
     def _draw_left_panel(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _LEFT_BG, (0, _TOP_H, _MID, _H - _TOP_H))
-        pygame.draw.line(surface, _GREY, (_MID, _TOP_H), (_MID, _H))
-
-        hdr = get_font(12).render("TY", True, _BLUE)
-        surface.blit(hdr, (16, _TOP_H + 10))
-        pygame.draw.line(surface, _BLUE, (0, _TOP_H + 26), (_MID, _TOP_H + 26), 1)
-
-        task_lbl = get_font(11).render("KLASYFIKACJA SENTYMENTU", True, _DIM)
-        surface.blit(task_lbl, (16, _TOP_H + 34))
-
-        # Sentence text (word-wrapped)
-        y = _TOP_H + 60
-        words = self._challenge.text.split()
-        line_buf = ""
-        for word in words:
-            candidate = f"{line_buf} {word}".strip()
-            if get_font(15).size(candidate)[0] <= _MID - 32:
-                line_buf = candidate
-            else:
-                surface.blit(get_font(15).render(line_buf, True, _WHITE), (16, y))
-                y += 22
-                line_buf = word
-        if line_buf:
-            surface.blit(get_font(15).render(line_buf, True, _WHITE), (16, y))
-
-        # Option buttons
+        ui.draw_text_block(surface, self._challenge.text, (ui.EDGE, ui.TEXT_Y), _MID - 2 * ui.EDGE)
         for rect, opt in self._option_rects():
-            is_sel = opt == self._selected
-            if self._state == "task":
-                bg = (20, 35, 55)
-                color = _BLUE
-                text_col = _WHITE
-            elif self._state == "ai_thinking":
-                bg = (25, 40, 60) if is_sel else (15, 15, 25)
-                color = _BLUE if is_sel else _GREY
-                text_col = _WHITE if is_sel else _DIM
-            else:  # reveal
-                if is_sel and self._correct:
-                    bg, color = (20, 40, 20), _GREEN
-                elif is_sel and not self._correct:
-                    bg, color = (40, 15, 15), _RED
-                else:
-                    bg, color = (15, 15, 25), _GREY
-                text_col = _WHITE if is_sel else _DIM
-            pygame.draw.rect(surface, bg, rect, border_radius=6)
-            pygame.draw.rect(surface, color, rect, 2 if is_sel else 1, border_radius=6)
-            lbl = get_font(14).render(opt, True, text_col)
-            surface.blit(
-                lbl, (rect.centerx - lbl.get_width() // 2, rect.centery - lbl.get_height() // 2)
-            )
-
-        if self._state == "task":
-            hint = get_font(11).render("kliknij odpowiedź", True, _DIM)
-            surface.blit(hint, (16, _H - 28))
-        elif self._state == "reveal":
-            if self._round_score > 0:
-                delta = get_font(20).render(f"+{self._round_score} pkt", True, _GREEN)
-                surface.blit(delta, (16, _TOP_H + 380))
-            hint = get_font(11).render("Spacja = następna runda", True, _DIM)
-            surface.blit(hint, (16, _H - 28))
+            ui.draw_option(surface, rect, opt, self._state, opt == self._selected, self._correct)
+        ui.draw_player_footer(surface, self._state, self._round_score, _TOP_H + 380)
 
     def _draw_right_panel(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _RIGHT_BG, (_MID, _TOP_H, _MID, _H - _TOP_H))
-
-        hdr = get_font(12).render("AI", True, _PURPLE)
-        surface.blit(hdr, (_MID + 16, _TOP_H + 10))
-        pygame.draw.line(surface, _PURPLE, (_MID, _TOP_H + 26), (_W, _TOP_H + 26), 1)
-
-        cx = _MID + _MID // 2
-
         if self._state == "task":
-            lock = get_font(24).render("?", True, _DIM)
-            surface.blit(lock, (cx - lock.get_width() // 2, _H // 2 - 30))
-            wait = get_font(13).render("AI czeka...", True, _DIM)
-            surface.blit(wait, (cx - wait.get_width() // 2, _H // 2 + 10))
-
+            ui.draw_ai_waiting(surface)
         elif self._state == "ai_thinking":
-            lbl = get_font(16).render(f"AI analizuje{self._dots}", True, _PURPLE)
-            surface.blit(lbl, (cx - lbl.get_width() // 2, _H // 2 - 16))
-
+            ui.draw_ai_thinking(surface, self._dots)
         elif self._state == "reveal":
             ch = self._challenge
-            ai_color = _GREEN if ch.model_answer == ch.answer else _RED
-            ai_verdict = "poprawnie" if ch.model_answer == ch.answer else "BŁĄD"
-            ai_lbl = get_font(16).render(f"AI: {ch.model_answer}", True, ai_color)
-            surface.blit(ai_lbl, (cx - ai_lbl.get_width() // 2, _TOP_H + 60))
-            verdict = get_font(13).render(f"({ai_verdict})", True, ai_color)
-            surface.blit(verdict, (cx - verdict.get_width() // 2, _TOP_H + 86))
-
-            if self._beat_ai:
-                beat = get_font(14).render("POBIŁEŚ AI!  +5 bonus", True, _AMBER)
-                surface.blit(beat, (cx - beat.get_width() // 2, _TOP_H + 116))
-
-            # Explanation (word-wrapped)
-            y = _TOP_H + 160
-            words = ch.explanation.split()
-            line_buf = ""
-            for word in words:
-                candidate = f"{line_buf} {word}".strip()
-                if get_font(12).size(candidate)[0] <= _MID - 32:
-                    line_buf = candidate
-                else:
-                    surface.blit(get_font(12).render(line_buf, True, _DIM), (_MID + 16, y))
-                    y += 18
-                    line_buf = word
-            if line_buf:
-                surface.blit(get_font(12).render(line_buf, True, _DIM), (_MID + 16, y))
+            ai_correct = ch.model_answer == ch.answer
+            ui.draw_ai_reveal(
+                surface,
+                ch.model_answer,
+                ai_correct,
+                "poprawnie" if ai_correct else "błąd",
+                _BEAT_BONUS if self._beat_ai else None,
+                ch.explanation,
+            )
 
     def is_done(self) -> bool:
         return self._done
