@@ -340,3 +340,31 @@ def test_batch1_gallery_entries_render(tmp_path) -> None:
     assert {k.split("/")[0] for k in issues} == set(_BATCH1_SLUGS)
     errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
     assert errors == []
+
+
+# Games already moved onto the shared look (batch 1): every frame is clean.
+_POLISHED_GAME_SCREENS = {
+    "feature_hunter": (
+        "fh-phase-a",
+        "fh-phase-b",
+        "fh-phase-b-medium-hint",
+        "fh-phase-b-hint-edge",
+        "fh-phase-b-hard-late",
+        "fh-phase-b-revealed",
+        "fh-phase-c",
+    ),
+}
+
+
+@pytest.mark.parametrize("game", sorted(_POLISHED_GAME_SCREENS))
+def test_polished_game_screens_have_no_text_issues(game: str, tmp_path) -> None:
+    slugs = _POLISHED_GAME_SCREENS[game]
+    issues = render(tmp_path, lang="pl", only=list(slugs))
+    assert {key.split("/")[0] for key in issues} == set(slugs)
+    problems = [
+        (key, i.kind, i.text, i.detail)
+        for key, found in issues.items()
+        for i in found
+        if _PRIMARY_BUTTON not in i.detail
+    ]
+    assert problems == []

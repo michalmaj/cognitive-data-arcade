@@ -2,39 +2,26 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    BLUE as _BLUE,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.feature_hunter.config import DifficultyConfig
 from cognitive_data_arcade.games.feature_hunter.features import draw_features
 from cognitive_data_arcade.games.feature_hunter.simulator import compute_accuracy_delta
 from cognitive_data_arcade.games.feature_hunter.widgets import (
     FeatureCard,
+    difficulty_color,
     grid_layout,
     render_card,
 )
-
-_PANEL = (18, 18, 42)
+from cognitive_data_arcade.ui.widgets import (
+    BUTTON_H,
+    button_size,
+    draw_button,
+    draw_eyebrow,
+    draw_mini_bar,
+    draw_tooltip,
+)
 
 _W, _H = 1024, 768
 _TOP_H = 64
@@ -44,10 +31,29 @@ _CZONE_X = _BIN_W  # 160
 _CZONE_W = _W - 2 * _BIN_W  # 704
 _CZONE_Y = _TOP_H + _INSTR_H  # 86
 _CZONE_H = _H - _TOP_H - _INSTR_H - 50  # 584
-_CONFIRM_Y = _H - 46
+_CONFIRM_Y = _H - 48
+_EDGE = 12
 _TOTAL_ROUNDS = 5
 
-_INSTR_TEXT = "Sortuj cechy: wyraźny trend na wykresie → PRZYDATNE  |  losowe punkty → SZUM"
+_NAME_PX = 20
+_SCORE_PX = 16
+_TIMER_PX = 16
+_SMALL_PX = 13
+_ARROW_PX = 18
+_SUMMARY_PX = 16
+_TIMER_BAR = pygame.Rect(_W // 2 - 100, 26, 200, 12)
+_BIN_ROW_H = 18
+_MARK_PAD = 6
+
+_INSTR_TEXT = "Przeciągnij kartę: wyraźny trend → Przydatne, losowe punkty → Szum"
+_HINT_TEXT = "PPM na karcie: podpowiedź"
+_CONFIRM_LABEL = "Zatwierdź"
+
+
+def _result_color(correct: int, total: int) -> colors.RGB:
+    if correct == total:
+        return colors.DONE
+    return colors.PUZZLE if correct >= total - 1 else colors.ERROR
 
 
 def compute_round_score(
@@ -136,19 +142,16 @@ class PhaseBScene(Scene):
             self._handle_playing_event(event)
         elif self._state == "revealed":
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                btn = pygame.Rect(_W - 220, _CONFIRM_Y, 208, 36)
-                if btn.collidepoint(event.pos):
+                if self._next_rect().collidepoint(event.pos):
                     self._advance()
 
     def _handle_playing_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
                 self._hint_card = None
-                if self._all_assigned():
-                    btn = pygame.Rect(_W // 2 - 100, _CONFIRM_Y, 200, 36)
-                    if btn.collidepoint(event.pos):
-                        self._confirm()
-                        return
+                if self._all_assigned() and self._confirm_rect().collidepoint(event.pos):
+                    self._confirm()
+                    return
                 for card in reversed(self._cards):
                     if card.assigned is None and card.rect.collidepoint(event.pos):
                         self._dragging = card
@@ -188,8 +191,25 @@ class PhaseBScene(Scene):
                         c.assigned = "noise"
                 self._confirm()
 
+    # --- buttons ---------------------------------------------------------------
+
+    def _confirm_rect(self) -> pygame.Rect:
+        rect = pygame.Rect((0, _CONFIRM_Y), button_size(_CONFIRM_LABEL))
+        rect.centerx = _W // 2
+        return rect
+
+    def _next_label(self) -> str:
+        return "Wyniki sesji" if self._round_idx >= _TOTAL_ROUNDS - 1 else "Następna runda"
+
+    def _next_rect(self) -> pygame.Rect:
+        rect = pygame.Rect((0, _CONFIRM_Y), button_size(self._next_label()))
+        rect.right = _W - _EDGE
+        return rect
+
+    # --- drawing ---------------------------------------------------------------
+
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
         self._draw_top_bar(surface)
         self._draw_instruction_banner(surface)
         self._draw_bins(surface)
@@ -204,174 +224,144 @@ class PhaseBScene(Scene):
             self._draw_next_round_button(surface)
 
     def _draw_instruction_banner(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, (12, 12, 28), (0, _TOP_H, _W, _INSTR_H))
-        txt = get_font(11).render(_INSTR_TEXT, True, _DIM)
-        surface.blit(
-            txt, (_W // 2 - txt.get_width() // 2, _TOP_H + (_INSTR_H - txt.get_height()) // 2)
-        )
+        font = get_font_px(_SMALL_PX)
+        mid = _TOP_H + _INSTR_H // 2
+        txt = font.render(_INSTR_TEXT, True, colors.TEXT_2)
+        surface.blit(txt, (_EDGE, mid - txt.get_height() // 2))
+        if self._difficulty.hints != "none":
+            hint = font.render(_HINT_TEXT, True, colors.TEXT_3)
+            surface.blit(hint, (_W - _EDGE - hint.get_width(), mid - hint.get_height() // 2))
 
     def _draw_top_bar(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, _TOP_H))
-        font_sm = get_font(13)
-        font_lg = get_font(20)
-        surface.blit(
-            font_sm.render(f"Runda {self._round_idx + 1} / {_TOTAL_ROUNDS}", True, _ORANGE), (12, 6)
+        pygame.draw.rect(surface, colors.SURFACE, (0, 0, _W, _TOP_H))
+        pygame.draw.line(surface, colors.LINE, (0, _TOP_H - 1), (_W, _TOP_H - 1))
+        draw_eyebrow(surface, (_EDGE, 9), f"Runda {self._round_idx + 1} / {_TOTAL_ROUNDS}")
+        name = get_font_px(_NAME_PX, "semibold").render(
+            self._difficulty.name_pl, True, difficulty_color(self._difficulty)
         )
-        surface.blit(font_lg.render(self._difficulty.name_pl, True, _WHITE), (12, 24))
-        score_txt = f"Wynik: {self._session_score}"
-        sw = get_font(16).size(score_txt)[0]
-        surface.blit(get_font(16).render(score_txt, True, _DIM), (_W - sw - 12, 24))
+        surface.blit(name, (_EDGE, 27))
+        score = get_font_px(_SCORE_PX).render(f"Wynik: {self._session_score}", True, colors.TEXT_2)
+        surface.blit(score, (_W - _EDGE - score.get_width(), _TOP_H // 2 - score.get_height() // 2))
 
         if self._difficulty.timer_s is not None and self._state == "playing":
-            max_t = self._difficulty.timer_s
-            ratio = max(0.0, self._timer_remaining / max_t)
-            bar_w = int(200 * ratio)
-            col = _RED if self._timer_remaining < 10 else _ORANGE
-            if bar_w > 0:
-                pygame.draw.rect(surface, col, (_W // 2 - 100, 18, bar_w, 24), border_radius=4)
-            t_surf = get_font(18).render(f"{int(self._timer_remaining)}s", True, _WHITE)
-            surface.blit(t_surf, (_W // 2 - t_surf.get_width() // 2, 20))
+            ratio = max(0.0, self._timer_remaining / self._difficulty.timer_s)
+            fill = colors.ERROR if self._timer_remaining < 10 else colors.ACCENT_LIGHT
+            draw_mini_bar(surface, _TIMER_BAR, ratio, fill)
+            secs = get_font_px(_TIMER_PX, "medium").render(
+                f"{int(self._timer_remaining)} s", True, colors.TEXT
+            )
+            surface.blit(secs, (_TIMER_BAR.right + 10, _TIMER_BAR.centery - secs.get_height() // 2))
+
+    def _draw_bin(self, surface: pygame.Surface, x: int, kind: str) -> None:
+        label, arrow, col = (
+            ("Szum", "←", colors.ERROR) if kind == "noise" else ("Przydatne", "→", colors.DONE)
+        )
+        rect = pygame.Rect(x, _CZONE_Y, _BIN_W, _CZONE_H)
+        pygame.draw.rect(surface, colors.SURFACE, rect)
+        pygame.draw.rect(surface, colors.LINE, rect, 1)
+        eyebrow = draw_eyebrow(surface, (x + 10, rect.y + 14), label, col)
+        arrow_s = get_font_px(_ARROW_PX).render(arrow, True, col)
+        surface.blit(arrow_s, (eyebrow.right + 8, eyebrow.centery - arrow_s.get_height() // 2))
+        font = get_font_px(_SMALL_PX)
+        y = rect.y + 44
+        for c in self._cards:
+            if c.assigned == kind:
+                name = fit_text(font, c.feature.name_pl, _BIN_W - 8)
+                surface.blit(font.render(name, True, colors.TEXT_2), (x + 4, y))
+                y += _BIN_ROW_H
 
     def _draw_bins(self, surface: pygame.Surface) -> None:
-        # Left bin — Szum
-        pygame.draw.rect(surface, (30, 10, 10), (0, _CZONE_Y, _BIN_W, _CZONE_H))
-        pygame.draw.rect(surface, _RED, (0, _CZONE_Y, _BIN_W, _CZONE_H), 2)
-        lbl = get_font(15).render("SZUM", True, _RED)
-        surface.blit(lbl, (_BIN_W // 2 - lbl.get_width() // 2, _CZONE_Y + 10))
-        arrow = get_font(18).render("←", True, _RED)
-        surface.blit(arrow, (_BIN_W // 2 - arrow.get_width() // 2, _CZONE_Y + 32))
-        y_off = _CZONE_Y + 60
-        for c in self._cards:
-            if c.assigned == "noise":
-                nm = get_font(11).render(c.feature.name_pl, True, _RED)
-                surface.blit(nm, (4, y_off))
-                y_off += 18
-
-        # Right bin — Przydatne
-        pygame.draw.rect(surface, (10, 30, 10), (_W - _BIN_W, _CZONE_Y, _BIN_W, _CZONE_H))
-        pygame.draw.rect(surface, _GREEN, (_W - _BIN_W, _CZONE_Y, _BIN_W, _CZONE_H), 2)
-        lbl = get_font(13).render("PRZYDATNE", True, _GREEN)
-        surface.blit(lbl, (_W - _BIN_W + (_BIN_W - lbl.get_width()) // 2, _CZONE_Y + 10))
-        arrow = get_font(18).render("→", True, _GREEN)
-        surface.blit(arrow, (_W - _BIN_W + (_BIN_W - arrow.get_width()) // 2, _CZONE_Y + 32))
-        y_off = _CZONE_Y + 60
-        for c in self._cards:
-            if c.assigned == "useful":
-                nm = get_font(11).render(c.feature.name_pl, True, _GREEN)
-                surface.blit(nm, (_W - _BIN_W + 4, y_off))
-                y_off += 18
+        self._draw_bin(surface, 0, "noise")
+        self._draw_bin(surface, _W - _BIN_W, "useful")
 
     def _draw_cards(self, surface: pygame.Surface) -> None:
         for card in self._cards:
             if card.assigned is None and card is not self._dragging:
                 surface.blit(card.surface, card.rect)
-                pygame.draw.rect(surface, _DIM, card.rect, 1, border_radius=4)
+                pygame.draw.rect(surface, colors.LINE, card.rect, 1, border_radius=4)
         if self._dragging is not None:
             surface.blit(self._dragging.surface, self._dragging.rect)
-            pygame.draw.rect(surface, _ORANGE, self._dragging.rect, 2, border_radius=4)
+            pygame.draw.rect(surface, colors.ACCENT_LIGHT, self._dragging.rect, 2, border_radius=4)
 
     def _draw_confirm_button(self, surface: pygame.Surface) -> None:
-        all_done = self._all_assigned()
-        col = _GREEN if all_done else _DIM
-        btn = pygame.Rect(_W // 2 - 100, _CONFIRM_Y, 200, 36)
-        pygame.draw.rect(surface, _PANEL, btn, border_radius=4)
-        pygame.draw.rect(surface, col, btn, 2, border_radius=4)
-        lbl = get_font(16).render("Zatwierdź", True, col)
-        surface.blit(lbl, (_W // 2 - lbl.get_width() // 2, _CONFIRM_Y + 8))
-
-    @staticmethod
-    def _wrap_text(text: str, font: pygame.font.Font, max_w: int) -> list[str]:
-        words = text.split()
-        lines: list[str] = []
-        current = ""
-        for word in words:
-            test = (current + " " + word).strip()
-            if font.size(test)[0] <= max_w:
-                current = test
-            else:
-                if current:
-                    lines.append(current)
-                current = word
-        if current:
-            lines.append(current)
-        return lines
+        kind = "primary" if self._all_assigned() else "disabled"
+        draw_button(surface, self._confirm_rect().topleft, _CONFIRM_LABEL, kind)
 
     def _draw_hint_popup(self, surface: pygame.Surface) -> None:
         card = self._hint_card
         if card is None:
             return
-        r_val = card.feature.correlation
-        direction = "wzrost" if r_val > 0 else "spadek"
-
         if self._difficulty.hints == "full":
-            popup_w, popup_h = 260, 100
+            r_val = card.feature.correlation
+            direction = "wzrost" if r_val > 0 else "spadek"
+            lines = [f"r = {r_val:+.2f} ({direction})"]
+            if card.feature.hint_pl:
+                lines.append(card.feature.hint_pl)
         else:
-            popup_w, popup_h = 190, 46
+            lines = ["Sprawdź wykres uważnie"]
+        draw_tooltip(surface, (card.rect.right + 6, max(_CZONE_Y + 2, card.rect.top)), lines)
 
-        px = min(card.rect.right + 6, _W - popup_w - 4)
-        py = max(_CZONE_Y + 2, min(card.rect.top, _H - popup_h - 4))
-        pygame.draw.rect(surface, _PANEL, (px, py, popup_w, popup_h), border_radius=4)
-        pygame.draw.rect(surface, _DIM, (px, py, popup_w, popup_h), 1, border_radius=4)
-
-        if self._difficulty.hints == "full":
-            # r value + direction
-            r_surf = get_font(13).render(f"r = {r_val:+.2f}  ({direction})", True, _ORANGE)
-            surface.blit(r_surf, (px + 8, py + 8))
-            # separator line
-            pygame.draw.line(surface, _DIM, (px + 8, py + 28), (px + popup_w - 8, py + 28))
-            # hint text wrapped
-            hint = card.feature.hint_pl
-            if hint:
-                font_hint = get_font(11)
-                lines = self._wrap_text(hint, font_hint, popup_w - 16)
-                for i, line in enumerate(lines[:4]):
-                    surf = font_hint.render(line, True, _WHITE)
-                    surface.blit(surf, (px + 8, py + 34 + i * 16))
-        else:
-            s = get_font(11).render("Sprawdź wykres uważnie", True, _DIM)
-            surface.blit(s, (px + 8, py + 15))
+    def _draw_pill(
+        self,
+        surface: pygame.Surface,
+        text: str,
+        color: colors.RGB,
+        *,
+        medium: bool = False,
+        **anchor: tuple[int, int],
+    ) -> None:
+        """Draw *text* on a small SURFACE pill; *anchor* is one rect position (topleft=…)."""
+        font = get_font_px(_SMALL_PX, "medium" if medium else "regular")
+        label = font.render(text, True, color)
+        pill = label.get_rect().inflate(2 * _MARK_PAD, 4)
+        for name, value in anchor.items():
+            setattr(pill, name, value)
+        pygame.draw.rect(surface, colors.SURFACE, pill, border_radius=pill.h // 2)
+        surface.blit(label, label.get_rect(center=pill.center))
 
     def _draw_reveal_overlays(self, surface: pygame.Surface) -> None:
         for card in self._cards:
             correct = (card.assigned == "useful") == card.feature.is_signal
-            col = _GREEN if correct else _RED
-            symbol = "OK" if correct else "X"
-            pygame.draw.rect(surface, col, card.home_rect, 3, border_radius=4)
-            sym_surf = get_font(14).render(symbol, True, col)
-            surface.blit(sym_surf, (card.home_rect.x + 4, card.home_rect.y + 4))
-            surface.blit(card.surface, card.home_rect)
-            pygame.draw.rect(surface, col, card.home_rect, 3, border_radius=4)
+            col = colors.DONE if correct else colors.ERROR
+            home = card.home_rect
+            surface.blit(card.surface, home)
+            pygame.draw.rect(surface, col, home, 2, border_radius=4)
+            # The mark sits just under the name bar, so it never covers the name.
+            self._draw_pill(
+                surface,
+                "Dobrze" if correct else "Źle",
+                col,
+                medium=True,
+                topleft=(home.x + 12, home.y + 32),
+            )
 
             acc_with, acc_without = compute_accuracy_delta(card.feature, seed=42)
             delta_pp = int((acc_with - acc_without) * 100)
             sign = "+" if delta_pp >= 0 else ""
-            dt_surf = get_font(11).render(f"{sign}{delta_pp}pp", True, _ORANGE)
-            surface.blit(dt_surf, (card.home_rect.x + 4, card.home_rect.bottom - 20))
-
+            self._draw_pill(
+                surface,
+                f"{sign}{delta_pp} pp",
+                colors.TEXT_2,
+                bottomleft=(home.x + 12, home.bottom - 12),
+            )
             if self._difficulty.hints != "none":
-                r_txt = get_font(10).render(f"r={card.feature.correlation:.2f}", True, _DIM)
-                surface.blit(
-                    r_txt,
-                    (card.home_rect.right - r_txt.get_width() - 4, card.home_rect.bottom - 18),
+                self._draw_pill(
+                    surface,
+                    f"r={card.feature.correlation:.2f}",
+                    colors.TEXT_3,
+                    bottomright=(home.right - 12, home.bottom - 12),
                 )
 
     def _draw_reveal_summary(self, surface: pygame.Surface) -> None:
         if not self._round_results:
             return
         correct, total, score = self._round_results[-1]
-        col = _GREEN if correct == total else (_ORANGE if correct >= total - 1 else _RED)
-        txt = f"{correct}/{total} poprawnie! +{score} pkt"
-        lbl = get_font(18).render(txt, True, col)
-        surface.blit(lbl, (12, _CONFIRM_Y + 4))
+        txt = f"{correct}/{total} poprawnie · +{score} pkt"
+        lbl = get_font_px(_SUMMARY_PX, "semibold").render(txt, True, _result_color(correct, total))
+        surface.blit(lbl, (_EDGE, _CONFIRM_Y + BUTTON_H // 2 - lbl.get_height() // 2))
 
     def _draw_next_round_button(self, surface: pygame.Surface) -> None:
-        is_last = self._round_idx >= _TOTAL_ROUNDS - 1
-        txt = "Wyniki sesji" if is_last else "Następna runda"
-        btn = pygame.Rect(_W - 220, _CONFIRM_Y, 208, 36)
-        pygame.draw.rect(surface, _PANEL, btn, border_radius=4)
-        pygame.draw.rect(surface, _BLUE, btn, 2, border_radius=4)
-        lbl = get_font(16).render(txt, True, _BLUE)
-        surface.blit(lbl, (_W - 220 + (208 - lbl.get_width()) // 2, _CONFIRM_Y + 8))
+        draw_button(surface, self._next_rect().topleft, self._next_label(), "primary")
 
     def is_done(self) -> bool:
         return self._done
