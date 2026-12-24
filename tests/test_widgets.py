@@ -11,10 +11,17 @@ from cognitive_data_arcade.ui.widgets import (
     KEYCAP_H,
     button_size,
     draw_button,
+    draw_callout,
+    draw_checkbox,
     draw_chevron,
     draw_eyebrow,
+    draw_key_hint,
     draw_mini_bar,
+    draw_segmented,
+    draw_tooltip,
+    key_hint_size,
     keycap_size,
+    segmented_layout,
     wrap_text,
 )
 
@@ -93,3 +100,59 @@ def test_keycap_first_puts_the_keycap_before_the_label() -> None:
         rect = draw_button(surf, (10, 10), "Wstecz", "secondary", keycap="←", keycap_first=first)
         at = surf.get_at((rect.left + 22, rect.centery))[:3]
         assert (at == colors.KEYCAP_BORDER) is first
+
+
+# ── Game widgets (batch-1 polish) ─────────────────────────────────────────────
+
+
+def test_segmented_layout_places_segments_left_to_right_inside_the_track() -> None:
+    track, segs = segmented_layout(["1 · A", "2 · Longer", "3 · C"], (10, 5))
+    assert track.topleft == (10, 5)
+    assert all(track.contains(seg) for seg in segs)
+    assert all(segs[i].right < segs[i + 1].left for i in range(len(segs) - 1))
+    assert segs[1].w > segs[0].w
+
+
+def test_draw_segmented_fills_only_the_active_segment() -> None:
+    labels = ["1 · A", "2 · Longer", "3 · C"]
+    track, segs = segmented_layout(labels, (10, 5))
+    surface = pygame.Surface((400, 80))
+    surface.fill(colors.CANVAS)
+    draw_segmented(surface, track, segs, labels, 1)
+    probe = lambda seg: surface.get_at((seg.left + 4, seg.centery))[:3]  # noqa: E731
+    assert probe(segs[1]) == colors.ACCENT
+    assert probe(segs[0]) == colors.SURFACE
+    assert probe(segs[2]) == colors.SURFACE
+
+
+def test_key_hint_rect_matches_its_size() -> None:
+    s = pygame.Surface((300, 40))
+    drawn = draw_key_hint(s, (0, 0), ["←", "→"], "zmień krok")
+    assert drawn.size == key_hint_size(["←", "→"], "zmień krok")
+
+
+def test_callout_wraps_text_inside_its_rect() -> None:
+    s = pygame.Surface((600, 60))
+    rect = pygame.Rect(0, 0, 600, 46)
+    text = ("Ciekawostka o tokenach i słowach. " * 10)[:300]
+    lines = draw_callout(s, rect, text)
+    assert len(lines) == 2
+    assert all(rect.contains(line) for line in lines)
+
+
+def test_tooltip_fits_its_longest_line_and_stays_on_the_surface() -> None:
+    surface = pygame.Surface((400, 300))
+    box = draw_tooltip(surface, (390, 290), ["Tytuł", "", "dłuższa linia treści"])
+    assert surface.get_rect().inflate(-8, -8).contains(box)
+    assert box.w >= get_font_px(13).size("dłuższa linia treści")[0] + 20
+
+
+def test_checkbox_draws_a_check_only_when_checked() -> None:
+    def accent_pixels(checked: bool) -> int:
+        s = pygame.Surface((16, 16))
+        s.fill(colors.CANVAS)
+        draw_checkbox(s, pygame.Rect(0, 0, 16, 16), checked)
+        return sum(1 for x in range(16) for y in range(16) if s.get_at((x, y))[:3] == colors.ACCENT)
+
+    assert accent_pixels(False) == 0
+    assert accent_pixels(True) > 0

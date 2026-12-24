@@ -13,10 +13,11 @@ import matplotlib
 import matplotlib.pyplot as plt
 import pygame
 from matplotlib import font_manager
+from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.text import Text
 
-from cognitive_data_arcade.engine import fonts
+from cognitive_data_arcade.engine import colors, fonts
 
 CHART_MIN_PX = 13
 _registered = False
@@ -63,6 +64,28 @@ def _normalise_text(fig: Figure) -> None:
             text.set_fontfamily("Inter")
         if id(text) in titles:
             text.set_fontweight(600)
+
+
+def mpl_color(rgb: colors.RGB) -> str:
+    """Return an RGB token as a lowercase ``"#rrggbb"`` string for matplotlib."""
+    return "#{:02x}{:02x}{:02x}".format(*rgb[:3])
+
+
+def style_axes(ax: Axes) -> None:
+    """Colour a game chart with the app tokens; call it after labels and ticks are set.
+
+    Figure and axes face SURFACE, spines LINE, ticks TEXT_3, axis labels and title TEXT_2.
+    """
+    surface, line = mpl_color(colors.SURFACE), mpl_color(colors.LINE)
+    ax.figure.set_facecolor(surface)
+    ax.set_facecolor(surface)
+    for spine in ax.spines.values():
+        spine.set_edgecolor(line)
+    ax.tick_params(colors=mpl_color(colors.TEXT_3), which="both")
+    text_2 = mpl_color(colors.TEXT_2)
+    ax.xaxis.label.set_color(text_2)
+    ax.yaxis.label.set_color(text_2)
+    ax.title.set_color(text_2)
 
 
 def figure_to_surface(fig: Figure, size: tuple[int, int]) -> pygame.Surface:

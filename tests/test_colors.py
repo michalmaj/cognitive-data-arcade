@@ -103,3 +103,14 @@ def test_readable_on_moves_as_little_as_possible() -> None:
 
 def test_readable_on_honours_a_lower_minimum_for_large_text() -> None:
     assert colors.readable_on((99, 102, 241), (10, 10, 20), minimum=3.0) == (99, 102, 241)
+
+
+def test_error_token_reads_on_dark_surfaces() -> None:
+    for bg in (colors.CANVAS, colors.SURFACE, colors.SURFACE_2):
+        assert colors.contrast_ratio(colors.ERROR, bg) >= 4.5
+
+
+def test_mix_endpoints_and_midpoint() -> None:
+    assert colors.mix(colors.SURFACE, colors.ACCENT, 0) == colors.SURFACE
+    assert colors.mix(colors.SURFACE, colors.ACCENT, 1) == colors.ACCENT
+    assert colors.mix((0, 0, 0), (100, 200, 50), 0.5) == (50, 100, 25)
