@@ -397,6 +397,15 @@ _POLISHED_GAME_SCREENS = {
         "rt-too-slow",
         "rt-break",
     ),
+    "event_log_detective": (
+        "eld-level",
+        "eld-intro",
+        "eld-map",
+        "eld-decision",
+        "eld-popup",
+        "eld-popup-good",
+        "eld-report",
+    ),
 }
 
 # Batch-2 games have an English UI too: their frames are checked in English as well.

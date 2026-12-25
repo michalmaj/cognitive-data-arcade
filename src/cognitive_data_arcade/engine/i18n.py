@@ -140,6 +140,7 @@ class Strings:
     gono_medium_desc: str
     gono_hard_desc: str
     level_hint: str
+    level_key_hints: tuple[tuple[str, str], ...]
     # Options scene
     pause_options: str
     options_title: str
@@ -181,13 +182,13 @@ class Strings:
     menu_type_puzzle: str
     menu_tag_done: str
     # Event Log Detective
-    eld_hint_key: str
+    eld_hint_key: tuple[str, str]
     eld_report_title: str
     eld_score_fmt: str
-    eld_play_again: str
+    eld_play_again: tuple[tuple[str, str], ...]
     eld_consequence_fmt: str
     eld_correct_choice_fmt: str
-    eld_confirm_hint: str
+    eld_confirm_hint: tuple[tuple[str, str], ...]
     # Intro screen
     intro_hint: str
     # App tutorial
@@ -341,6 +342,7 @@ EN = Strings(
     gono_medium_desc="1s / 75% Go",
     gono_hard_desc="0.7s / 60% Go",
     level_hint="Enter play   Esc menu",
+    level_key_hints=(("↑↓", "row"), ("←→", "change"), ("Enter", "play"), ("Esc", "menu")),
     pause_options="Options",
     options_title="Options",
     options_music="Music",
@@ -387,13 +389,13 @@ EN = Strings(
     menu_type_lab="lab",
     menu_type_puzzle="puzzle",
     menu_tag_done="✓ completed",
-    eld_hint_key="H - hint",
-    eld_report_title="EXPERIMENT REPORT",
-    eld_score_fmt="Score: {correct}/{total}  [{diff} x{mult}] = {pts} pts",
-    eld_play_again="Enter - Play again   Esc - menu",
+    eld_hint_key=("H", "hint"),
+    eld_report_title="Experiment report",
+    eld_score_fmt="Score: {correct}/{total} ({diff} ×{mult}) = {pts} pts",
+    eld_play_again=(("Enter", "summary"), ("Backspace", "choose experiment")),
     eld_consequence_fmt="If you choose {label}:",
     eld_correct_choice_fmt="Good choice! {label}:",
-    eld_confirm_hint="Enter - Confirm   Esc - Change",
+    eld_confirm_hint=(("Enter", "confirm"), ("Backspace", "change choice")),
     intro_hint="press any key",
     app_tutorial_title="How to use the menu",
     app_tutorial_nav="select lesson",
@@ -546,6 +548,7 @@ PL = Strings(
     gono_medium_desc="1s / 75% Go",
     gono_hard_desc="0.7s / 60% Go",
     level_hint="Enter graj   Esc menu",
+    level_key_hints=(("↑↓", "wiersz"), ("←→", "zmień"), ("Enter", "graj"), ("Esc", "menu")),
     pause_options="Opcje",
     options_title="Opcje",
     options_music="Muzyka",
@@ -592,13 +595,13 @@ PL = Strings(
     menu_type_lab="laboratorium",
     menu_type_puzzle="łamigłówka",
     menu_tag_done="✓ ukończona",
-    eld_hint_key="H - wskazówka",
-    eld_report_title="RAPORT EKSPERYMENTU",
-    eld_score_fmt="Wynik: {correct}/{total}  [{diff} x{mult}] = {pts} pkt",
-    eld_play_again="Enter - Zagraj ponownie   Esc - menu",
+    eld_hint_key=("H", "wskazówka"),
+    eld_report_title="Raport eksperymentu",
+    eld_score_fmt="Wynik: {correct}/{total} ({diff} ×{mult}) = {pts} pkt",
+    eld_play_again=(("Enter", "podsumowanie"), ("Backspace", "wybór eksperymentu")),
     eld_consequence_fmt="Jeżeli wybierzesz {label}:",
     eld_correct_choice_fmt="Dobry wybór! {label}:",
-    eld_confirm_hint="Enter - Potwierdź   Esc - Zmień wybór",
+    eld_confirm_hint=(("Enter", "potwierdź"), ("Backspace", "zmień wybór")),
     intro_hint="naciśnij dowolny klawisz",
     app_tutorial_title="Jak używać menu",
     app_tutorial_nav="wybierz lekcję",

@@ -161,3 +161,15 @@ def test_truncated_subtitle_ends_on_a_whole_word():
     _font, shown = _fit_subtitle("Wieloośrodkowe Badanie Kliniczne", 178)
     assert shown.endswith("…")
     assert shown[:-1].rstrip() in ("Wieloośrodkowe", "Wieloośrodkowe Badanie")
+
+
+def test_fourth_experiment_tile_is_reachable():
+    right = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RIGHT, mod=0, unicode="")
+    scene = _make_scene()
+    for _ in range(3):
+        scene.handle_event(right)
+    assert scene._exp_idx == 3
+    scene = _make_scene()
+    rect = _tile_rect(3, _ROW1_Y)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center))
+    assert scene._exp_idx == 3
