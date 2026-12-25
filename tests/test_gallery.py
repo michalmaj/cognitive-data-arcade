@@ -387,6 +387,16 @@ _POLISHED_GAME_SCREENS = {
         "bdm-detail-long",
         "bdm-summary",
     ),
+    "reaction_time": (
+        "rt-instructions",
+        "rt-countdown",
+        "rt-iti",
+        "rt-early",
+        "rt-stimulus",
+        "rt-feedback",
+        "rt-too-slow",
+        "rt-break",
+    ),
 }
 
 # Batch-2 games have an English UI too: their frames are checked in English as well.

@@ -72,7 +72,8 @@ class Strings:
     rt_too_early: str
     rt_between_blocks: str
     rt_get_ready: str
-    rt_hint_space: str
+    rt_key_react: tuple[str, str]
+    rt_trial_fmt: str
     rt_too_slow: str
     # Analysis
     analysis_title: str
@@ -269,9 +270,10 @@ EN = Strings(
         "Press Space to start."
     ),
     rt_too_early="Too early!",
-    rt_between_blocks="Break - press Space to continue",
+    rt_between_blocks="Break — press Space to continue",
     rt_get_ready="Get ready…",
-    rt_hint_space="Space - react",
+    rt_key_react=("Space", "react"),
+    rt_trial_fmt="Trial {n} / {total}",
     rt_too_slow="Too slow",
     analysis_title="Reaction Time Analysis",
     analysis_hint_esc="Esc  back",
@@ -473,9 +475,10 @@ PL = Strings(
         "Naciśnij Spację, aby zacząć."
     ),
     rt_too_early="Zbyt wcześnie!",
-    rt_between_blocks="Przerwa - naciśnij Spację, aby kontynuować",
+    rt_between_blocks="Przerwa — naciśnij Spację, aby kontynuować",
     rt_get_ready="Przygotuj się…",
-    rt_hint_space="Spacja - reaguj",
+    rt_key_react=("Spacja", "reaguj"),
+    rt_trial_fmt="Próba {n} / {total}",
     rt_too_slow="Za wolno",
     analysis_title="Analiza Czasu Reakcji",
     analysis_hint_esc="Esc  wróć",

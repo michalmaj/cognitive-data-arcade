@@ -207,3 +207,40 @@ def test_game_draw_does_not_crash(tmp_path: Path) -> None:
     game.draw(surface)  # STIMULUS phase
     game.handle_event(_SPACE)
     game.draw(surface)  # FEEDBACK phase
+
+
+def test_stimulus_pixels_are_unchanged(tmp_path: Path) -> None:
+    from cognitive_data_arcade.games.reaction_time.game import _Phase
+
+    pygame.init()
+    surface = pygame.Surface((1024, 768))
+    game = _make_game(tmp_path)
+    game._phase = _Phase.STIMULUS
+    game.draw(surface)
+    assert surface.get_at((512, 384))[:3] == (243, 156, 18)
+    assert surface.get_at((512 + 39, 384))[:3] == (160, 80, 0)
+    assert surface.get_at((512 + 46, 384))[:3] == (80, 40, 0)
+    assert surface.get_at((280, 220))[:3] == (30, 30, 60)
+
+
+def test_fixation_cross_is_visible(tmp_path: Path) -> None:
+    from cognitive_data_arcade.engine import colors
+    from cognitive_data_arcade.games.reaction_time.game import _Phase
+
+    pygame.init()
+    surface = pygame.Surface((1024, 768))
+    game = _make_game(tmp_path)
+    game._phase = _Phase.ITI
+    game.draw(surface)
+    assert surface.get_at((512, 384))[:3] == colors.TEXT_3
+
+
+def test_trial_counter_is_translated() -> None:
+    from cognitive_data_arcade.engine.i18n import EN
+
+    assert PL.rt_trial_fmt.format(n=1, total=24) == "Próba 1 / 24"
+    assert EN.rt_trial_fmt.format(n=1, total=24) == "Trial 1 / 24"
+    assert " - " not in PL.rt_between_blocks
+    assert " - " not in EN.rt_between_blocks
+    assert PL.rt_key_react == ("Spacja", "reaguj")
+    assert EN.rt_key_react == ("Space", "react")
