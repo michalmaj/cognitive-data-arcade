@@ -1,5 +1,6 @@
 """Tests for ActIntroScene and make_act_intro factory."""
 
+import re
 from pathlib import Path
 
 import pygame
@@ -119,4 +120,6 @@ def test_act_texts_have_no_spaced_hyphens() -> None:
         if key.startswith(("title_", "text_"))
     ]
     texts += [value for prompt in HOME_PROMPTS.values() for value in prompt.values()]
-    assert [t for t in texts if " - " in t] == []
+    # A hyphen used as a dash: spaced, or ending a line ("…badania -\n").
+    dash = re.compile(r" -(\s|$)")
+    assert [t for t in texts if dash.search(t)] == []

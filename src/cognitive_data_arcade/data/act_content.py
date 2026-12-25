@@ -44,7 +44,7 @@ ACT_INTROS: list[dict[str, str]] = [
         "desc_en": "For six games you are the subject under study.\nYour reaction time and working memory become data points.",
         "text_pl": (
             "Czas zmienić perspektywę.\n"
-            "Przez sześć kolejnych gier to Ty jesteś obiektem badania -\n"
+            "Przez sześć kolejnych gier to Ty jesteś obiektem badania —\n"
             "Twój czas reakcji, poziom uwagi i pamięć robocza\n"
             "staną się danymi.\n\n"
             "Naukowcy mierzą to od dziesięcioleci.\n"
@@ -52,7 +52,7 @@ ACT_INTROS: list[dict[str, str]] = [
         ),
         "text_en": (
             "Time to shift perspective.\n"
-            "For the next six games, you are the subject -\n"
+            "For the next six games, you are the subject —\n"
             "your reaction time, attention, and working memory\n"
             "become data points.\n\n"
             "Scientists have been measuring these for decades.\n"
@@ -68,14 +68,14 @@ ACT_INTROS: list[dict[str, str]] = [
         "desc_en": "Distributions, correlations, hypotheses, predictions —\nthe language scientists use to speak with data.",
         "text_pl": (
             "Masz dane — teraz potrzebujesz narzędzi.\n"
-            "Rozkłady, korelacje, hipotezy, predykcje -\n"
+            "Rozkłady, korelacje, hipotezy, predykcje —\n"
             "to język którym naukowcy rozmawiają z danymi.\n\n"
             "Ten akt uczy Cię tego języka:\n"
             "nie przez definicje, ale przez eksperyment."
         ),
         "text_en": (
             "You have data — now you need tools.\n"
-            "Distributions, correlations, hypotheses, predictions -\n"
+            "Distributions, correlations, hypotheses, predictions —\n"
             "this is the language scientists use to speak with data.\n\n"
             "This act teaches you that language:\n"
             "not through definitions, but through experiment."
@@ -112,14 +112,14 @@ ACT_INTROS: list[dict[str, str]] = [
         "desc_en": "Text is data too. Tokenization, word weights, semantics —\nmachines 'read' differently but scale to millions of documents.",
         "text_pl": (
             "Tekst to też dane.\n"
-            "Tokenizacja, wagi słów, emocje, semantyka -\n"
+            "Tokenizacja, wagi słów, emocje, semantyka —\n"
             "maszyny 'czytają' inaczej niż Ty,\n"
             "ale mogą znajdować wzorce w milionach dokumentów.\n\n"
             "Na końcu: sprawdzisz czy Ty czy model jest lepszy."
         ),
         "text_en": (
             "Text is data too.\n"
-            "Tokenization, word weights, emotions, semantics -\n"
+            "Tokenization, word weights, emotions, semantics —\n"
             "machines 'read' differently than you do,\n"
             "but they find patterns across millions of documents.\n\n"
             "At the end: you'll find out who's better — you or the model."
@@ -200,12 +200,12 @@ ACT_BRIDGES: list[dict[str, str]] = [
     {  # After Act 4
         "text_pl": (
             "Znasz narzędzia, pułapki i konsekwencje.\n"
-            "Czas żebyś sam zaprojektował system -\n"
+            "Czas żebyś sam zaprojektował system —\n"
             "i spojrzał na siebie z drugiej strony."
         ),
         "text_en": (
             "You know the tools, the pitfalls, and the consequences.\n"
-            "Time to design a system yourself -\n"
+            "Time to design a system yourself —\n"
             "and see yourself from the other side."
         ),
     },
