@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from tools.gallery import TextBlit, contrast_ratio, find_issues, render
+from tools.gallery import _BATCH2_EN_SLUGS, TextBlit, contrast_ratio, find_issues, render
 
 CANVAS = (1024, 768)
 
@@ -98,6 +98,12 @@ _SHARED_SCREENS = (
     "onboarding",
     "options",
     "session-summary",
+    "session-summary-plain",
+    "session-summary-analysis",
+    "module-runner-last",
+    "module-complete-home",
+    "module-complete-last",
+    "quiz-start",
     "menu-busy",
     "menu-module-3",
     "menu-all-expanded",
@@ -388,3 +394,23 @@ def test_polished_game_screens_have_no_text_issues(game: str, tmp_path) -> None:
         if _PRIMARY_BUTTON not in i.detail
     ]
     assert problems == []
+
+
+_BATCH2_SLUGS = (
+    *_BATCH2_EN_SLUGS,
+    "eda-empty",
+    "eda-results",
+    "eda-hypothesis",
+    "eda-legend",
+    "eda-help",
+    "eda-summary",
+)
+
+
+@pytest.mark.parametrize("lang", ["pl", "en"])
+def test_batch2_gallery_entries_render(lang: str, tmp_path) -> None:
+    slugs = _BATCH2_SLUGS if lang == "pl" else _BATCH2_EN_SLUGS
+    issues = render(tmp_path, lang, only=list(slugs))
+    assert {k.split("/")[0] for k in issues} == set(slugs)
+    errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
+    assert errors == []

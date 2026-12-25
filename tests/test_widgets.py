@@ -16,10 +16,14 @@ from cognitive_data_arcade.ui.widgets import (
     draw_chevron,
     draw_eyebrow,
     draw_key_hint,
+    draw_key_hints,
+    draw_mark,
     draw_mini_bar,
     draw_segmented,
+    draw_summary_panel,
     draw_tooltip,
     key_hint_size,
+    key_hints_size,
     keycap_size,
     segmented_layout,
     wrap_text,
@@ -172,3 +176,46 @@ def test_unchecked_checkbox_border_is_visible_on_a_panel():
     draw_checkbox(surf, rect, False)
     border = tuple(surf.get_at((rect.centerx, rect.y)))[:3]
     assert colors.contrast_ratio(border, colors.SURFACE) >= 3.0, border
+
+
+def test_key_hints_row_is_centred_and_ordered() -> None:
+    surface = pygame.Surface((1024, 768))
+    items = [("Enter", "graj"), (("←", "→"), "zmień"), ((), "kółko myszy: zoom")]
+    rects = draw_key_hints(surface, (512, 700), items)
+    assert len(rects) == 3
+    assert all(rects[i].right < rects[i + 1].left for i in range(2))
+    width = key_hints_size(items)[0]
+    assert rects[-1].right - rects[0].left == width
+    assert abs(rects[0].left - (1024 - rects[-1].right)) <= 1
+    assert all(abs(r.centery - 700) <= 1 for r in rects)
+
+
+def test_caption_only_item_draws_no_keycap() -> None:
+    surface = pygame.Surface((300, 40))
+    surface.fill(colors.CANVAS)
+    draw_key_hints(surface, (150, 20), [((), "tekst")])
+    pixels = {surface.get_at((x, y))[:3] for x in range(300) for y in range(40)}
+    assert colors.KEYCAP_BORDER not in pixels
+
+
+def test_mark_draws_done_for_ok_and_error_otherwise() -> None:
+    def count(ok: bool) -> tuple[int, int]:
+        s = pygame.Surface((16, 16))
+        s.fill(colors.CANVAS)
+        draw_mark(s, pygame.Rect(0, 0, 16, 16), ok)
+        px = [s.get_at((x, y))[:3] for x in range(16) for y in range(16)]
+        return px.count(colors.DONE), px.count(colors.ERROR)
+
+    done, error = count(True)
+    assert done > 0 and error == 0
+    done, error = count(False)
+    assert done == 0 and error > 0
+
+
+def test_summary_panel_is_centred_and_holds_its_lines() -> None:
+    surface = pygame.Surface((1024, 768))
+    rect = draw_summary_panel(surface, "Tytuł", ["a", "b"], "hint")
+    assert abs(rect.centerx - 512) <= 1 and abs(rect.centery - 384) <= 1
+    assert rect.w == 560
+    min_h = 24 * 2 + get_font_px(20, "semibold").get_height() + 2 * get_font_px(15).get_height()
+    assert rect.h >= min_h
