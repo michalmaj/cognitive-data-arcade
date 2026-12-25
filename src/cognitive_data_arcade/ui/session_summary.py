@@ -273,8 +273,8 @@ class SessionSummaryScene(Scene):
             banner = pygame.Rect(100, section_y + CHIP_H + 24, w - 200, 44)
             pygame.draw.rect(surface, colors.ACCENT_BG, banner, border_radius=_BANNER_RADIUS)
             pygame.draw.rect(surface, colors.ACCENT_BORDER, banner, 1, border_radius=_BANNER_RADIUS)
-            text = f"★  {self._strings.label_level_up}  {before_lvl} → {after_lvl}"
-            lvl = get_font_px(15, "medium").render(text, True, colors.ACCENT_LIGHT)
+            level_up = f"★  {self._strings.label_level_up}  {before_lvl} → {after_lvl}"
+            lvl = get_font_px(15, "medium").render(level_up, True, colors.ACCENT_LIGHT)
             surface.blit(
                 lvl, (banner.centerx - lvl.get_width() // 2, banner.centery - lvl.get_height() // 2)
             )
