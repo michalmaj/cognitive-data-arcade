@@ -414,6 +414,14 @@ _POLISHED_GAME_SCREENS = {
         "dql-fix",
         "dql-report",
     ),
+    "eda": (
+        "eda-empty",
+        "eda-results",
+        "eda-hypothesis",
+        "eda-legend",
+        "eda-help",
+        "eda-summary",
+    ),
 }
 
 # Batch-2 games have an English UI too: their frames are checked in English as well.

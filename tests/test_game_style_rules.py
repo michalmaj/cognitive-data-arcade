@@ -22,6 +22,7 @@ _POLISHED = (
     "reaction_time",
     "event_log_detective",
     "data_cleaning",
+    "eda",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = ("event_log_level_scene.py",)

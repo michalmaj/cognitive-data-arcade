@@ -163,6 +163,27 @@ def test_chart_panel_update_and_draw_does_not_raise():
     cp.draw(surface, x=360, y=30)
 
 
+def _yellow_pixels(surface: pygame.Surface) -> int:
+    """Pixels close to the PUZZLE token (the outlier bars), after alpha blending."""
+    w, h = surface.get_size()
+    count = 0
+    for x in range(w):
+        for y in range(h):
+            r, g, b, *_ = surface.get_at((x, y))
+            if r > 200 and g > 150 and b < 90:
+                count += 1
+    return count
+
+
+def test_outlier_bars_are_visible_on_the_chart():
+    # Outliers get the same bins as the rest of the data, so their bars are as wide
+    # as the others; with their own bins over a 1 ms range they were sub-pixel.
+    cp = ChartPanel()
+    cp.update(_sim())
+    assert cp._surface is not None
+    assert _yellow_pixels(cp._surface) > 50
+
+
 def test_results_panel_draw_empty_does_not_raise():
     surface = pygame.Surface((800, 600))
     ResultsPanel().draw(surface, x=360, y=270)
@@ -287,3 +308,73 @@ def test_eda_summary_draw_does_not_crash(tmp_path) -> None:
     scene._show_summary = True
     surface = pygame.Surface((800, 600))
     scene.draw(surface)
+
+
+def test_slider_labels_sit_above_their_tracks():
+    from cognitive_data_arcade.games.eda.ui_controls import _THUMB_R
+
+    cp = ControlPanel()
+    for slider in cp._sliders._sliders:
+        assert slider.label_rect().bottom <= slider._track_y() - _THUMB_R - 2
+
+
+def test_outlier_value_keeps_its_percent_sign():
+    cp = ControlPanel()
+    outliers = cp._sliders._sliders[4]
+    assert outliers.value_text() == "5%"
+    assert cp._sliders._sliders[0].value_text() == "20"
+
+
+def test_generate_click_on_the_drawn_button():
+    scene = EDAScene()
+    scene.draw(pygame.Surface((1024, 768)))
+    pos = scene._controls._btn_rect.center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+    assert scene._results._result is not None
+
+
+def test_help_names_the_colour_that_is_drawn():
+    from cognitive_data_arcade.games.eda.scene import _HELP_LINES
+
+    texts = [text for text, _ in _HELP_LINES]
+    assert [t for t in texts if "Pomarańczow" in t] == []
+    assert any("Żółte słupki" in t for t in texts)
+
+
+def _open_help() -> tuple[EDAScene, pygame.Surface]:
+    scene = EDAScene()
+    surface = pygame.Surface((1024, 768))
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_h, mod=0, unicode="h"))
+    return scene, surface
+
+
+def _lowest_text_row(surface: pygame.Surface, x0: int, x1: int) -> int:
+    """Lowest row holding light text pixels between x0 and x1."""
+    for y in range(surface.get_height() - 1, -1, -1):
+        for x in range(x0, x1):
+            r, g, b, *_ = surface.get_at((x, y))
+            if r > 120 and g > 120 and b > 120:
+                return y
+    return -1
+
+
+def test_help_text_fills_the_panel():
+    from cognitive_data_arcade.games.eda.scene import _OVERLAY_RECT as panel
+
+    scene, surface = _open_help()
+    scene.draw(surface)
+    # Text runs to within two lines of the panel's bottom, not two thirds of the way.
+    lowest = _lowest_text_row(surface, panel.x + 16, panel.right - 24)
+    assert lowest >= panel.bottom - 60
+
+
+def test_help_scrolls_to_its_last_line_and_stops():
+    from cognitive_data_arcade.games.eda.scene import _HELP_LINES, _visible_count
+
+    scene, _ = _open_help()
+    for _ in range(200):
+        scene.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, x=0, y=-1))
+    scroll = scene._help_scroll
+    # The last line is on screen, and one step less would not show it.
+    assert scroll + _visible_count(_HELP_LINES, scroll) == len(_HELP_LINES)
+    assert scroll - 1 + _visible_count(_HELP_LINES, scroll - 1) < len(_HELP_LINES)

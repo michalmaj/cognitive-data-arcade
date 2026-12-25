@@ -5,22 +5,20 @@ from dataclasses import dataclass
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
-
-_TRACK = (42, 42, 80)
-_ACTIVE = (243, 156, 18)
-_BG_INPUT = (26, 26, 46)
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
+from cognitive_data_arcade.ui.widgets import button_size, draw_button
 
 _THUMB_R = 8
 _TRACK_H = 4
 _SLIDER_GAP = 56
 _SLIDER_W = 280
+_LABEL_PX = 13
+_VALUE_PX = 15
+_TRACK_OFFSET = 28  # track centre below the label's top
+_FIELD_RADIUS = 6
+_BUTTON_LABEL = "Generuj"
+_BUTTON_KEY = "Enter"
 
 
 @dataclass
@@ -30,6 +28,7 @@ class SliderSpec:
     max_val: int
     default: int
     step: int
+    suffix: str = ""
 
 
 class Slider:
@@ -51,7 +50,15 @@ class Slider:
         return self._x + round(ratio * self._w)
 
     def _track_y(self) -> int:
-        return self._y + 20
+        return self._y + _TRACK_OFFSET
+
+    def label_rect(self) -> pygame.Rect:
+        """Where the label is drawn: above the track, clear of the thumb."""
+        size = get_font_px(_LABEL_PX, "medium").size(self._spec.label)
+        return pygame.Rect((self._x, self._y), size)
+
+    def value_text(self) -> str:
+        return f"{self._value}{self._spec.suffix}"
 
     def _set_from_pixel(self, px: int) -> None:
         ratio = (px - self._x) / max(1, self._w)
@@ -89,35 +96,28 @@ class Slider:
         return False
 
     def draw(self, surface: pygame.Surface) -> None:
-        font_lbl = get_font(17)
-        font_val = get_font(20)
-        surface.blit(font_lbl.render(self._spec.label, True, _DIM), (self._x, self._y))
+        font_lbl = get_font_px(_LABEL_PX, "medium")
+        surface.blit(font_lbl.render(self._spec.label, True, colors.TEXT_2), self.label_rect())
         ty = self._track_y()
-        pygame.draw.rect(
-            surface, _TRACK, (self._x, ty - _TRACK_H // 2, self._w, _TRACK_H), border_radius=2
-        )
+        track = (self._x, ty - _TRACK_H // 2, self._w, _TRACK_H)
+        pygame.draw.rect(surface, colors.SURFACE_2, track, border_radius=2)
         tx = self._thumb_x()
+        active = colors.ACCENT if self.focused else colors.TEXT_3
         filled = max(0, tx - self._x)
         if filled > 0:
-            fill_color = _ACTIVE if self.focused else _DIM
-            pygame.draw.rect(
-                surface,
-                fill_color,
-                (self._x, ty - _TRACK_H // 2, filled, _TRACK_H),
-                border_radius=2,
-            )
-        thumb_color = _ACTIVE if self.focused else _DIM
-        pygame.draw.circle(surface, thumb_color, (tx, ty), _THUMB_R)
-        val_str = f"{self._value}%" if self._spec.label.startswith("%") else str(self._value)
-        surface.blit(font_val.render(val_str, True, _WHITE), (self._x + self._w + 10, ty - 10))
+            fill = (self._x, ty - _TRACK_H // 2, filled, _TRACK_H)
+            pygame.draw.rect(surface, active, fill, border_radius=2)
+        pygame.draw.circle(surface, active, (tx, ty), _THUMB_R)
+        value = get_font_px(_VALUE_PX).render(self.value_text(), True, colors.TEXT)
+        surface.blit(value, (self._x + self._w + 12, ty - value.get_height() // 2))
 
 
 _SLIDER_SPECS = [
-    SliderSpec("UCZESTNICY (N)", 5, 100, 20, 1),
-    SliderSpec("BAZOWY RT (ms)", 300, 600, 400, 10),
-    SliderSpec("RÓŻNICA EFEKTU (ms)", 0, 200, 40, 10),
-    SliderSpec("SZUM / SD (ms)", 10, 200, 80, 10),
-    SliderSpec("% OUTLIERÓW", 0, 20, 5, 1),
+    SliderSpec("Uczestnicy (N)", 5, 100, 20, 1),
+    SliderSpec("Bazowy RT (ms)", 300, 600, 400, 10),
+    SliderSpec("Różnica efektu (ms)", 0, 200, 40, 10),
+    SliderSpec("Szum / SD (ms)", 10, 200, 80, 10),
+    SliderSpec("Outliery (%)", 0, 20, 5, 1, suffix="%"),
 ]
 
 
@@ -173,9 +173,9 @@ class ControlPanel:
         self._sliders = SliderGroup(x=30, y0=80)
         self._hyp_text: str = ""
         self._hyp_rect = pygame.Rect(30, 380, 200, 36)
-        self._btn_rect = pygame.Rect(30, 432, 200, 40)
+        self._btn_rect = pygame.Rect((30, 432), button_size(_BUTTON_LABEL, _BUTTON_KEY))
         self._hyp_focused: bool = False
-        self._font = get_font(22)
+        self._font = get_font_px(16)
 
     def get_params(self) -> dict:
         return self._sliders.params
@@ -211,16 +211,14 @@ class ControlPanel:
 
     def draw(self, surface: pygame.Surface) -> None:
         self._sliders.draw(surface)
-        lbl = get_font(18).render("Hipoteza: różnica ≥", True, _DIM)
+        lbl = get_font_px(_LABEL_PX).render("Hipoteza: różnica ≥", True, colors.TEXT_2)
         surface.blit(lbl, (30, 360))
-        border = _ACTIVE if self._hyp_focused else _TRACK
-        pygame.draw.rect(surface, _BG_INPUT, self._hyp_rect, border_radius=4)
-        pygame.draw.rect(surface, border, self._hyp_rect, 2, border_radius=4)
+        border = colors.ACCENT_LIGHT if self._hyp_focused else colors.LINE
+        pygame.draw.rect(surface, colors.SURFACE, self._hyp_rect, border_radius=_FIELD_RADIUS)
+        pygame.draw.rect(surface, border, self._hyp_rect, 1, border_radius=_FIELD_RADIUS)
         if self._hyp_text:
-            txt = self._font.render(self._hyp_text + " ms", True, _WHITE)
+            txt = self._font.render(self._hyp_text + " ms", True, colors.TEXT)
         else:
-            txt = self._font.render("___ ms", True, _DIM)
-        surface.blit(txt, (self._hyp_rect.x + 8, self._hyp_rect.y + 6))
-        pygame.draw.rect(surface, _ACTIVE, self._btn_rect, border_radius=6)
-        btn_lbl = self._font.render("GENERUJ", True, (15, 15, 35))
-        surface.blit(btn_lbl, btn_lbl.get_rect(center=self._btn_rect.center))
+            txt = self._font.render("np. 30 ms", True, colors.TEXT_3)
+        surface.blit(txt, (self._hyp_rect.x + 10, self._hyp_rect.centery - txt.get_height() // 2))
+        draw_button(surface, self._btn_rect.topleft, _BUTTON_LABEL, "primary", _BUTTON_KEY)
