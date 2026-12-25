@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from tools.gallery import TextBlit, contrast_ratio, find_issues, render
+from tools.gallery import _BATCH2_EN_SLUGS, TextBlit, contrast_ratio, find_issues, render
 
 CANVAS = (1024, 768)
 
@@ -98,6 +98,12 @@ _SHARED_SCREENS = (
     "onboarding",
     "options",
     "session-summary",
+    "session-summary-plain",
+    "session-summary-analysis",
+    "module-runner-last",
+    "module-complete-home",
+    "module-complete-last",
+    "quiz-start",
     "menu-busy",
     "menu-module-3",
     "menu-all-expanded",
@@ -373,6 +379,56 @@ _POLISHED_GAME_SCREENS = {
         "hvm-complete-reveal",
         "hvm-result",
     ),
+    "big_data_map": (
+        "bdm-map",
+        "bdm-map-zoom",
+        "bdm-map-side",
+        "bdm-detail",
+        "bdm-detail-long",
+        "bdm-summary",
+    ),
+    "reaction_time": (
+        "rt-instructions",
+        "rt-countdown",
+        "rt-iti",
+        "rt-early",
+        "rt-stimulus",
+        "rt-feedback",
+        "rt-too-slow",
+        "rt-break",
+    ),
+    "event_log_detective": (
+        "eld-level",
+        "eld-intro",
+        "eld-map",
+        "eld-decision",
+        "eld-popup",
+        "eld-popup-good",
+        "eld-report",
+    ),
+    "data_cleaning": (
+        "dql-intro",
+        "dql-table",
+        "dql-table-medium",
+        "dql-legend",
+        "dql-fix",
+        "dql-report",
+    ),
+    "eda": (
+        "eda-empty",
+        "eda-results",
+        "eda-hypothesis",
+        "eda-legend",
+        "eda-help",
+        "eda-summary",
+    ),
+}
+
+# Batch-2 games have an English UI too: their frames are checked in English as well.
+_POLISHED_GAME_SCREENS_EN = {
+    game: slugs
+    for game, slugs in _POLISHED_GAME_SCREENS.items()
+    if all(slug in _BATCH2_EN_SLUGS for slug in slugs)
 }
 
 
@@ -380,6 +436,40 @@ _POLISHED_GAME_SCREENS = {
 def test_polished_game_screens_have_no_text_issues(game: str, tmp_path) -> None:
     slugs = _POLISHED_GAME_SCREENS[game]
     issues = render(tmp_path, lang="pl", only=list(slugs))
+    assert {key.split("/")[0] for key in issues} == set(slugs)
+    problems = [
+        (key, i.kind, i.text, i.detail)
+        for key, found in issues.items()
+        for i in found
+        if _PRIMARY_BUTTON not in i.detail
+    ]
+    assert problems == []
+
+
+_BATCH2_SLUGS = (
+    *_BATCH2_EN_SLUGS,
+    "eda-empty",
+    "eda-results",
+    "eda-hypothesis",
+    "eda-legend",
+    "eda-help",
+    "eda-summary",
+)
+
+
+@pytest.mark.parametrize("lang", ["pl", "en"])
+def test_batch2_gallery_entries_render(lang: str, tmp_path) -> None:
+    slugs = _BATCH2_SLUGS if lang == "pl" else _BATCH2_EN_SLUGS
+    issues = render(tmp_path, lang, only=list(slugs))
+    assert {k.split("/")[0] for k in issues} == set(slugs)
+    errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
+    assert errors == []
+
+
+@pytest.mark.parametrize("game", sorted(_POLISHED_GAME_SCREENS_EN))
+def test_polished_game_screens_have_no_text_issues_in_english(game: str, tmp_path) -> None:
+    slugs = _POLISHED_GAME_SCREENS_EN[game]
+    issues = render(tmp_path, lang="en", only=list(slugs))
     assert {key.split("/")[0] for key in issues} == set(slugs)
     problems = [
         (key, i.kind, i.text, i.detail)

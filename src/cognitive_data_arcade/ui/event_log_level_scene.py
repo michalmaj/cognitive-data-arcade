@@ -2,29 +2,23 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import MIN_LEGACY_PX, get_font, get_font_px, legacy_px
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import MIN_LEGACY_PX, get_font_px
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.event_log_detective.scenarios import SCENARIOS
 from cognitive_data_arcade.profile.manager import ProfileManager
 from cognitive_data_arcade.ui.menu import LessonMenuScene
+from cognitive_data_arcade.ui.widgets import draw_eyebrow, draw_key_hints
 
 _TILE_W, _TILE_H = 190, 90
 _TILE_GAP = 14  # four experiment tiles fit inside the 1024 px canvas
-_SELECTED_COLOR = (243, 156, 18)
-_HOVER_COLOR = (60, 60, 100)
+_TILE_RADIUS = 9
+_SUBTITLE_MAX_PX = 15
 _TILES_X = 188
 _ROW1_Y = 180
 _ROW2_Y = 360
+_N_LEVELS = 3
 
 
 def _tile_rect(col: int, row_y: int) -> pygame.Rect:
@@ -34,7 +28,7 @@ def _tile_rect(col: int, row_y: int) -> pygame.Rect:
 def _fit_subtitle(text: str, max_w: int) -> tuple[pygame.font.Font, str]:
     """Largest font (down to 13 px) that fits *text* in *max_w*; then cut with an ellipsis."""
     font = get_font_px(MIN_LEGACY_PX, "semibold")
-    for px in range(legacy_px(26), MIN_LEGACY_PX - 1, -1):
+    for px in range(_SUBTITLE_MAX_PX, MIN_LEGACY_PX - 1, -1):
         font = get_font_px(px, "semibold")
         if font.size(text)[0] <= max_w:
             return font, text
@@ -58,30 +52,30 @@ class EventLogLevelScene(Scene):
         self._hover_diff: int = -1
         self._done = False
         self._next: Scene | None = None
-        self._font_title = get_font(52)
-        self._font_row = get_font(36)
-        self._font_tile = get_font(32)
-        self._font_desc = get_font(26)
-        self._font_hint = get_font(28)
+        self._font_title = get_font_px(24, "semibold")
+        self._font_tile = get_font_px(16, "semibold")
+        self._font_desc = get_font_px(13)
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEMOTION:
             pos = event.pos
             self._hover_exp = -1
             self._hover_diff = -1
-            for i in range(3):
+            for i in range(len(SCENARIOS)):
                 if _tile_rect(i, _ROW1_Y).collidepoint(pos):
                     self._hover_exp = i
+            for i in range(_N_LEVELS):
                 if _tile_rect(i, _ROW2_Y).collidepoint(pos):
                     self._hover_diff = i
             return
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             pos = event.pos
-            for i in range(3):
+            for i in range(len(SCENARIOS)):
                 if _tile_rect(i, _ROW1_Y).collidepoint(pos):
                     self._exp_idx = i
                     self._active_row = 0
                     return
+            for i in range(_N_LEVELS):
                 if _tile_rect(i, _ROW2_Y).collidepoint(pos):
                     self._diff_idx = i
                     self._active_row = 1
@@ -108,9 +102,9 @@ class EventLogLevelScene(Scene):
                 self._diff_idx = max(0, self._diff_idx - 1)
         elif event.key == pygame.K_RIGHT:
             if self._active_row == 0:
-                self._exp_idx = min(2, self._exp_idx + 1)
+                self._exp_idx = min(len(SCENARIOS) - 1, self._exp_idx + 1)
             else:
-                self._diff_idx = min(2, self._diff_idx + 1)
+                self._diff_idx = min(_N_LEVELS - 1, self._diff_idx + 1)
         elif event.key == pygame.K_RETURN:
             self._launch()
 
@@ -147,115 +141,89 @@ class EventLogLevelScene(Scene):
     def next_scene(self) -> Scene | None:
         return self._next if self._done else None
 
-    def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        w, h = surface.get_size()
-
-        # Title
-        title = self._font_title.render("Event Log Detective", True, _WHITE)
-        surface.blit(title, (60, 50))
-
-        # Experiment row label — use small font so it fits before the first tile at x=188
-        if self._strings.language == "pl":
-            exp_label_text = "Eksperyment"
+    def _draw_tile(
+        self, surface: pygame.Surface, rect: pygame.Rect, selected: bool, hovered: bool
+    ) -> None:
+        if selected:
+            pygame.draw.rect(surface, colors.ACCENT_BG, rect, border_radius=_TILE_RADIUS)
+            pygame.draw.rect(surface, colors.ACCENT_LIGHT, rect, 2, border_radius=_TILE_RADIUS)
         else:
-            exp_label_text = "Experiment"
-        exp_label = self._font_hint.render(exp_label_text, True, _DIM)
-        surface.blit(exp_label, (10, _ROW1_Y + (_TILE_H - self._font_hint.get_height()) // 2))
+            fill = colors.SURFACE_2 if hovered else colors.SURFACE
+            pygame.draw.rect(surface, fill, rect, border_radius=_TILE_RADIUS)
+            pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=_TILE_RADIUS)
 
-        # Experiment tiles
+    def _blit_centred(
+        self,
+        surface: pygame.Surface,
+        font: pygame.font.Font,
+        text: str,
+        color: tuple[int, int, int],
+        cx: int,
+        y: int,
+    ) -> None:
+        rendered = font.render(text, True, color)
+        surface.blit(rendered, rendered.get_rect(midtop=(cx, y)))
+
+    def _draw_row_label(self, surface: pygame.Surface, text: str, row_y: int) -> None:
+        draw_eyebrow(surface, (24, row_y + _TILE_H // 2 - 7), text)
+
+    def draw(self, surface: pygame.Surface) -> None:
+        surface.fill(colors.CANVAS)
+        w, h = surface.get_size()
+        pl = self._strings.language == "pl"
+
+        title = self._font_title.render("Event Log Detective", True, colors.TEXT)
+        surface.blit(title, (_TILES_X, 72))
+
+        self._draw_row_label(surface, "Eksperyment" if pl else "Experiment", _ROW1_Y)
         for i, scenario in enumerate(SCENARIOS):
-            if self._strings.language == "pl":
-                full_name = scenario.title_pl
-            else:
-                full_name = scenario.title_en
+            full_name = scenario.title_pl if pl else scenario.title_en
             # Split "Exp 3: Multi-site Clinical Study" into prefix + subtitle
-            if ": " in full_name:
-                prefix, subtitle = full_name.split(": ", 1)
-            else:
-                prefix, subtitle = full_name, ""
+            prefix, _, subtitle = full_name.partition(": ")
             n_decisions = len(scenario.decisions)
-            desc = (
-                f"{n_decisions} decisions"
-                if self._strings.language == "en"
-                else f"{n_decisions} decyzji"
-            )
+            desc = f"{n_decisions} decyzji" if pl else f"{n_decisions} decisions"
             rect = _tile_rect(i, _ROW1_Y)
             selected = i == self._exp_idx
-            hovered = i == self._hover_exp
-            if selected:
-                pygame.draw.rect(surface, _SELECTED_COLOR, rect, border_radius=8)
-                text_color = _BG
-            elif hovered:
-                pygame.draw.rect(surface, _HOVER_COLOR, rect, border_radius=8)
-                text_color = _WHITE
-            else:
-                pygame.draw.rect(surface, _DIM, rect, 2, border_radius=8)
-                text_color = _DIM
-            # Clip rendering to tile rect to prevent overflow into adjacent tiles
+            self._draw_tile(surface, rect, selected, i == self._hover_exp)
+            text_color = colors.TEXT if selected else colors.TEXT_2
             old_clip = surface.get_clip()
             surface.set_clip(rect)
-            prefix_surf = self._font_tile.render(prefix, True, text_color)
-            surface.blit(prefix_surf, (rect.centerx - prefix_surf.get_width() // 2, rect.y + 10))
+            self._blit_centred(
+                surface, self._font_tile, prefix, text_color, rect.centerx, rect.y + 12
+            )
             if subtitle:
                 sub_font, sub_text = _fit_subtitle(subtitle, _TILE_W - 12)
-                sub_surf = sub_font.render(sub_text, True, text_color)
-                surface.blit(
-                    sub_surf,
-                    (rect.centerx - sub_surf.get_width() // 2, rect.y + 40),
+                self._blit_centred(
+                    surface, sub_font, sub_text, text_color, rect.centerx, rect.y + 37
                 )
-            desc_surf = self._font_desc.render(desc, True, text_color)
-            surface.blit(desc_surf, (rect.centerx - desc_surf.get_width() // 2, rect.y + 64))
+            self._blit_centred(
+                surface, self._font_desc, desc, colors.TEXT_2, rect.centerx, rect.y + 63
+            )
             surface.set_clip(old_clip)
 
-        # Difficulty row label — same small font as experiment label
-        diff_label = self._font_hint.render(self._strings.picker_difficulty, True, _DIM)
-        surface.blit(diff_label, (10, _ROW2_Y + (_TILE_H - self._font_hint.get_height()) // 2))
-
+        self._draw_row_label(surface, self._strings.picker_difficulty, _ROW2_Y)
         diff_names = [
             self._strings.level_easy,
             self._strings.level_medium,
             self._strings.level_hard,
         ]
-        if self._strings.language == "pl":
-            diff_descs = [
-                "efekty wyboru",
-                "wskazówka [H]",
-                "bez pomocy",
-            ]
+        diff_colors = [colors.DONE, colors.PUZZLE, colors.ERROR]
+        if pl:
+            diff_descs = ["efekty wyboru", "wskazówka (H)", "bez pomocy"]
         else:
-            diff_descs = [
-                "see effects",
-                "hint [H]",
-                "no help",
-            ]
-
-        for i, (name, desc) in enumerate(zip(diff_names, diff_descs)):
+            diff_descs = ["see effects", "hint (H)", "no help"]
+        for i, (name, desc) in enumerate(zip(diff_names, diff_descs, strict=True)):
             rect = _tile_rect(i, _ROW2_Y)
-            selected = i == self._diff_idx
-            hovered = i == self._hover_diff
-            if selected:
-                pygame.draw.rect(surface, _SELECTED_COLOR, rect, border_radius=8)
-                text_color = _BG
-            elif hovered:
-                pygame.draw.rect(surface, _HOVER_COLOR, rect, border_radius=8)
-                text_color = _WHITE
-            else:
-                pygame.draw.rect(surface, _DIM, rect, 2, border_radius=8)
-                text_color = _DIM
-            old_clip = surface.get_clip()
-            surface.set_clip(rect)
-            name_surf = self._font_tile.render(name, True, text_color)
-            desc_surf = self._font_desc.render(desc, True, text_color)
-            surface.blit(name_surf, (rect.centerx - name_surf.get_width() // 2, rect.y + 18))
-            surface.blit(desc_surf, (rect.centerx - desc_surf.get_width() // 2, rect.y + 52))
-            surface.set_clip(old_clip)
+            self._draw_tile(surface, rect, i == self._diff_idx, i == self._hover_diff)
+            self._blit_centred(
+                surface, self._font_tile, name, diff_colors[i], rect.centerx, rect.y + 22
+            )
+            self._blit_centred(
+                surface, self._font_desc, desc, colors.TEXT_2, rect.centerx, rect.y + 52
+            )
 
         # Active-row indicator
         active_row_y = _ROW1_Y if self._active_row == 0 else _ROW2_Y
-        indicator_rect = pygame.Rect(_TILES_X - 12, active_row_y + 35, 4, 20)
-        pygame.draw.rect(surface, _SELECTED_COLOR, indicator_rect)
+        pygame.draw.rect(surface, colors.ACCENT, (_TILES_X - 12, active_row_y + 35, 3, 20))
 
-        # Hint at bottom center
-        hint = self._font_hint.render(self._strings.level_hint, True, _DIM)
-        surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 50))
+        draw_key_hints(surface, (w // 2, h - 40), self._strings.level_key_hints)

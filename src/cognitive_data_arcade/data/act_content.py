@@ -22,14 +22,14 @@ ACT_INTROS: list[dict[str, str]] = [
         "desc_en": "Data is everywhere — in every click and every decision.\nStart observing and ask your first questions.",
         "text_pl": (
             "Zanim zaczniesz analizować dane, musisz je zobaczyć.\n"
-            "Są wszędzie - w każdym kliknięciu, każdej decyzji,\n"
-            "każdej sekundzie którą mierzysz.\n\n"
+            "Są wszędzie — w każdym kliknięciu, każdej decyzji,\n"
+            "każdej sekundzie, którą mierzysz.\n\n"
             "Ten akt to Twój pierwszy krok: obserwuj, eksploruj,\n"
             "zadaj pierwsze pytania."
         ),
         "text_en": (
             "Before you can analyze data, you need to see it.\n"
-            "It's everywhere - in every click, every decision,\n"
+            "It's everywhere — in every click, every decision,\n"
             "every second you measure.\n\n"
             "This act is your first step: observe, explore,\n"
             "ask your first questions."
@@ -44,7 +44,7 @@ ACT_INTROS: list[dict[str, str]] = [
         "desc_en": "For six games you are the subject under study.\nYour reaction time and working memory become data points.",
         "text_pl": (
             "Czas zmienić perspektywę.\n"
-            "Przez sześć kolejnych gier to Ty jesteś obiektem badania -\n"
+            "Przez sześć kolejnych gier to Ty jesteś obiektem badania —\n"
             "Twój czas reakcji, poziom uwagi i pamięć robocza\n"
             "staną się danymi.\n\n"
             "Naukowcy mierzą to od dziesięcioleci.\n"
@@ -52,7 +52,7 @@ ACT_INTROS: list[dict[str, str]] = [
         ),
         "text_en": (
             "Time to shift perspective.\n"
-            "For the next six games, you are the subject -\n"
+            "For the next six games, you are the subject —\n"
             "your reaction time, attention, and working memory\n"
             "become data points.\n\n"
             "Scientists have been measuring these for decades.\n"
@@ -67,15 +67,15 @@ ACT_INTROS: list[dict[str, str]] = [
         "desc_pl": "Rozkłady, korelacje, hipotezy, predykcje —\njęzyk którym nauka rozmawia z danymi.",
         "desc_en": "Distributions, correlations, hypotheses, predictions —\nthe language scientists use to speak with data.",
         "text_pl": (
-            "Masz dane - teraz potrzebujesz narzędzi.\n"
-            "Rozkłady, korelacje, hipotezy, predykcje -\n"
+            "Masz dane — teraz potrzebujesz narzędzi.\n"
+            "Rozkłady, korelacje, hipotezy, predykcje —\n"
             "to język którym naukowcy rozmawiają z danymi.\n\n"
             "Ten akt uczy Cię tego języka:\n"
             "nie przez definicje, ale przez eksperyment."
         ),
         "text_en": (
-            "You have data - now you need tools.\n"
-            "Distributions, correlations, hypotheses, predictions -\n"
+            "You have data — now you need tools.\n"
+            "Distributions, correlations, hypotheses, predictions —\n"
             "this is the language scientists use to speak with data.\n\n"
             "This act teaches you that language:\n"
             "not through definitions, but through experiment."
@@ -89,14 +89,14 @@ ACT_INTROS: list[dict[str, str]] = [
         "desc_pl": "Maszyny uczą się z wzorców w danych — mogą uczyć się\nzbyt dobrze, wykrywać anomalie i klasyfikować nieznane.",
         "desc_en": "Machines learn from patterns — they can overfit,\nspot anomalies and classify things they've never seen.",
         "text_pl": (
-            "Maszyny nie rozumieją - uczą się z wzorców w danych.\n"
+            "Maszyny nie rozumieją — uczą się z wzorców w danych.\n"
             "Mogą uczyć się zbyt dobrze (overfitting),\n"
             "znajdować wyjątki (anomalie)\n"
             "i klasyfikować rzeczy, których nigdy nie widziały.\n\n"
             "Ten akt pokazuje jak to działa od środka, i gdzie się sypie."
         ),
         "text_en": (
-            "Machines don't understand - they learn from patterns in data.\n"
+            "Machines don't understand — they learn from patterns in data.\n"
             "They can learn too well (overfitting),\n"
             "spot exceptions (anomalies),\n"
             "and classify things they've never seen before.\n\n"
@@ -112,22 +112,22 @@ ACT_INTROS: list[dict[str, str]] = [
         "desc_en": "Text is data too. Tokenization, word weights, semantics —\nmachines 'read' differently but scale to millions of documents.",
         "text_pl": (
             "Tekst to też dane.\n"
-            "Tokenizacja, wagi słów, emocje, semantyka -\n"
+            "Tokenizacja, wagi słów, emocje, semantyka —\n"
             "maszyny 'czytają' inaczej niż Ty,\n"
             "ale mogą znajdować wzorce w milionach dokumentów.\n\n"
             "Na końcu: sprawdzisz czy Ty czy model jest lepszy."
         ),
         "text_en": (
             "Text is data too.\n"
-            "Tokenization, word weights, emotions, semantics -\n"
+            "Tokenization, word weights, emotions, semantics —\n"
             "machines 'read' differently than you do,\n"
             "but they find patterns across millions of documents.\n\n"
-            "At the end: you'll find out who's better - you or the model."
+            "At the end: you'll find out who's better — you or the model."
         ),
     },
     {  # Act 5 - Module 6: Networks, Ethics & Finale
-        "title_pl": "Akt 6: Dane tworzą społeczeństwo - i synteza",
-        "title_en": "Act 6: Data Shapes Society - and the Synthesis",
+        "title_pl": "Akt 6: Dane tworzą społeczeństwo — i synteza",
+        "title_en": "Act 6: Data Shapes Society — and the Synthesis",
         "short_title_pl": "Dane tworzą społeczeństwo",
         "short_title_en": "Data Shapes Society",
         "desc_pl": "Algorytmy decydują co widzisz w sieci i w jakiej bańce żyjesz.\nNa końcu odkryjesz, że przez całą podróż byłeś zestawem danych.",
@@ -157,12 +157,12 @@ ACT_BRIDGES: list[dict[str, str]] = [
     {  # After Act 0
         "text_pl": (
             "Zauważyłeś? W Reaction Time Lab\n"
-            "dane nie były skądś pobrane - to Ty je stworzyłeś.\n"
+            "dane nie były skądś pobrane — to Ty je stworzyłeś.\n"
             "Co to mówi o Tobie?"
         ),
         "text_en": (
             "Did you notice? In Reaction Time Lab\n"
-            "the data wasn't sourced from somewhere - you created it.\n"
+            "the data wasn't sourced from somewhere — you created it.\n"
             "What does that say about you?"
         ),
     },
@@ -178,11 +178,11 @@ ACT_BRIDGES: list[dict[str, str]] = [
     },
     {  # After Act 2
         "text_pl": (
-            "Wiesz już jak analizować dane.\nAle co jeśli zamiast Ciebie - analizowałaby maszyna?"
+            "Wiesz już, jak analizować dane.\nAle co jeśli zamiast Ciebie — analizowałaby maszyna?"
         ),
         "text_en": (
             "You now know how to analyze data.\n"
-            "But what if instead of you - a machine did the analyzing?"
+            "But what if instead of you — a machine did the analyzing?"
         ),
     },
     {  # After Act 3
@@ -200,12 +200,12 @@ ACT_BRIDGES: list[dict[str, str]] = [
     {  # After Act 4
         "text_pl": (
             "Znasz narzędzia, pułapki i konsekwencje.\n"
-            "Czas żebyś sam zaprojektował system -\n"
+            "Czas żebyś sam zaprojektował system —\n"
             "i spojrzał na siebie z drugiej strony."
         ),
         "text_en": (
             "You know the tools, the pitfalls, and the consequences.\n"
-            "Time to design a system yourself -\n"
+            "Time to design a system yourself —\n"
             "and see yourself from the other side."
         ),
     },

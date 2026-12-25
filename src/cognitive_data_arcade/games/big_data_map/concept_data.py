@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from cognitive_data_arcade.data.lesson_catalogue import lesson_by_num
+from cognitive_data_arcade.data.lesson_catalogue import MODULES, lesson_by_num
+from cognitive_data_arcade.engine import colors
 
 
 @dataclass(frozen=True)
@@ -15,24 +16,21 @@ class LessonNode:
     description_en: str
 
 
-# Module colours (R,G,B)
+# Module hues, from the shared tokens: six distinct colours toned to the palette.
 MODULE_COLORS: dict[int, tuple[int, int, int]] = {
-    1: (99, 102, 241),  # indigo  - Data & Cognition
-    2: (155, 89, 182),  # purple  - Cognitive Science
-    3: (46, 204, 113),  # green   - Statistics
-    4: (230, 126, 34),  # orange  - Machine Learning
-    5: (26, 188, 156),  # teal    - NLP
-    6: (231, 76, 60),  # red     - Networks & Ethics
+    1: colors.ACCENT,
+    2: colors.mix(colors.ACCENT_LIGHT, colors.ERROR, 0.5),
+    3: colors.DONE,
+    4: colors.PUZZLE,
+    5: colors.LAB,
+    6: colors.ERROR,
 }
 
-MODULE_NAMES: dict[int, tuple[str, str]] = {
-    1: ("Dane i Kognitywistyka", "Data & Cognition"),
-    2: ("Nauka o Poznaniu", "Cognitive Science"),
-    3: ("Statystyka", "Statistics"),
-    4: ("Machine Learning", "Machine Learning"),
-    5: ("NLP", "NLP"),
-    6: ("Sieci i Etyka", "Networks & Ethics"),
-}
+
+def module_name(module: int, lang: str) -> str:
+    """The module's name as the menu shows it (modules are numbered from 1)."""
+    return MODULES[module - 1].name(lang)
+
 
 CONCEPT_NODES: list[LessonNode] = [
     # Module 1 - Data & Cognition (lessons 01,02,03,04,06)
@@ -284,7 +282,7 @@ CONCEPT_NODES: list[LessonNode] = [
     ),
     LessonNode(
         31,
-        "Byłeś\nDanetem",
+        "Byłeś\nDatasetem",
         "You Were\nthe Dataset",
         6,
         "Efekt Hawthorne'a (1924), Cambridge Analytica (2018), RODO (2018).",
@@ -310,7 +308,7 @@ DISPLAY_NUM: dict[int, int] = {
 EDGE_REASONS: dict[tuple[int, int], tuple[str, str]] = {
     # Module 1 internal
     (1, 2): (
-        "RT Lab mierzy czas reakcji - fundamentalna jednostkę danych Big Data.",
+        "RT Lab mierzy czas reakcji — fundamentalną jednostkę danych Big Data.",
         "RT Lab measures reaction time — the fundamental unit of Big Data in cognitive science.",
     ),
     (1, 6): (

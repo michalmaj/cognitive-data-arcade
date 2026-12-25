@@ -396,6 +396,7 @@ def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("fh-phase-b", lambda pm, s: PhaseBScene(fh_config.EASY, session_seed=1), _GENERIC_STEPS),
         *_shared_entries(),
         *_batch1_entries(),
+        *_batch2_entries(),
     ]
     for lesson in LESSONS:
 
@@ -580,6 +581,208 @@ def _batch1_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
     ]
 
 
+# EDA Sandbox has no English UI, so its frames are checked in Polish only.
+_BATCH2_EN_SLUGS = (
+    "bdm-map",
+    "bdm-map-zoom",
+    "bdm-map-side",
+    "bdm-detail",
+    "bdm-detail-long",
+    "bdm-summary",
+    "rt-instructions",
+    "rt-countdown",
+    "rt-iti",
+    "rt-early",
+    "rt-stimulus",
+    "rt-feedback",
+    "rt-too-slow",
+    "rt-break",
+    "eld-level",
+    "eld-intro",
+    "eld-map",
+    "eld-decision",
+    "eld-popup",
+    "eld-popup-good",
+    "eld-report",
+    "dql-intro",
+    "dql-table",
+    "dql-table-medium",
+    "dql-legend",
+    "dql-fix",
+    "dql-report",
+)
+
+
+def _longest_reason_lesson(lang: str) -> int:
+    """The concept whose connection list holds the longest reason text."""
+    from cognitive_data_arcade.games.big_data_map.concept_data import CONCEPT_NODES, get_connected
+
+    def longest(num: int) -> int:
+        reasons = [pl if lang == "pl" else en for _, pl, en in get_connected(num)]
+        return max((len(r) for r in reasons), default=0)
+
+    return max((n.lesson_num for n in CONCEPT_NODES), key=longest)
+
+
+def eld_longest_report(game: Any, lang: str) -> None:
+    """Choose, for every decision, the option whose report explanation is longest."""
+    scenario = game._scenario
+    for i, dec in enumerate(scenario.decisions):
+        report = dec.report_pl if lang == "pl" else dec.report_en
+
+        def explanation(opt: Any, report: str = report) -> str:
+            if opt.is_correct:
+                return report
+            return (opt.consequence_easy_pl if lang == "pl" else opt.consequence_easy_en) or report
+
+        options = game._shuffled_options[i]
+        game._choices[i] = max(range(len(options)), key=lambda j: len(explanation(options[j])))
+
+
+def _batch2_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
+    """Every screen of the batch-2 games (module 1, "Dane i podstawy")."""
+    from cognitive_data_arcade.games.big_data_map.detail import ConceptDetailScene
+    from cognitive_data_arcade.games.big_data_map.game import BigDataMapGame
+    from cognitive_data_arcade.games.data_cleaning.difficulty import MEDIUM
+    from cognitive_data_arcade.games.data_cleaning.scene import DataCleaningScene
+    from cognitive_data_arcade.games.eda.scene import EDAScene
+    from cognitive_data_arcade.games.event_log_detective.game import (
+        EventLogDetectiveGame,
+        _State,
+    )
+    from cognitive_data_arcade.games.event_log_detective.scenarios import SCENARIOS
+    from cognitive_data_arcade.games.reaction_time.config import ReactionTimeConfig
+    from cognitive_data_arcade.games.reaction_time.game import ReactionTimeGame, _Phase
+    from cognitive_data_arcade.ui.event_log_level_scene import EventLogLevelScene
+
+    one = (None,)
+
+    def bdm(**attrs: Any) -> SceneFactory:
+        def make(pm: Any, s: Any) -> object:
+            game = BigDataMapGame(s, pm)
+            for name, value in attrs.items():
+                setattr(game, name, value)
+            if "_selected" in attrs:
+                game._compute_connected()
+            return game
+
+        return make
+
+    def rt(phase: Any = None, **attrs: Any) -> SceneFactory:
+        # Long ITI and feedback so a timed phase does not advance during the
+        # gallery's 480 ms of updates before each frame.
+        config = ReactionTimeConfig(
+            iti_min_ms=60_000, iti_max_ms=60_000, feedback_duration_ms=60_000
+        )
+
+        def make(pm: Any, s: Any) -> object:
+            csv = Path(tempfile.gettempdir()) / "gallery-rt.csv"
+            game = ReactionTimeGame(config, pm, s, "p1", "s1", csv)
+            if phase is not None:
+                game._phase = phase
+            game._iti_duration = 60_000.0
+            for name, value in attrs.items():
+                setattr(game, name, value)
+            return game
+
+        return make
+
+    def eld(scenario: Any, difficulty: str, setup: Callable[[Any, str], None]) -> SceneFactory:
+        def make(pm: Any, s: Any) -> object:
+            game = EventLogDetectiveGame(scenario, difficulty, s, pm)
+            setup(game, s.language)
+            return game
+
+        return make
+
+    def eld_map(game: Any, lang: str) -> None:
+        game._choices[0] = 0
+        game._choices[1] = 1
+        game._node_idx = 2
+        game._state = _State.CONFIG_MAP
+
+    def eld_decision(game: Any, lang: str) -> None:
+        game._state = _State.DECISION
+        game._hint_visible = True
+
+    def eld_popup(correct: bool) -> Callable[[Any, str], None]:
+        def setup(game: Any, lang: str) -> None:
+            game._state = _State.DECISION
+            options = game._shuffled_options[0]
+            game._option_idx = next(
+                j
+                for j, opt in enumerate(options)
+                if opt.is_correct == correct and (correct or opt.consequence_easy_pl)
+            )
+            game._popup_is_correct = correct
+            game._popup_visible = True
+
+        return setup
+
+    def eld_report(game: Any, lang: str) -> None:
+        eld_longest_report(game, lang)
+        game._state = _State.REPORT
+
+    most = max(SCENARIOS, key=lambda sc: len(sc.decisions))
+
+    def eda(**attrs: Any) -> SceneFactory:
+        def make(pm: Any, s: Any) -> object:
+            scene = EDAScene(pm, s)
+            for name, value in attrs.items():
+                setattr(scene._controls, name, value)
+            return scene
+
+        return make
+
+    def dql(**kw: Any) -> SceneFactory:
+        return lambda pm, s: DataCleaningScene(s, pm, seed=1, **kw)
+
+    k = pygame
+    return [
+        ("bdm-map", bdm(), one),
+        ("bdm-map-zoom", bdm(_zoom=1.4), one),
+        ("bdm-map-side", bdm(_selected=8), one),
+        ("bdm-detail", lambda pm, s: ConceptDetailScene(1, s, None), one),
+        (
+            "bdm-detail-long",
+            lambda pm, s: ConceptDetailScene(_longest_reason_lesson("pl"), s, None),
+            one,
+        ),
+        ("bdm-summary", bdm(_show_summary=True), one),
+        ("rt-instructions", rt(), one),
+        ("rt-countdown", rt(_Phase.COUNTDOWN), one),
+        ("rt-iti", rt(_Phase.ITI, _trial_index=5), one),
+        ("rt-early", rt(_Phase.ITI, _early_press=True), one),
+        ("rt-stimulus", rt(_Phase.STIMULUS), one),
+        ("rt-feedback", rt(_Phase.FEEDBACK, _last_rt=287.0), one),
+        ("rt-too-slow", rt(_Phase.FEEDBACK, _last_rt=None), one),
+        ("rt-break", rt(_Phase.BETWEEN_BLOCKS), one),
+        ("eld-level", lambda pm, s: EventLogLevelScene(pm, s), (None, k.K_DOWN, k.K_RIGHT)),
+        ("eld-intro", eld(SCENARIOS[0], "easy", lambda g, lang: None), one),
+        ("eld-map", eld(SCENARIOS[0], "easy", eld_map), one),
+        ("eld-decision", eld(SCENARIOS[0], "medium", eld_decision), one),
+        ("eld-popup", eld(SCENARIOS[0], "easy", eld_popup(False)), one),
+        ("eld-popup-good", eld(SCENARIOS[0], "easy", eld_popup(True)), one),
+        ("eld-report", eld(most, "medium", eld_report), one),
+        ("dql-intro", dql(), one),
+        ("dql-table", dql(), (None, k.K_RETURN, k.K_SPACE)),
+        (
+            "dql-table-medium",
+            dql(difficulty=MEDIUM),
+            (None, k.K_RETURN, k.K_DOWN, k.K_SPACE, k.K_h),
+        ),
+        ("dql-legend", dql(), (None, k.K_RETURN, k.K_l)),
+        ("dql-fix", dql(), (None, k.K_RETURN, k.K_SPACE, k.K_f)),
+        ("dql-report", dql(), (None, k.K_RETURN, k.K_SPACE, k.K_f, k.K_RETURN)),
+        ("eda-empty", eda(), one),
+        ("eda-results", eda(), (None, k.K_RETURN)),
+        ("eda-hypothesis", eda(_hyp_text="30"), (None, k.K_RETURN)),
+        ("eda-legend", eda(), (None, k.K_l)),
+        ("eda-help", eda(), (None, k.K_h)),
+        ("eda-summary", eda(), (None, k.K_q)),
+    ]
+
+
 def _shared_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
     """Screens shared by every module: syllabus, act intros, quizzes, summaries."""
     from dataclasses import replace
@@ -616,6 +819,50 @@ def _shared_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         before = replace(pm.load(), arcade_points=400)
         after = replace(before, arcade_points=600)
         return SessionSummaryScene(session, ["quick_reflex"], before, after, s, pm)
+
+    def summary_plain(pm: Any, s: Any) -> object:
+        """A game that measures no reaction time and earns no badge."""
+        session = SessionResult(
+            task_name="event_log_detective",
+            participant_id="p1",
+            session_id="s1",
+            total_trials=7,
+            correct_trials=5,
+            avg_reaction_time_ms=0.0,
+            min_reaction_time_ms=0.0,
+            max_reaction_time_ms=0.0,
+            arcade_points_earned=40,
+            science_points_earned=0,
+        )
+        profile = pm.load()
+        return SessionSummaryScene(session, [], profile, profile, s, pm)
+
+    def summary_analysis(pm: Any, s: Any) -> object:
+        """The busiest footer and badge row: analysis key plus the two longest badges."""
+        session = SessionResult(
+            task_name="reaction_time",
+            participant_id="p1",
+            session_id="s1",
+            total_trials=20,
+            correct_trials=18,
+            avg_reaction_time_ms=280.0,
+            min_reaction_time_ms=200.0,
+            max_reaction_time_ms=400.0,
+            arcade_points_earned=70,
+            science_points_earned=0,
+        )
+        before = replace(pm.load(), arcade_points=400)
+        after = replace(before, arcade_points=600)
+        longest = max(s.badge_names, key=lambda b: len(s.badge_names[b]))
+        csv = Path(tempfile.gettempdir()) / "gallery-rt.csv"
+        return SessionSummaryScene(
+            session, ["quick_reflex", longest], before, after, s, pm, csv_path=csv
+        )
+
+    def module_complete_home(pm: Any, s: Any) -> object:
+        scene = ModuleCompleteScene(0, pm, s)
+        scene._show_home_prompt = True
+        return scene
 
     def menu(pm: Any, s: Any) -> object:
         return LessonMenuScene(pm, s)
@@ -656,6 +903,12 @@ def _shared_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("onboarding", lambda pm, s: OnboardingScene(pm), (None,)),
         ("options", lambda pm, s: OptionsScene(pm, s, None), (None,)),
         ("session-summary", summary, (None,)),
+        ("session-summary-plain", summary_plain, (None,)),
+        ("session-summary-analysis", summary_analysis, (None,)),
+        ("module-runner-last", lambda pm, s: ModuleRunnerScene(5, pm, s), (None,)),
+        ("module-complete-home", module_complete_home, (None,)),
+        ("module-complete-last", lambda pm, s: ModuleCompleteScene(5, pm, s), (None,)),
+        ("quiz-start", lambda pm, s: QuizScene(1, pm, s, menu(pm, s)), (None,)),
     ]
 
 

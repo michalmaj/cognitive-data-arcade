@@ -58,6 +58,20 @@ _TOOLTIP_MARGIN = 4
 
 _CHECKBOX_RADIUS = 3
 
+_HINTS_GAP = 20
+
+_PANEL_W = 560
+_PANEL_PAD = 24
+_PANEL_RADIUS = 12
+_PANEL_TITLE_PX = 20
+_PANEL_LINE_PX = 15
+_PANEL_HINT_PX = 13
+_PANEL_GAP = 12
+_PANEL_OVERLAY_ALPHA = 200
+
+# One key hint in a row: a keycap label, several labels, or () for a caption alone.
+KeyItem = tuple[str | Sequence[str], str]
+
 # Keycap inside a primary button (spec: border #8f92f5, bg #5558e0). The spec text
 # colour #e0e1ff gives 4.25:1 on that bg, below AA for 12 px text; TEXT gives 4.85:1.
 _PRIMARY_KEYCAP_BORDER = (143, 146, 245)
@@ -179,6 +193,11 @@ def draw_chip(surface: pygame.Surface, rect: pygame.Rect) -> None:
     radius = CHIP_H // 2
     pygame.draw.rect(surface, colors.SURFACE, rect, border_radius=radius)
     pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=radius)
+
+
+def eyebrow_size(text: str) -> tuple[int, int]:
+    """Size of *text* drawn by draw_eyebrow (uppercased, 12 px Medium)."""
+    return get_font_px(_EYEBROW_PX, "medium").size(text.upper())
 
 
 def draw_eyebrow(
@@ -394,3 +413,109 @@ def draw_checkbox(surface: pygame.Surface, rect: pygame.Rect, checked: bool) -> 
             (rect.right - 2, rect.y + 2),
         ]
         pygame.draw.lines(surface, colors.ACCENT, False, points, 2)
+
+
+def _item_keys(keys: str | Sequence[str]) -> list[str]:
+    return [keys] if isinstance(keys, str) else list(keys)
+
+
+def _item_size(item: KeyItem) -> tuple[int, int]:
+    keys, caption = item
+    labels = _item_keys(keys)
+    if labels:
+        return key_hint_size(labels, caption)
+    w, h = get_font_px(_HINT_PX).size(caption)
+    return w, max(KEYCAP_H, h)
+
+
+def key_hints_size(items: Sequence[KeyItem], gap: int = _HINTS_GAP) -> tuple[int, int]:
+    """Size of a row of key hints laid out *gap* px apart."""
+    sizes = [_item_size(item) for item in items]
+    if not sizes:
+        return 0, 0
+    return sum(w for w, _ in sizes) + gap * (len(sizes) - 1), max(h for _, h in sizes)
+
+
+def draw_key_hints(
+    surface: pygame.Surface,
+    center: tuple[int, int],
+    items: Sequence[KeyItem],
+    gap: int = _HINTS_GAP,
+) -> list[pygame.Rect]:
+    """Draw a row of key hints centred on *center*; returns one rect per item.
+
+    An item with no keys, ``((), caption)``, is drawn as the 13 px TEXT_3 caption alone.
+    """
+    total_w, _ = key_hints_size(items, gap)
+    x = center[0] - total_w // 2
+    rects: list[pygame.Rect] = []
+    for item in items:
+        w, h = _item_size(item)
+        pos = (x, center[1] - h // 2)
+        labels = _item_keys(item[0])
+        if labels:
+            rects.append(draw_key_hint(surface, pos, labels, item[1]))
+        else:
+            rect = pygame.Rect(pos, (w, h))
+            text = get_font_px(_HINT_PX).render(item[1], True, colors.TEXT_3)
+            surface.blit(text, (rect.left, rect.centery - text.get_height() // 2))
+            rects.append(rect)
+        x += w + gap
+    return rects
+
+
+def draw_mark(surface: pygame.Surface, rect: pygame.Rect, ok: bool) -> None:
+    """Draw a 2 px check in DONE (*ok*) or a cross in ERROR inside *rect*.
+
+    Drawn as shapes: the UI font does not render the check and cross glyphs reliably.
+    """
+    inner = rect.inflate(-4, -4)
+    if ok:
+        points = [
+            (inner.left, inner.centery),
+            (inner.left + inner.w // 3, inner.bottom),
+            (inner.right, inner.top),
+        ]
+        pygame.draw.lines(surface, colors.DONE, False, points, 2)
+    else:
+        pygame.draw.line(surface, colors.ERROR, inner.topleft, inner.bottomright, 2)
+        pygame.draw.line(surface, colors.ERROR, inner.bottomleft, inner.topright, 2)
+
+
+def draw_summary_panel(
+    surface: pygame.Surface, title: str, lines: Sequence[str], hint: str
+) -> pygame.Rect:
+    """Dim the screen and draw a centred exit-summary panel; returns the panel rect."""
+    overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+    overlay.fill((*colors.CANVAS, _PANEL_OVERLAY_ALPHA))
+    surface.blit(overlay, (0, 0))
+
+    title_font = get_font_px(_PANEL_TITLE_PX, "semibold")
+    line_font = get_font_px(_PANEL_LINE_PX)
+    hint_font = get_font_px(_PANEL_HINT_PX)
+    text_w = _PANEL_W - 2 * _PANEL_PAD
+    body = [row for line in lines for row in wrap_text(line, line_font, text_w)]
+    h = (
+        2 * _PANEL_PAD
+        + title_font.get_height()
+        + _PANEL_GAP
+        + len(body) * line_font.get_linesize()
+        + _PANEL_GAP
+        + hint_font.get_height()
+    )
+    panel = pygame.Rect(0, 0, _PANEL_W, h)
+    panel.center = surface.get_rect().center
+    pygame.draw.rect(surface, colors.SURFACE, panel, border_radius=_PANEL_RADIUS)
+    pygame.draw.rect(surface, colors.LINE, panel, 1, border_radius=_PANEL_RADIUS)
+
+    y = panel.top + _PANEL_PAD
+    rendered = title_font.render(fit_text(title_font, title, text_w), True, colors.TEXT)
+    surface.blit(rendered, (panel.left + _PANEL_PAD, y))
+    y += title_font.get_height() + _PANEL_GAP
+    for row in body:
+        surface.blit(line_font.render(row, True, colors.TEXT_2), (panel.left + _PANEL_PAD, y))
+        y += line_font.get_linesize()
+    y += _PANEL_GAP
+    rendered = hint_font.render(fit_text(hint_font, hint, text_w), True, colors.TEXT_3)
+    surface.blit(rendered, (panel.left + _PANEL_PAD, y))
+    return panel

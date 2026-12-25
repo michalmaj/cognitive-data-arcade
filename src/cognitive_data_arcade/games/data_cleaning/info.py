@@ -12,14 +12,15 @@ def get_game_info(strings: Strings) -> GameInfo:
             description_lines=[
                 "Masz dane z eksperymentu behawioralnego. Znajdź i popraw błędy w zbiorze.",
                 "Wybierz poziom trudności, przeglądaj wiersze i zaznaczaj te z błędami.",
-                "W fazie poprawy wpisz poprawne wartości dla zaznaczonych wierszy.",
+                "W fazie poprawy zdecyduj, co zrobić z każdym zaznaczonym wierszem.",
             ],
             key_bindings=[
                 ("1 / 2 / 3", "poziom trudności"),
                 ("← / →", "zmień poziom"),
                 ("Enter", "start / zatwierdź"),
                 ("Spacja", "flaguj wiersz"),
-                ("H", "wskazówka dla bieżącego wiersza (Med.)"),
+                ("H", "wskazówka dla bieżącego wiersza (Średni)"),
+                ("F", "gotowe — popraw błędy"),
                 ("L", "legenda kolumn"),
                 ("Esc", "pauza"),
             ],
@@ -29,7 +30,7 @@ def get_game_info(strings: Strings) -> GameInfo:
         description_lines=[
             "You have data from a behavioural experiment. Find and fix errors in the dataset.",
             "Choose a difficulty level, browse rows and flag those with errors.",
-            "In the fix phase, type in the correct values for the flagged rows.",
+            "In the fix phase, decide what to do with each flagged row.",
         ],
         key_bindings=[
             ("1 / 2 / 3", "difficulty level"),
@@ -37,6 +38,7 @@ def get_game_info(strings: Strings) -> GameInfo:
             ("Enter", "start / confirm"),
             ("Space", "flag row"),
             ("H", "hint for current row (Medium)"),
+            ("F", "done — fix the errors"),
             ("L", "column legend"),
             ("Esc", "pause"),
         ],

@@ -90,7 +90,7 @@ def test_en_rt_strings_are_non_trivial() -> None:
     assert len(EN.rt_too_early) > 2
     assert len(EN.rt_between_blocks) > 10
     assert len(EN.rt_get_ready) > 2
-    assert len(EN.rt_hint_space) > 2
+    assert len(EN.rt_key_react) == 2
     assert len(EN.rt_too_slow) > 2
     assert "\n" in EN.rt_instructions
 
@@ -100,7 +100,7 @@ def test_pl_rt_strings_are_non_trivial() -> None:
     assert len(PL.rt_too_early) > 2
     assert len(PL.rt_between_blocks) > 10
     assert len(PL.rt_get_ready) > 2
-    assert len(PL.rt_hint_space) > 2
+    assert len(PL.rt_key_react) == 2
     assert len(PL.rt_too_slow) > 2
     assert "\n" in PL.rt_instructions
 
@@ -110,14 +110,14 @@ def test_en_and_pl_rt_strings_differ() -> None:
     assert EN.rt_too_early != PL.rt_too_early
     assert EN.rt_between_blocks != PL.rt_between_blocks
     assert EN.rt_get_ready != PL.rt_get_ready
-    assert EN.rt_hint_space != PL.rt_hint_space
+    assert EN.rt_key_react != PL.rt_key_react
     assert EN.rt_too_slow != PL.rt_too_slow
 
 
 def test_en_has_analysis_strings() -> None:
     assert len(EN.analysis_title) > 5
     assert len(EN.analysis_hint_esc) > 2
-    assert len(EN.analysis_hint_s) > 2
+    assert EN.summary_key_analysis[0] == PL.summary_key_analysis[0] == "S"
     assert len(EN.label_median_rt) > 2
     assert len(EN.picker_title) > 2
     assert len(EN.picker_no_sessions) > 10

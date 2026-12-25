@@ -114,3 +114,37 @@ def test_quiz_draw_does_not_crash(tmp_path: Path) -> None:
     scene.draw(surface)
     scene.handle_event(_key(pygame.K_2))
     scene.draw(surface)  # with selection
+
+
+def test_header_uses_an_em_dash(tmp_path: Path) -> None:
+    from unittest.mock import MagicMock
+
+    from cognitive_data_arcade.engine.i18n import EN
+    from cognitive_data_arcade.engine.scene import Scene
+
+    back = MagicMock(spec=Scene)
+    scene = QuizScene(lesson_num=1, pm=_pm(tmp_path), strings=PL, back_scene=back)
+    assert scene._header_text() == "Lekcja 01 — pytanie kontrolne"
+    scene._strings = EN
+    assert scene._header_text() == "Lesson 01 — checkpoint"
+
+
+@pytest.mark.parametrize("lang", ["pl", "en"])
+def test_every_quiz_option_is_shown_in_full(tmp_path: Path, lang: str) -> None:
+    from unittest.mock import MagicMock
+
+    from cognitive_data_arcade.data.quiz_data import QUIZ_QUESTIONS
+    from cognitive_data_arcade.engine.i18n import EN
+    from cognitive_data_arcade.engine.scene import Scene
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    strings = PL if lang == "pl" else EN
+    with _patched():
+        for num, question in QUIZ_QUESTIONS.items():
+            scene = QuizScene(num, _pm(tmp_path), strings, back_scene=MagicMock(spec=Scene))
+            canvas = TracingCanvas(CANVAS_SIZE)
+            scene.draw(canvas)
+            drawn = " ".join(b.text for b in canvas.blits)
+            for option in question[f"options_{lang}"]:
+                assert option.split()[-1] in drawn, (num, option)
+            assert "…" not in drawn, num

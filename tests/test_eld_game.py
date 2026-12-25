@@ -344,3 +344,47 @@ def test_shuffled_options_same_length_as_original():
     for i, dec in enumerate(game._scenario.decisions):
         assert len(game._shuffled_options[i]) == len(dec.options)
         assert set(game._shuffled_options[i]) == set(dec.options)
+
+
+def _longest_report_game(lang: str) -> EventLogDetectiveGame:
+    from tools.gallery import eld_longest_report
+
+    pygame.init()
+    strings = EN if lang == "en" else PL
+    scenario = max(SCENARIOS, key=lambda sc: len(sc.decisions))
+    game = EventLogDetectiveGame(scenario, "medium", strings, _FakePM())
+    eld_longest_report(game, lang)
+    game._state = _State.REPORT
+    return game
+
+
+def test_report_fits_above_the_footer():
+    for lang in ("pl", "en"):
+        game = _longest_report_game(lang)
+        game.draw(pygame.Surface((1024, 768)))
+        assert game._report_bottom <= 768 - 48, lang
+
+
+def test_report_names_the_level_in_the_ui_language():
+    game = _longest_report_game("pl")
+    line = game._score_line()
+    assert PL.level_medium in line
+    assert "×2" in line
+    assert "medium" not in line
+
+
+def test_hints_name_the_keys_that_work():
+    assert PL.eld_confirm_hint[1][0] == "Backspace"
+    assert EN.eld_confirm_hint[1][0] == "Backspace"
+    assert PL.eld_play_again[0] == ("Enter", "podsumowanie")
+    for strings in (PL, EN):
+        for field in ("eld_hint_key", "eld_confirm_hint", "eld_play_again", "level_key_hints"):
+            assert isinstance(getattr(strings, field), tuple), field
+
+
+def test_info_names_the_levels_in_polish():
+    from cognitive_data_arcade.games.event_log_detective.info import get_game_info
+
+    info = get_game_info(PL)
+    texts = list(info.description_lines) + [c for _, c in info.key_bindings]
+    assert [t for t in texts if any(w in t for w in ("Easy", "Medium", "Hard"))] == []

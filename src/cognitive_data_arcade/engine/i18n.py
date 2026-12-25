@@ -39,8 +39,8 @@ class Strings:
     label_new_badges: str
     label_no_new_badges: str
     hint_space: str
-    hint_p: str
-    hint_esc: str
+    summary_key_hints: tuple[tuple[str, str], ...]
+    summary_key_analysis: tuple[str, str]
     label_level_up: str
     # Profile screen
     profile_title: str
@@ -72,12 +72,12 @@ class Strings:
     rt_too_early: str
     rt_between_blocks: str
     rt_get_ready: str
-    rt_hint_space: str
+    rt_key_react: tuple[str, str]
+    rt_trial_fmt: str
     rt_too_slow: str
     # Analysis
     analysis_title: str
     analysis_hint_esc: str
-    analysis_hint_s: str
     label_median_rt: str
     picker_title: str
     picker_no_sessions: str
@@ -139,6 +139,7 @@ class Strings:
     gono_medium_desc: str
     gono_hard_desc: str
     level_hint: str
+    level_key_hints: tuple[tuple[str, str], ...]
     # Options scene
     pause_options: str
     options_title: str
@@ -180,13 +181,13 @@ class Strings:
     menu_type_puzzle: str
     menu_tag_done: str
     # Event Log Detective
-    eld_hint_key: str
+    eld_hint_key: tuple[str, str]
     eld_report_title: str
     eld_score_fmt: str
-    eld_play_again: str
+    eld_play_again: tuple[tuple[str, str], ...]
     eld_consequence_fmt: str
     eld_correct_choice_fmt: str
-    eld_confirm_hint: str
+    eld_confirm_hint: tuple[tuple[str, str], ...]
     # Intro screen
     intro_hint: str
     # App tutorial
@@ -202,9 +203,8 @@ class Strings:
     # Data Quality Lab (lessons 04+05)
     data_cleaning_title: str
     data_cleaning_intro: str
-    data_cleaning_done_btn: str
+    data_cleaning_done_btn: tuple[str, str]
     data_cleaning_report_title: str
-    data_cleaning_replay: str
     # Data Quality Lab - difficulty & legend
     difficulty_label: str
     difficulty_easy: str
@@ -219,25 +219,34 @@ class Strings:
     legend_col_trial: str
     legend_col_rt_ms: str
     legend_col_accuracy: str
-    hint_key_legend: str
-    hint_key_hints: str
+    hint_key_legend: tuple[str, str]
+    hint_key_hints: tuple[str, str]
+    dq_row_fmt: str
+    dq_fix_labels: tuple[str, str, str, str]
+    dq_popup_hints: tuple[tuple[str, str], ...]
+    dq_score_fmt: str
+    dq_stat_labels: tuple[str, str, str, str]
+    dq_before_after: tuple[str, str]
+    dq_errors_fmt: str
+    dq_found_fmt: str
+    dq_report_hints: tuple[tuple[str, str], ...]
 
 
 EN = Strings(
     language="en",
     menu_title="Cognitive Data Arcade",
     menu_subtitle="↑↓  navigate   O  options   T  theory   P  profile   L  lang: EN   Esc  quit",
-    session_complete="Session Complete",
-    session_subtitle="here's what your brain did today",
+    session_complete="Session complete",
+    session_subtitle="Here's what your brain did today",
     label_arcade_points="Arcade Points",
     label_science_points="Science Points",
     label_accuracy="Accuracy",
     label_avg_rt="Avg RT",
     label_new_badges="New badges",
-    label_no_new_badges="no new badges this session",
+    label_no_new_badges="No new badges this session",
     hint_space="Space  continue",
-    hint_p="P  profile",
-    hint_esc="Esc  menu",
+    summary_key_hints=(("Space", "continue"), ("P", "profile"), ("Esc", "menu")),
+    summary_key_analysis=("S", "analyse"),
     label_level_up="Level up!",
     profile_title="Profile",
     label_lessons="Lessons (31)",
@@ -269,13 +278,13 @@ EN = Strings(
         "Press Space to start."
     ),
     rt_too_early="Too early!",
-    rt_between_blocks="Break - press Space to continue",
+    rt_between_blocks="Break — press Space to continue",
     rt_get_ready="Get ready…",
-    rt_hint_space="Space - react",
+    rt_key_react=("Space", "react"),
+    rt_trial_fmt="Trial {n} / {total}",
     rt_too_slow="Too slow",
     analysis_title="Reaction Time Analysis",
     analysis_hint_esc="Esc  back",
-    analysis_hint_s="S  analyse",
     label_median_rt="Median RT",
     picker_title="Select Session",
     picker_no_sessions="No sessions yet - play RT Lab first",
@@ -339,6 +348,7 @@ EN = Strings(
     gono_medium_desc="1s / 75% Go",
     gono_hard_desc="0.7s / 60% Go",
     level_hint="Enter play   Esc menu",
+    level_key_hints=(("↑↓", "row"), ("←→", "change"), ("Enter", "play"), ("Esc", "menu")),
     pause_options="Options",
     options_title="Options",
     options_music="Music",
@@ -385,13 +395,13 @@ EN = Strings(
     menu_type_lab="lab",
     menu_type_puzzle="puzzle",
     menu_tag_done="✓ completed",
-    eld_hint_key="H - hint",
-    eld_report_title="EXPERIMENT REPORT",
-    eld_score_fmt="Score: {correct}/{total}  [{diff} x{mult}] = {pts} pts",
-    eld_play_again="Enter - Play again   Esc - menu",
+    eld_hint_key=("H", "hint"),
+    eld_report_title="Experiment report",
+    eld_score_fmt="Score: {correct}/{total} ({diff} ×{mult}) = {pts} pts",
+    eld_play_again=(("Enter", "summary"), ("Backspace", "choose experiment")),
     eld_consequence_fmt="If you choose {label}:",
     eld_correct_choice_fmt="Good choice! {label}:",
-    eld_confirm_hint="Enter - Confirm   Esc - Change",
+    eld_confirm_hint=(("Enter", "confirm"), ("Backspace", "change choice")),
     intro_hint="press any key",
     app_tutorial_title="How to use the menu",
     app_tutorial_nav="select lesson",
@@ -407,41 +417,57 @@ EN = Strings(
         "You received a raw dataset from an experiment. "
         "Find and fix the data quality issues before analysis."
     ),
-    data_cleaning_done_btn="F - Done, fix errors",
-    data_cleaning_report_title="CLEANING REPORT",
-    data_cleaning_replay="R - Play again   Esc - menu",
+    data_cleaning_done_btn=("F", "done — fix the errors"),
+    data_cleaning_report_title="Cleaning report",
     difficulty_label="Difficulty",
     difficulty_easy="Easy",
     difficulty_medium="Medium",
     difficulty_hard="Hard",
-    difficulty_easy_desc="15 rows, 3-6 errors, full hints",
-    difficulty_medium_desc="50 rows, 15-20 errors, [H] hints",
-    difficulty_hard_desc="100 rows, 25-40 errors, no hints",
-    legend_title="Column Legend",
-    legend_col_participant_id="participant_id - participant ID (P001-P999)",
-    legend_col_session="session - session number (1-5)",
-    legend_col_trial="trial - trial number (1-80)",
-    legend_col_rt_ms="rt_ms - reaction time in ms (150-600)",
-    legend_col_accuracy="accuracy - correctness as fraction (0.0-1.0)",
-    hint_key_legend="[L] legend",
-    hint_key_hints="[H] hints",
+    difficulty_easy_desc="15 rows · 3–6 errors · full hints",
+    difficulty_medium_desc="50 rows · 15–20 errors · hints on H",
+    difficulty_hard_desc="100 rows · 25–40 errors · no hints",
+    legend_title="Column legend",
+    legend_col_participant_id="participant_id — participant number (a whole number from 1)",
+    legend_col_session="session — session number (a whole number)",
+    legend_col_trial="trial — trial number within the session (1–3)",
+    legend_col_rt_ms="rt_ms — reaction time in ms (usually 250–750)",
+    legend_col_accuracy="accuracy — correctness as a fraction (0.00–1.00)",
+    hint_key_legend=("L", "legend"),
+    hint_key_hints=("H", "hints"),
+    dq_row_fmt=(
+        "Row: participant_id {pid} · session {session} · trial {trial} · "
+        "rt_ms {rt} · accuracy {acc}"
+    ),
+    dq_fix_labels=(
+        "Delete the row",
+        "Replace with the column median",
+        "Fix the format (divide by 100)",
+        "Keep as is (it is fine)",
+    ),
+    dq_popup_hints=(("↑↓", "select"), ("Enter", "confirm")),
+    dq_score_fmt="Score: {total}/100 (detection {d}/60 · fix quality {f}/40)",
+    dq_stat_labels=("Rows", "Mean RT", "SD RT", "Mean accuracy"),
+    dq_before_after=("Before cleaning", "After cleaning"),
+    dq_errors_fmt="Errors in the data: {total}",
+    dq_found_fmt="Found: {found} · missed: {missed} · false flags: {false_pos}",
+    dq_report_hints=(("Enter", "continue"), ("Esc", "pause")),
 )
 
 PL = Strings(
     language="pl",
     menu_title="Cognitive Data Arcade",
     menu_subtitle="↑↓  nawigacja   O  opcje   T  teoria   P  profil   L  język: PL   Esc  wyjście",
-    session_complete="Sesja Zakończona",
-    session_subtitle="oto co dziś zrobił Twój mózg",
+    session_complete="Sesja zakończona",
+    session_subtitle="Oto, co dziś zrobił Twój mózg",
     label_arcade_points="Punkty Arcade",
     label_science_points="Punkty Nauki",
     label_accuracy="Dokładność",
     label_avg_rt="Śr. czas reakcji",
     label_new_badges="Nowe odznaki",
-    label_no_new_badges="brak nowych odznak w tej sesji",
+    label_no_new_badges="Brak nowych odznak w tej sesji",
     hint_space="Spacja  kontynuuj",
-    hint_p="P  profil",
-    hint_esc="Esc  menu",
+    summary_key_hints=(("Spacja", "dalej"), ("P", "profil"), ("Esc", "menu")),
+    summary_key_analysis=("S", "analiza"),
     label_level_up="Awans!",
     profile_title="Profil",
     label_lessons="Lekcje (31)",
@@ -473,13 +499,13 @@ PL = Strings(
         "Naciśnij Spację, aby zacząć."
     ),
     rt_too_early="Zbyt wcześnie!",
-    rt_between_blocks="Przerwa - naciśnij Spację, aby kontynuować",
+    rt_between_blocks="Przerwa — naciśnij Spację, aby kontynuować",
     rt_get_ready="Przygotuj się…",
-    rt_hint_space="Spacja - reaguj",
+    rt_key_react=("Spacja", "reaguj"),
+    rt_trial_fmt="Próba {n} / {total}",
     rt_too_slow="Za wolno",
     analysis_title="Analiza Czasu Reakcji",
     analysis_hint_esc="Esc  wróć",
-    analysis_hint_s="S  analiza",
     label_median_rt="Mediana RT",
     picker_title="Wybierz Sesję",
     picker_no_sessions="Brak sesji - najpierw zagraj w RT Lab",
@@ -543,6 +569,7 @@ PL = Strings(
     gono_medium_desc="1s / 75% Go",
     gono_hard_desc="0.7s / 60% Go",
     level_hint="Enter graj   Esc menu",
+    level_key_hints=(("↑↓", "wiersz"), ("←→", "zmień"), ("Enter", "graj"), ("Esc", "menu")),
     pause_options="Opcje",
     options_title="Opcje",
     options_music="Muzyka",
@@ -589,13 +616,13 @@ PL = Strings(
     menu_type_lab="laboratorium",
     menu_type_puzzle="łamigłówka",
     menu_tag_done="✓ ukończona",
-    eld_hint_key="H - wskazówka",
-    eld_report_title="RAPORT EKSPERYMENTU",
-    eld_score_fmt="Wynik: {correct}/{total}  [{diff} x{mult}] = {pts} pkt",
-    eld_play_again="Enter - Zagraj ponownie   Esc - menu",
+    eld_hint_key=("H", "wskazówka"),
+    eld_report_title="Raport eksperymentu",
+    eld_score_fmt="Wynik: {correct}/{total} ({diff} ×{mult}) = {pts} pkt",
+    eld_play_again=(("Enter", "podsumowanie"), ("Backspace", "wybór eksperymentu")),
     eld_consequence_fmt="Jeżeli wybierzesz {label}:",
     eld_correct_choice_fmt="Dobry wybór! {label}:",
-    eld_confirm_hint="Enter - Potwierdź   Esc - Zmień wybór",
+    eld_confirm_hint=(("Enter", "potwierdź"), ("Backspace", "zmień wybór")),
     intro_hint="naciśnij dowolny klawisz",
     app_tutorial_title="Jak używać menu",
     app_tutorial_nav="wybierz lekcję",
@@ -606,29 +633,45 @@ PL = Strings(
     app_tutorial_profile="profil i postęp",
     app_tutorial_options="ustawienia audio",
     app_tutorial_hint="Enter / Spacja - kontynuuj   Esc - pomiń",
-    data_cleaning_title="Laboratorium Jakości Danych",
+    data_cleaning_title="Laboratorium jakości danych",
     data_cleaning_intro=(
         "Otrzymałeś surowy zbiór danych z eksperymentu. "
         "Znajdź i popraw problemy z jakością danych przed analizą."
     ),
-    data_cleaning_done_btn="F - Gotowe, popraw błędy",
-    data_cleaning_report_title="RAPORT CZYSZCZENIA",
-    data_cleaning_replay="R - Zagraj ponownie   Esc - menu",
+    data_cleaning_done_btn=("F", "gotowe — popraw błędy"),
+    data_cleaning_report_title="Raport czyszczenia",
     difficulty_label="Poziom trudności",
-    difficulty_easy="Easy",
-    difficulty_medium="Medium",
-    difficulty_hard="Hard",
-    difficulty_easy_desc="15 wierszy, 3-6 błędów, pełne wskazówki",
-    difficulty_medium_desc="50 wierszy, 15-20 błędów, [H] wskazówki",
-    difficulty_hard_desc="100 wierszy, 25-40 błędów, brak wskazówek",
+    difficulty_easy="Łatwy",
+    difficulty_medium="Średni",
+    difficulty_hard="Trudny",
+    difficulty_easy_desc="15 wierszy · 3–6 błędów · pełne wskazówki",
+    difficulty_medium_desc="50 wierszy · 15–20 błędów · wskazówki pod H",
+    difficulty_hard_desc="100 wierszy · 25–40 błędów · bez wskazówek",
     legend_title="Legenda kolumn",
-    legend_col_participant_id="participant_id - ID uczestnika (P001-P999)",
-    legend_col_session="session - numer sesji (1-5)",
-    legend_col_trial="trial - numer próby (1-80)",
-    legend_col_rt_ms="rt_ms - czas reakcji w ms (150-600)",
-    legend_col_accuracy="accuracy - celność jako ułamek (0.0-1.0)",
-    hint_key_legend="[L] legenda",
-    hint_key_hints="[H] wskazówki",
+    legend_col_participant_id="participant_id — numer uczestnika (liczba całkowita od 1)",
+    legend_col_session="session — numer sesji (liczba całkowita)",
+    legend_col_trial="trial — numer próby w sesji (1–3)",
+    legend_col_rt_ms="rt_ms — czas reakcji w ms (zwykle 250–750)",
+    legend_col_accuracy="accuracy — celność jako ułamek (0.00–1.00)",
+    hint_key_legend=("L", "legenda"),
+    hint_key_hints=("H", "wskazówki"),
+    dq_row_fmt=(
+        "Wiersz: participant_id {pid} · session {session} · trial {trial} · "
+        "rt_ms {rt} · accuracy {acc}"
+    ),
+    dq_fix_labels=(
+        "Usuń wiersz",
+        "Zastąp medianą kolumny",
+        "Popraw format (podziel przez 100)",
+        "Zostaw bez zmian (jest dobrze)",
+    ),
+    dq_popup_hints=(("↑↓", "wybór"), ("Enter", "zatwierdź")),
+    dq_score_fmt="Wynik: {total}/100 (wykrywanie {d}/60 · jakość poprawek {f}/40)",
+    dq_stat_labels=("Wiersze", "Średni RT", "SD RT", "Średnia accuracy"),
+    dq_before_after=("Przed czyszczeniem", "Po czyszczeniu"),
+    dq_errors_fmt="Błędy w danych: {total}",
+    dq_found_fmt="Znalezione: {found} · pominięte: {missed} · fałszywe flagi: {false_pos}",
+    dq_report_hints=(("Enter", "dalej"), ("Esc", "pauza")),
 )
 
 

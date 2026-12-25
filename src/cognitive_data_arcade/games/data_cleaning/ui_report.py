@@ -3,15 +3,8 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.games.data_cleaning.generator import (
     CleaningSession,
@@ -19,6 +12,11 @@ from cognitive_data_arcade.games.data_cleaning.generator import (
     compute_score,
     compute_stats,
 )
+from cognitive_data_arcade.ui.widgets import draw_eyebrow, draw_key_hints
+
+_MARGIN = 40
+_COL_W = 360
+_ROW_STEP = 24
 
 
 def draw_report(
@@ -27,71 +25,53 @@ def draw_report(
     flagged: set[int],
     fixes: dict[int, str],
     strings: Strings,
-    font_title: pygame.font.Font,
-    font_body: pygame.font.Font,
-    font_hint: pygame.font.Font,
 ) -> None:
     w, h = surface.get_size()
-    lang = strings.language
+    font_title = get_font_px(24, "semibold")
+    font_score = get_font_px(16)
+    font_cell = get_font_px(14)
 
-    # Title
-    title_surf = font_title.render(strings.data_cleaning_report_title, True, _ORANGE)
-    surface.blit(title_surf, (w // 2 - title_surf.get_width() // 2, 20))
+    title = font_title.render(strings.data_cleaning_report_title, True, colors.TEXT)
+    surface.blit(title, title.get_rect(midtop=(w // 2, 32)))
 
-    # Score
     d, f, total = compute_score(session, flagged, fixes)
-    score_text = f"Score: {total}/100   (Detection: {d}/60   Fix quality: {f}/40)"
-    score_surf = font_body.render(score_text, True, _WHITE)
-    surface.blit(score_surf, (w // 2 - score_surf.get_width() // 2, 80))
+    score = font_score.render(strings.dq_score_fmt.format(total=total, d=d, f=f), True, colors.TEXT)
+    surface.blit(score, score.get_rect(midtop=(w // 2, 76)))
+    pygame.draw.line(surface, colors.LINE, (_MARGIN, 110), (w - _MARGIN, 110), 1)
 
     # Stats before / after
     stats_before = compute_stats(session.rows)
-    cleaned = apply_fixes(session, flagged, fixes)
-    stats_after = compute_stats(cleaned)
-
-    pygame.draw.line(surface, _DIM, (40, 120), (w - 40, 120), 1)
-
-    col_x = [40, w // 2 + 20]
-    col_labels = ["Before cleaning", "After cleaning"]
-    if lang == "pl":
-        col_labels = ["Przed czyszczeniem", "Po czyszczeniu"]
-
-    for ci, (cx, label) in enumerate(zip(col_x, col_labels)):
-        stats = stats_before if ci == 0 else stats_after
-        lbl_surf = font_body.render(label, True, _ORANGE)
-        surface.blit(lbl_surf, (cx, 132))
-        lines = [
-            f"Rows:          {int(stats['n_rows'])}",
-            f"Mean RT:       {stats['mean_rt']:.1f} ms",
-            f"Std RT:        {stats['std_rt']:.1f} ms",
-            f"Mean accuracy: {stats['mean_accuracy']:.3f}",
-        ]
-        y = 170
-        for line in lines:
-            s = font_hint.render(line, True, _WHITE)
-            surface.blit(s, (cx, y))
-            y += 26
+    stats_after = compute_stats(apply_fixes(session, flagged, fixes))
+    for cx, label, stats in zip(
+        (_MARGIN, w // 2 + 20), strings.dq_before_after, (stats_before, stats_after), strict=True
+    ):
+        draw_eyebrow(surface, (cx, 128), label)
+        values = (
+            f"{int(stats['n_rows'])}",
+            f"{stats['mean_rt']:.1f} ms",
+            f"{stats['std_rt']:.1f} ms",
+            f"{stats['mean_accuracy']:.3f}",
+        )
+        y = 152
+        for name, value in zip(strings.dq_stat_labels, values, strict=True):
+            surface.blit(font_cell.render(name, True, colors.TEXT_2), (cx, y))
+            rendered = font_cell.render(value, True, colors.TEXT)
+            surface.blit(rendered, rendered.get_rect(topright=(cx + _COL_W, y)))
+            y += _ROW_STEP
 
     # Detection summary
-    pygame.draw.line(surface, _DIM, (40, 310), (w - 40, 310), 1)
-    total_errors = len(session.ground_truth)
-    found = len(flagged & set(session.ground_truth.keys()))
-    missed = total_errors - found
-    false_pos = len(flagged - set(session.ground_truth.keys()))
-
-    summary_lines = [
-        f"Errors in dataset: {total_errors}",
-        f"Errors found:      {found}   Missed: {missed}   False flags: {false_pos}",
+    pygame.draw.line(surface, colors.LINE, (_MARGIN, 260), (w - _MARGIN, 260), 1)
+    truth = set(session.ground_truth.keys())
+    found = len(flagged & truth)
+    lines = [
+        strings.dq_errors_fmt.format(total=len(truth)),
+        strings.dq_found_fmt.format(
+            found=found, missed=len(truth) - found, false_pos=len(flagged - truth)
+        ),
     ]
-    y = 322
-    for line in summary_lines:
-        s = font_hint.render(line, True, _DIM)
-        surface.blit(s, (40, y))
-        y += 24
+    y = 276
+    for line in lines:
+        surface.blit(font_cell.render(line, True, colors.TEXT_2), (_MARGIN, y))
+        y += _ROW_STEP
 
-    # Bottom hint: player uses ESC to open pause menu and Restart from there
-    esc_hint = (
-        "Press Esc for menu" if strings.language != "pl" else "Naciśnij Esc, aby otworzyć menu"
-    )
-    esc_surf = font_hint.render(esc_hint, True, _DIM)
-    surface.blit(esc_surf, (w // 2 - esc_surf.get_width() // 2, h - 36))
+    draw_key_hints(surface, (w // 2, h - 28), strings.dq_report_hints)

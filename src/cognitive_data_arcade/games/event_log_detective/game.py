@@ -10,32 +10,38 @@ import random
 
 import pygame
 
-# ---------------------------------------------------------------------------
-# Colours
-# ---------------------------------------------------------------------------
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.event_log_detective.scenarios import Option, Scenario
 from cognitive_data_arcade.profile.manager import ProfileManager
+from cognitive_data_arcade.ui.widgets import (
+    KEYCAP_H,
+    KeyItem,
+    draw_callout,
+    draw_eyebrow,
+    draw_key_hints,
+    draw_keycap,
+    draw_mark,
+    wrap_text,
+)
 
-_ACCENT = (243, 156, 18)
-_PANEL_BG = (18, 18, 40)
+_PAD = 24
+_TOP_H = 56
+_FOOTER_GAP = 28  # footer key hints: centre this far above the bottom edge
+_ROW_H = 40
+_DOT_R = 4
+_SEL_BAR_W = 3
+_OPTION_H = 48
+_OPTION_GAP = 8
+_CARD_RADIUS = 12
+_BTN_RADIUS = 9
+_INTRO_W = 760
+_POPUP_W = 600
+_MARK = 14
+_REPORT_LINES = 2
+_MULTIPLIER = {"easy": 1, "medium": 2, "hard": 3}
 
 
 # ---------------------------------------------------------------------------
@@ -86,10 +92,15 @@ class EventLogDetectiveGame(Scene):
         self._option_rects: list[pygame.Rect] = []
         self._popup_is_correct: bool = False
 
-        self._font_title = get_font(48)
-        self._font_body = get_font(30)
-        self._font_option = get_font(32)
-        self._font_hint = get_font(26)
+        self._report_bottom = 0  # y below the last report row, set on each report draw
+
+        self._font_title = get_font_px(24, "semibold")
+        self._font_bar = get_font_px(20, "semibold")
+        self._font_body = get_font_px(16)
+        self._font_text = get_font_px(15)
+        self._font_popup_title = get_font_px(16, "semibold")
+        self._font_row = get_font_px(14)
+        self._font_note = get_font_px(13)
 
     # ------------------------------------------------------------------
     # Scene interface
@@ -129,7 +140,7 @@ class EventLogDetectiveGame(Scene):
         return self._next if self._done else None
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
         if self._state == _State.INTRO:
             self._draw_intro(surface)
         elif self._state == _State.CONFIG_MAP:
@@ -281,7 +292,7 @@ class EventLogDetectiveGame(Scene):
 
     def _score(self) -> tuple[int, int, int]:
         """Return (correct, total, weighted_score)."""
-        multiplier = {"easy": 1, "medium": 2, "hard": 3}.get(self._difficulty, 1)
+        multiplier = _MULTIPLIER.get(self._difficulty, 1)
         total = len(self._scenario.decisions)
         correct = 0
         for i in range(len(self._scenario.decisions)):
@@ -325,270 +336,271 @@ class EventLogDetectiveGame(Scene):
             profile_manager=self._pm,
         )
 
-    def _wrap(self, text: str, max_width: int) -> list[str]:
-        """Word-wrap *text* to fit within *max_width* pixels using _font_body."""
-        lines: list[str] = []
-        for paragraph in text.split("\n"):
-            words = paragraph.split()
-            if not words:
-                lines.append("")
-                continue
-            current = words[0]
-            for word in words[1:]:
-                test = current + " " + word
-                if self._font_body.size(test)[0] < max_width:
-                    current = test
-                else:
-                    lines.append(current)
-                    current = word
-            lines.append(current)
-        return lines
+    def _score_line(self) -> str:
+        correct, total, pts = self._score()
+        names = {
+            "easy": self._strings.level_easy,
+            "medium": self._strings.level_medium,
+            "hard": self._strings.level_hard,
+        }
+        return self._strings.eld_score_fmt.format(
+            correct=correct,
+            total=total,
+            diff=names.get(self._difficulty, self._difficulty),
+            mult=_MULTIPLIER.get(self._difficulty, 1),
+            pts=pts,
+        )
+
+    def _pl(self) -> bool:
+        return self._strings.language == "pl"
 
     # ------------------------------------------------------------------
     # Draw helpers
     # ------------------------------------------------------------------
 
+    def _draw_footer(self, surface: pygame.Surface, items: list[KeyItem]) -> None:
+        w, h = surface.get_size()
+        draw_key_hints(surface, (w // 2, h - _FOOTER_GAP), items)
+
+    def _draw_top_bar(self, surface: pygame.Surface, eyebrow: str, title: str) -> None:
+        w = surface.get_width()
+        pygame.draw.rect(surface, colors.SURFACE, (0, 0, w, _TOP_H))
+        pygame.draw.line(surface, colors.LINE, (0, _TOP_H - 1), (w, _TOP_H - 1))
+        draw_eyebrow(surface, (_PAD, 9), eyebrow)
+        title = fit_text(self._font_bar, title, w - 2 * _PAD)
+        surface.blit(self._font_bar.render(title, True, colors.TEXT), (_PAD, 25))
+
+    def _blit_lines(
+        self,
+        surface: pygame.Surface,
+        lines: list[str],
+        font: pygame.font.Font,
+        color: tuple[int, int, int],
+        x: int,
+        y: int,
+        gap: int = 4,
+    ) -> int:
+        """Blit *lines* top-down from (x, y); returns the y below the last one."""
+        for line in lines:
+            surface.blit(font.render(line, True, color), (x, y))
+            y += font.get_linesize() + gap
+        return y
+
     def _draw_intro(self, surface: pygame.Surface) -> None:
         w, h = surface.get_size()
         sc = self._scenario
-        lang = self._strings.language
+        title = sc.title_pl if self._pl() else sc.title_en
+        intro_text = sc.intro_pl if self._pl() else sc.intro_en
 
-        title = sc.title_pl if lang == "pl" else sc.title_en
-        intro_text = sc.intro_pl if lang == "pl" else sc.intro_en
+        title_surf = self._font_title.render(title, True, colors.TEXT)
+        surface.blit(title_surf, title_surf.get_rect(midtop=(w // 2, 120)))
+        lines = wrap_text(intro_text, self._font_body, _INTRO_W)
+        self._blit_lines(
+            surface, lines, self._font_body, colors.TEXT_2, (w - _INTRO_W) // 2, 180, 8
+        )
 
-        title_surf = self._font_title.render(title, True, _ACCENT)
-        surface.blit(title_surf, (w // 2 - title_surf.get_width() // 2, 80))
-
-        wrapped = self._wrap(intro_text, w - 120)
-        y = 180
-        for line in wrapped:
-            surf = self._font_body.render(line, True, _WHITE)
-            surface.blit(surf, (60, y))
-            y += 36
-
-        if lang == "pl":
-            hint = "Enter / Spacja — dalej"
+        if self._pl():
+            items: list[KeyItem] = [
+                (("Enter", "Spacja"), "dalej"),
+                ("Backspace", "wybór eksperymentu"),
+            ]
         else:
-            hint = "Enter / Space — continue"
-        hint_surf = self._font_hint.render(hint, True, _DIM)
-        surface.blit(hint_surf, (w // 2 - hint_surf.get_width() // 2, h - 50))
+            items = [(("Enter", "Space"), "continue"), ("Backspace", "choose experiment")]
+        self._draw_footer(surface, items)
 
     def _draw_config_map(self, surface: pygame.Surface) -> None:
         w, h = surface.get_size()
         sc = self._scenario
-        lang = self._strings.language
         decisions = sc.decisions
+        done = sum(c is not None for c in self._choices)
+        eyebrow = (
+            f"Decyzje {done} z {len(decisions)}"
+            if self._pl()
+            else f"Decisions {done} of {len(decisions)}"
+        )
+        self._draw_top_bar(surface, eyebrow, sc.title_pl if self._pl() else sc.title_en)
 
-        title = sc.title_pl if lang == "pl" else sc.title_en
-        title_surf = self._font_title.render(title, True, _ACCENT)
-        surface.blit(title_surf, (w // 2 - title_surf.get_width() // 2, 20))
-
-        # Vertical divider
-        divider_x = w // 2
-        pygame.draw.line(surface, _DIM, (divider_x, 70), (divider_x, h - 60), 1)
-
-        # Left panel — decision list
-        left_w = divider_x - 20
-        y = 80
+        # Left: the decision list
+        list_w = w // 2 - _PAD - 12
+        y = _TOP_H + 16
         self._node_rects = []
         for i, dec in enumerate(decisions):
-            label = dec.title_pl if lang == "pl" else dec.title_en
-            if i == self._node_idx:
-                marker = ">"
-                color = _ACCENT
-            elif self._choices[i] is not None:
-                marker = "*"
-                color = _WHITE
+            rect = pygame.Rect(_PAD, y, list_w, _ROW_H)
+            selected = i == self._node_idx
+            if selected:
+                pygame.draw.rect(surface, colors.ACCENT_BG, rect)
+                pygame.draw.rect(surface, colors.ACCENT, (rect.x, rect.y, _SEL_BAR_W, rect.h))
+            dot = (rect.x + 20, rect.centery)
+            if self._choices[i] is not None:
+                pygame.draw.circle(surface, colors.ACCENT_LIGHT, dot, _DOT_R)
             else:
-                marker = "o"
-                color = _DIM
-            row = f"{marker} {label}"
-            surf = self._font_body.render(row, True, color)
-            surface.blit(surf, (20, y))
-            self._node_rects.append(pygame.Rect(20, y, left_w, 34))
-            y += 34
+                pygame.draw.circle(surface, colors.TEXT_3, dot, _DOT_R, 1)
+            label = dec.title_pl if self._pl() else dec.title_en
+            label = fit_text(self._font_body, label, rect.w - 44)
+            color = colors.TEXT if selected else colors.TEXT_2
+            text = self._font_body.render(label, True, color)
+            surface.blit(text, (rect.x + 36, rect.centery - text.get_height() // 2))
+            self._node_rects.append(rect)
+            y += _ROW_H
 
-        # Right panel — context of selected node
+        # Right: the context of the selected decision, on a card
         dec = decisions[self._node_idx]
-        ctx = dec.context_pl if lang == "pl" else dec.context_en
-        ctx_lines = self._wrap(ctx, left_w - 20)
-        y = 80
-        for line in ctx_lines:
-            surf = self._font_body.render(line, True, _WHITE)
-            surface.blit(surf, (divider_x + 10, y))
-            y += 34
+        ctx = dec.context_pl if self._pl() else dec.context_en
+        card_x = w // 2 + 12
+        card_w = w - _PAD - card_x
+        lines = wrap_text(ctx, self._font_text, card_w - 32)
+        line_step = self._font_text.get_linesize() + 4
+        card = pygame.Rect(card_x, _TOP_H + 16, card_w, 48 + len(lines) * line_step + 8)
+        pygame.draw.rect(surface, colors.SURFACE, card, border_radius=_CARD_RADIUS)
+        pygame.draw.rect(surface, colors.LINE, card, 1, border_radius=_CARD_RADIUS)
+        draw_eyebrow(surface, (card.x + 16, card.y + 16), "Kontekst" if self._pl() else "Context")
+        self._blit_lines(surface, lines, self._font_text, colors.TEXT_2, card.x + 16, card.y + 40)
 
-        # Bottom hint
         if self._all_decided():
-            if lang == "pl":
-                hint = "Enter — raport   Backspace — wróć"
-            else:
-                hint = "Enter — report   Backspace — back"
+            items: list[KeyItem] = [
+                ("Enter", "raport" if self._pl() else "report"),
+                ("Backspace", "wybór eksperymentu" if self._pl() else "choose experiment"),
+            ]
         else:
-            if lang == "pl":
-                hint = "↑↓ — wybierz   Enter — decyduj   Backspace — wróć"
-            else:
-                hint = "↑↓ — select   Enter — decide   Backspace — back"
-        hint_surf = self._font_hint.render(hint, True, _DIM)
-        surface.blit(hint_surf, (w // 2 - hint_surf.get_width() // 2, h - 40))
+            items = [
+                ("↑↓", "wybierz" if self._pl() else "select"),
+                ("Enter", "decyduj" if self._pl() else "decide"),
+                ("Backspace", "wybór eksperymentu" if self._pl() else "choose experiment"),
+            ]
+        self._draw_footer(surface, items)
 
     def _draw_decision(self, surface: pygame.Surface) -> None:
         w, h = surface.get_size()
-        sc = self._scenario
-        lang = self._strings.language
-        dec = sc.decisions[self._node_idx]
+        decisions = self._scenario.decisions
+        dec = decisions[self._node_idx]
+        n = len(decisions)
+        eyebrow = (
+            f"Decyzja {self._node_idx + 1} z {n}"
+            if self._pl()
+            else f"Decision {self._node_idx + 1} of {n}"
+        )
+        self._draw_top_bar(surface, eyebrow, dec.title_pl if self._pl() else dec.title_en)
 
-        title = dec.title_pl if lang == "pl" else dec.title_en
-        title_surf = self._font_title.render(title, True, _ACCENT)
-        surface.blit(title_surf, (w // 2 - title_surf.get_width() // 2, 20))
+        ctx = dec.context_pl if self._pl() else dec.context_en
+        lines = wrap_text(ctx, self._font_text, w - 2 * _PAD)
+        y = self._blit_lines(surface, lines, self._font_text, colors.TEXT_2, _PAD, _TOP_H + 20)
+        y += 12
 
-        # Context
-        ctx = dec.context_pl if lang == "pl" else dec.context_en
-        ctx_lines = self._wrap(ctx, w - 80)
-        y = 90
-        for line in ctx_lines:
-            surf = self._font_body.render(line, True, _DIM)
-            surface.blit(surf, (40, y))
-            y += 34
-
-        y += 10
-        # Options
         self._option_rects = []
         for j, opt in enumerate(self._shuffled_options[self._node_idx]):
-            label = opt.label_pl if lang == "pl" else opt.label_en
-            row = f"[{j + 1}] {label}"
-            color = _ACCENT if j == self._option_idx else _WHITE
-            surf = self._font_option.render(row, True, color)
-            surface.blit(surf, (40, y))
-            self._option_rects.append(pygame.Rect(40, y, w - 80, 40))
-            y += 40
+            rect = pygame.Rect(_PAD, y, w - 2 * _PAD, _OPTION_H)
+            selected = j == self._option_idx
+            fill = colors.ACCENT_BG if selected else colors.SURFACE
+            border = colors.ACCENT_LIGHT if selected else colors.LINE
+            pygame.draw.rect(surface, fill, rect, border_radius=_BTN_RADIUS)
+            pygame.draw.rect(surface, border, rect, 1, border_radius=_BTN_RADIUS)
+            cap_y = rect.centery - KEYCAP_H // 2
+            cap = draw_keycap(surface, (rect.x + 14, cap_y), str(j + 1))
+            label = opt.label_pl if self._pl() else opt.label_en
+            label = fit_text(self._font_body, label, rect.right - cap.right - 26)
+            text = self._font_body.render(label, True, colors.TEXT)
+            surface.blit(text, (cap.right + 12, rect.centery - text.get_height() // 2))
+            self._option_rects.append(rect)
+            y += _OPTION_H + _OPTION_GAP
 
-        # Medium hint toggle
+        items: list[KeyItem] = [
+            ("↑↓", "wybór" if self._pl() else "select"),
+            ("Enter", "zatwierdź" if self._pl() else "confirm"),
+        ]
         if self._difficulty == "medium":
-            hint_key_surf = self._font_hint.render(self._strings.eld_hint_key, True, _DIM)
-            surface.blit(hint_key_surf, (w // 2 - hint_key_surf.get_width() // 2, h - 80))
-
+            items.append(self._strings.eld_hint_key)
             if self._hint_visible:
-                hint_text = dec.hint_medium_pl if lang == "pl" else dec.hint_medium_en
-                hint_lines = self._wrap(hint_text, w - 80)
-                hy = h - 80 - len(hint_lines) * 28 - 10
-                for line in hint_lines:
-                    surf = self._font_hint.render(line, True, _WHITE)
-                    surface.blit(surf, (40, hy))
-                    hy += 28
-
-        if lang == "pl":
-            back_hint = "Backspace — wróć do mapy   Esc — pauza"
-        else:
-            back_hint = "Backspace — back to map   Esc — pause"
-        back_surf = self._font_hint.render(back_hint, True, _DIM)
-        surface.blit(back_surf, (w // 2 - back_surf.get_width() // 2, h - 40))
+                hint_text = dec.hint_medium_pl if self._pl() else dec.hint_medium_en
+                font = get_font_px(14)
+                n_lines = len(wrap_text(hint_text, font, w - 2 * _PAD - 24))
+                callout_h = n_lines * (font.get_height() + 2) + 20
+                rect = pygame.Rect(_PAD, h - 56 - callout_h, w - 2 * _PAD, callout_h)
+                draw_callout(surface, rect, hint_text)
+        items += [
+            ("Backspace", "wróć do mapy" if self._pl() else "back to the map"),
+            ("Esc", "pauza" if self._pl() else "pause"),
+        ]
+        self._draw_footer(surface, items)
 
     def _draw_popup(self, surface: pygame.Surface) -> None:
         w, h = surface.get_size()
-        lang = self._strings.language
         dec = self._scenario.decisions[self._node_idx]
         opt = self._shuffled_options[self._node_idx][self._option_idx]
 
-        label = opt.label_pl if lang == "pl" else opt.label_en
+        label = opt.label_pl if self._pl() else opt.label_en
         if self._popup_is_correct:
             title_text = self._strings.eld_correct_choice_fmt.format(label=label)
-            title_color = _GREEN
-            body = dec.report_pl if lang == "pl" else dec.report_en
+            title_color, border = colors.DONE, colors.DONE
+            body = dec.report_pl if self._pl() else dec.report_en
         else:
             title_text = self._strings.eld_consequence_fmt.format(label=label)
-            title_color = _ACCENT
-            body = opt.consequence_easy_pl if lang == "pl" else opt.consequence_easy_en
+            title_color, border = colors.TEXT, colors.ACCENT_BORDER
+            body = opt.consequence_easy_pl if self._pl() else opt.consequence_easy_en
 
-        # Auto-size box to fit text content
-        box_w = min(560, w - 60)
-        wrapped = self._wrap(body, box_w - 40)
-        line_h = 28
-        box_h = 60 + len(wrapped) * line_h + 44  # title + body lines + footer
-        box_h = max(box_h, 160)
-        box_x = w // 2 - box_w // 2
-        box_y = h // 2 - box_h // 2
+        box_w = min(_POPUP_W, w - 60)
+        text_w = box_w - 2 * _PAD
+        lines = wrap_text(body, self._font_text, text_w)
+        line_step = self._font_text.get_linesize() + 4
+        title_h = self._font_popup_title.get_linesize()
+        box_h = _PAD + title_h + 12 + len(lines) * line_step + 16 + 20 + _PAD
+        box = pygame.Rect(0, 0, box_w, box_h)
+        box.center = (w // 2, h // 2)
 
-        # Semi-transparent overlay
         overlay = pygame.Surface((w, h), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 160))
+        overlay.fill((*colors.CANVAS, 160))
         surface.blit(overlay, (0, 0))
+        pygame.draw.rect(surface, colors.SURFACE, box, border_radius=_CARD_RADIUS)
+        pygame.draw.rect(surface, border, box, 2, border_radius=_CARD_RADIUS)
 
-        pygame.draw.rect(surface, _PANEL_BG, (box_x, box_y, box_w, box_h), border_radius=8)
-        border_color = _GREEN if self._popup_is_correct else _ACCENT
-        pygame.draw.rect(surface, border_color, (box_x, box_y, box_w, box_h), 2, border_radius=8)
-
-        title_surf = self._font_body.render(title_text, True, title_color)
-        surface.blit(title_surf, (box_x + 20, box_y + 18))
-
-        cy = box_y + 54
-        for line in wrapped:
-            surf = self._font_hint.render(line, True, _WHITE)
-            surface.blit(surf, (box_x + 20, cy))
-            cy += line_h
-
-        confirm_surf = self._font_hint.render(self._strings.eld_confirm_hint, True, _DIM)
-        surface.blit(
-            confirm_surf,
-            (box_x + box_w // 2 - confirm_surf.get_width() // 2, box_y + box_h - 30),
+        title_text = fit_text(self._font_popup_title, title_text, text_w)
+        title_surf = self._font_popup_title.render(title_text, True, title_color)
+        surface.blit(title_surf, (box.x + _PAD, box.y + _PAD))
+        y = box.y + _PAD + title_h + 12
+        self._blit_lines(surface, lines, self._font_text, colors.TEXT_2, box.x + _PAD, y)
+        draw_key_hints(
+            surface, (box.centerx, box.bottom - _PAD - 10), self._strings.eld_confirm_hint
         )
 
     def _draw_report(self, surface: pygame.Surface) -> None:
         w, h = surface.get_size()
-        lang = self._strings.language
         sc = self._scenario
 
-        title_surf = self._font_title.render(self._strings.eld_report_title, True, _ACCENT)
-        surface.blit(title_surf, (w // 2 - title_surf.get_width() // 2, 20))
+        title = self._font_title.render(self._strings.eld_report_title, True, colors.TEXT)
+        surface.blit(title, title.get_rect(midtop=(w // 2, 24)))
+        score = self._font_body.render(self._score_line(), True, colors.TEXT)
+        surface.blit(score, score.get_rect(midtop=(w // 2, 64)))
+        pygame.draw.line(surface, colors.LINE, (40, 96), (w - 40, 96), 1)
 
-        correct, total, pts = self._score()
-        mult = {"easy": 1, "medium": 2, "hard": 3}.get(self._difficulty, 1)
-        diff_label = self._difficulty
-        score_text = self._strings.eld_score_fmt.format(
-            correct=correct, total=total, diff=diff_label, mult=mult, pts=pts
-        )
-        score_surf = self._font_body.render(score_text, True, _WHITE)
-        surface.blit(score_surf, (w // 2 - score_surf.get_width() // 2, 80))
-
-        # Horizontal divider
-        pygame.draw.line(surface, _DIM, (40, 120), (w - 40, 120), 1)
-
-        # Use a tighter layout so 7 decisions fit in 768px:
-        # header ~28px + explanation lines ~20px each + gap 4px
-        y = 130
+        text_x = 40 + _MARK + 10
+        text_w = w - 40 - text_x
+        y = 108
         for i, dec in enumerate(sc.decisions):
             choice = self._choices[i]
             if choice is None:
                 continue
             opt = self._shuffled_options[i][choice]
-            is_ok = opt.is_correct
+            ok = opt.is_correct
+            row_h = self._font_row.get_linesize()
+            draw_mark(surface, pygame.Rect(40, y + (row_h - _MARK) // 2, _MARK, _MARK), ok)
+            dec_title = dec.title_pl if self._pl() else dec.title_en
+            opt_label = opt.label_pl if self._pl() else opt.label_en
+            row = fit_text(self._font_row, f"{dec_title}: {opt_label}", text_w)
+            surface.blit(self._font_row.render(row, True, colors.TEXT), (text_x, y))
+            y += row_h + 2
 
-            marker = "OK" if is_ok else "X!"
-            marker_color = _GREEN if is_ok else _RED
-            marker_surf = self._font_hint.render(marker, True, marker_color)
-            surface.blit(marker_surf, (20, y + 2))
-
-            dec_title = dec.title_pl if lang == "pl" else dec.title_en
-            opt_label = opt.label_pl if lang == "pl" else opt.label_en
-            row_text = f"{dec_title}: {opt_label}"
-            row_surf = self._font_hint.render(row_text, True, _WHITE)
-            surface.blit(row_surf, (62, y))
-            y += 22
-
-            # Wrong choice: show specific consequence; correct: show report explanation
-            if is_ok:
-                explanation = dec.report_pl if lang == "pl" else dec.report_en
+            # Wrong choice: its specific consequence; correct: the report explanation
+            report = dec.report_pl if self._pl() else dec.report_en
+            if ok:
+                explanation = report
             else:
-                explanation = (
-                    opt.consequence_easy_pl if lang == "pl" else opt.consequence_easy_en
-                ) or (dec.report_pl if lang == "pl" else dec.report_en)
-            exp_lines = self._wrap(explanation, w - 90)
-            for line in exp_lines[:2]:  # at most 2 lines per decision to save space
-                surf = self._font_hint.render(line, True, _DIM)
-                surface.blit(surf, (62, y))
-                y += 20
-            y += 4
+                consequence = opt.consequence_easy_pl if self._pl() else opt.consequence_easy_en
+                explanation = consequence or report
+            lines = wrap_text(explanation, self._font_note, text_w)
+            if len(lines) > _REPORT_LINES:
+                rest = " ".join(lines[_REPORT_LINES - 1 :])
+                lines = [*lines[: _REPORT_LINES - 1], fit_text(self._font_note, rest, text_w)]
+            y = self._blit_lines(surface, lines, self._font_note, colors.TEXT_2, text_x, y, 1)
+            y += 8
+        self._report_bottom = y
 
-        # Bottom hint
-        hint_surf = self._font_hint.render(self._strings.eld_play_again, True, _DIM)
-        surface.blit(hint_surf, (w // 2 - hint_surf.get_width() // 2, h - 40))
+        self._draw_footer(surface, list(self._strings.eld_play_again))

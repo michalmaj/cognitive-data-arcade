@@ -94,3 +94,17 @@ def test_mouse_click_sets_done_and_returns_back() -> None:
 def test_not_done_before_any_event() -> None:
     scene = _make_scene()
     assert scene.next_scene() is None
+
+
+def test_reflection_draws_one_back_hint() -> None:
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    pygame.init()
+    with _patched():
+        scene = _make_scene(PL)
+        canvas = TracingCanvas(CANVAS_SIZE)
+        scene.draw(canvas)
+    texts = [b.text for b in canvas.blits]
+    # A key hint draws the keycap and its caption as two blits; one hint has one "Esc".
+    assert sum("Esc" in t for t in texts) == 1
+    assert sum("wróć" in t for t in texts) == 1

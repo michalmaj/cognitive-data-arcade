@@ -5,30 +5,25 @@ from pathlib import Path
 
 import pygame
 
+from cognitive_data_arcade.data.lesson_catalogue import lesson_by_num, lesson_label
 from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.badges import SessionResult
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _HIGHLIGHT_COLOR,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _TITLE_COLOR,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.i18n import Strings, level_title
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.profile.manager import Profile, ProfileManager
+from cognitive_data_arcade.ui.widgets import (
+    CHIP_H,
+    KeyItem,
+    draw_eyebrow,
+    draw_key_hints,
+    eyebrow_size,
+)
 
-_BANNER_BG = (26, 26, 62)
-_ITEM_COLOR = (160, 160, 160)
-_SP_COLOR = (39, 174, 96)
-_ACCENT_COLOR = (52, 152, 219)
-_DIM_COLOR = colors.DIM
-_PANEL_BG = (18, 18, 42)
-_BORDER_COLOR = (42, 42, 80)
-_LEVEL_COLOR = (192, 132, 252)
+_TILE_W, _TILE_H, _TILE_GAP, _TILE_Y = 240, 100, 20, 164
+_TILE_RADIUS = 12
+_FOOTER_Y = 740
+_BANNER_RADIUS = 9
 
 # Maps SessionResult.task_name → lesson number for completion tracking.
 # L03 (event_log_detective) is handled separately in EventLogLevelScene.
@@ -64,6 +59,9 @@ _TASK_LESSON_MAP: dict[str, int] = {
     "you_were_the_dataset": 31,
     "architects_trial": 32,
 }
+
+# Tasks whose summary names their lesson but whose completion is tracked elsewhere.
+_TITLE_ONLY_TASKS: dict[str, int] = {"event_log_detective": 3}
 
 _REFLECTION_TASK_MAP: dict[str, tuple[str, str]] = {
     "big_data_map": ("lesson_01", "REFLECTION"),
@@ -119,11 +117,6 @@ class SessionSummaryScene(Scene):
         lesson_num = _TASK_LESSON_MAP.get(session.task_name)
         if lesson_num is not None:
             profile_manager.complete_lesson(lesson_num)
-        self._font_sm = get_font(24)
-        self._font_title = get_font(56)
-        self._font_sub = get_font(30)
-        self._font_stat = get_font(52)
-        self._font_hint = get_font(26)
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -194,118 +187,96 @@ class SessionSummaryScene(Scene):
 
         return ReflectionScene(reflection, self._strings, back_scene=back)
 
+    def _eyebrow_text(self) -> str | None:
+        task = self._session.task_name
+        num = _TASK_LESSON_MAP.get(task, _TITLE_ONLY_TASKS.get(task))
+        lesson = lesson_by_num(num)
+        if num is None or lesson is None:
+            return None
+        return f"{self._strings.menu_lesson_prefix} {lesson_label(num)} · {lesson.name}"
+
+    def _avg_rt_text(self) -> str:
+        avg = self._session.avg_reaction_time_ms
+        return "—" if avg <= 0 else f"{avg:.0f} ms"
+
+    def _footer_items(self) -> list[KeyItem]:
+        items: list[KeyItem] = list(self._strings.summary_key_hints)
+        if self._csv_path is not None:
+            items.append(self._strings.summary_key_analysis)
+        return items
+
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
         w = surface.get_width()
-        h = surface.get_height()
+        cx = w // 2
 
-        # Lesson tag
-        tag = self._font_sm.render(self._session.task_name, True, _DIM_COLOR)
-        surface.blit(tag, (w // 2 - tag.get_width() // 2, 28))
+        eyebrow = self._eyebrow_text()
+        if eyebrow is not None:
+            draw_eyebrow(surface, (cx - eyebrow_size(eyebrow)[0] // 2, 32), eyebrow)
 
-        # Title
-        title = self._font_title.render(self._strings.session_complete, True, _TITLE_COLOR)
-        surface.blit(title, (w // 2 - title.get_width() // 2, 52))
+        title = get_font_px(32, "semibold").render(
+            self._strings.session_complete, True, colors.TEXT
+        )
+        surface.blit(title, (cx - title.get_width() // 2, 54))
+        sub = get_font_px(16).render(self._strings.session_subtitle, True, colors.TEXT_2)
+        surface.blit(sub, (cx - sub.get_width() // 2, 102))
+        pygame.draw.line(surface, colors.LINE, (100, 140), (w - 100, 140))
 
-        # Subtitle
-        sub = self._font_sub.render(self._strings.session_subtitle, True, _ITEM_COLOR)
-        surface.blit(sub, (w // 2 - sub.get_width() // 2, 110))
-
-        # Divider
-        pygame.draw.line(surface, _BORDER_COLOR, (100, 146), (w - 100, 146))
-
-        # Stats row
         stats = [
             (
                 self._strings.label_arcade_points,
                 f"+{self._session.arcade_points_earned}",
-                _HIGHLIGHT_COLOR,
+                colors.ACCENT_LIGHT,
             ),
-            (
-                self._strings.label_accuracy,
-                f"{self._session.accuracy:.0%}",
-                _ACCENT_COLOR,
-            ),
-            (
-                self._strings.label_avg_rt,
-                f"{self._session.avg_reaction_time_ms:.0f} ms",
-                _ITEM_COLOR,
-            ),
+            (self._strings.label_accuracy, f"{self._session.accuracy:.0%}", colors.TEXT),
+            (self._strings.label_avg_rt, self._avg_rt_text(), colors.TEXT),
         ]
-        box_w, box_h = 240, 100
-        gap = 20
-        total_box_w = 3 * box_w + 2 * gap
-        box_x0 = (w - total_box_w) // 2
-        box_y = 160
-
+        x0 = (w - (3 * _TILE_W + 2 * _TILE_GAP)) // 2
+        label_font = get_font_px(13)
+        value_font = get_font_px(32, "semibold")
         for i, (label, value, color) in enumerate(stats):
-            bx = box_x0 + i * (box_w + gap)
-            pygame.draw.rect(surface, _PANEL_BG, (bx, box_y, box_w, box_h), border_radius=6)
-            pygame.draw.rect(surface, _BORDER_COLOR, (bx, box_y, box_w, box_h), 1, border_radius=6)
-            lbl = self._font_sm.render(label, True, _DIM_COLOR)
-            surface.blit(lbl, (bx + box_w // 2 - lbl.get_width() // 2, box_y + 10))
-            val = self._font_stat.render(value, True, color)
-            surface.blit(val, (bx + box_w // 2 - val.get_width() // 2, box_y + 38))
+            tile = pygame.Rect(x0 + i * (_TILE_W + _TILE_GAP), _TILE_Y, _TILE_W, _TILE_H)
+            pygame.draw.rect(surface, colors.SURFACE, tile, border_radius=_TILE_RADIUS)
+            pygame.draw.rect(surface, colors.LINE, tile, 1, border_radius=_TILE_RADIUS)
+            lbl = label_font.render(label, True, colors.TEXT_3)
+            surface.blit(lbl, (tile.centerx - lbl.get_width() // 2, tile.y + 16))
+            val = value_font.render(value, True, color)
+            surface.blit(val, (tile.centerx - val.get_width() // 2, tile.y + 40))
 
-        # Badges section
-        section_y = box_y + box_h + 22
-        lbl_new = self._font_sm.render(self._strings.label_new_badges, True, _DIM_COLOR)
-        surface.blit(lbl_new, (box_x0, section_y))
+        section_y = _TILE_Y + _TILE_H + 28
+        draw_eyebrow(surface, (x0, section_y), self._strings.label_new_badges)
         section_y += 24
-
+        chip_font = get_font_px(14)
         if self._new_badge_ids:
-            pill_x = box_x0
+            right = w - x0
+            chip_x = x0
             for bid in self._new_badge_ids:
                 name = self._strings.badge_names.get(bid, bid)
-                pill_surf = self._font_sm.render(f"★ {name}", True, _HIGHLIGHT_COLOR)
-                pill_w = pill_surf.get_width() + 20
-                pill_h = 28
-                pygame.draw.rect(
-                    surface,
-                    _PANEL_BG,
-                    (pill_x, section_y, pill_w, pill_h),
-                    border_radius=14,
-                )
-                pygame.draw.rect(
-                    surface,
-                    _HIGHLIGHT_COLOR,
-                    (pill_x, section_y, pill_w, pill_h),
-                    1,
-                    border_radius=14,
-                )
-                surface.blit(pill_surf, (pill_x + 10, section_y + 5))
-                pill_x += pill_w + 10
+                text = chip_font.render(f"★ {name}", True, colors.PUZZLE)
+                chip = pygame.Rect(chip_x, section_y, text.get_width() + 24, CHIP_H)
+                if chip.right > right and chip_x > x0:
+                    section_y += CHIP_H + 8
+                    chip.topleft = (x0, section_y)
+                pygame.draw.rect(surface, colors.SURFACE, chip, border_radius=CHIP_H // 2)
+                pygame.draw.rect(surface, colors.PUZZLE, chip, 1, border_radius=CHIP_H // 2)
+                surface.blit(text, (chip.x + 12, chip.centery - text.get_height() // 2))
+                chip_x = chip.right + 10
         else:
-            no_badge = self._font_sm.render(self._strings.label_no_new_badges, True, _DIM_COLOR)
-            surface.blit(no_badge, (box_x0, section_y))
+            none = chip_font.render(self._strings.label_no_new_badges, True, colors.TEXT_3)
+            surface.blit(none, (x0, section_y))
 
-        # Level-up banner (conditional)
         before_total = self._profile_before.arcade_points + self._profile_before.science_points
         after_total = self._profile_after.arcade_points + self._profile_after.science_points
         before_lvl = level_title(before_total, self._strings)
         after_lvl = level_title(after_total, self._strings)
-
-        banner_y = section_y + 46
         if before_lvl != after_lvl:
-            banner_rect = pygame.Rect(100, banner_y, w - 200, 44)
-            pygame.draw.rect(surface, _BANNER_BG, banner_rect, border_radius=6)
-            pygame.draw.rect(surface, _LEVEL_COLOR, banner_rect, 1, border_radius=6)
-            lvl_text = f"★  {self._strings.label_level_up}  {before_lvl}  →  {after_lvl}"
-            lvl_surf = self._font_sm.render(lvl_text, True, _LEVEL_COLOR)
-            surface.blit(lvl_surf, (w // 2 - lvl_surf.get_width() // 2, banner_y + 13))
+            banner = pygame.Rect(100, section_y + CHIP_H + 24, w - 200, 44)
+            pygame.draw.rect(surface, colors.ACCENT_BG, banner, border_radius=_BANNER_RADIUS)
+            pygame.draw.rect(surface, colors.ACCENT_BORDER, banner, 1, border_radius=_BANNER_RADIUS)
+            level_up = f"★  {self._strings.label_level_up}  {before_lvl} → {after_lvl}"
+            lvl = get_font_px(15, "medium").render(level_up, True, colors.ACCENT_LIGHT)
+            surface.blit(
+                lvl, (banner.centerx - lvl.get_width() // 2, banner.centery - lvl.get_height() // 2)
+            )
 
-        # Footer hints
-        hints = [
-            (self._strings.hint_space, _TITLE_COLOR),
-            (self._strings.hint_p, _ITEM_COLOR),
-            (self._strings.hint_esc, _ITEM_COLOR),
-        ]
-        if self._csv_path is not None:
-            hints.append((self._strings.analysis_hint_s, _HIGHLIGHT_COLOR))
-        hint_y = h - 40
-        hint_total = sum(self._font_hint.size(t)[0] for t, _ in hints) + 60
-        hint_x = (w - hint_total) // 2
-        for hint_text, hint_color in hints:
-            hs = self._font_hint.render(hint_text, True, hint_color)
-            surface.blit(hs, (hint_x, hint_y))
-            hint_x += hs.get_width() + 30
+        draw_key_hints(surface, (cx, _FOOTER_Y), self._footer_items())

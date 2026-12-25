@@ -7,33 +7,24 @@ from pathlib import Path
 
 import pygame
 
-from cognitive_data_arcade.engine import audio
+from cognitive_data_arcade.engine import audio, colors
 from cognitive_data_arcade.engine.badges import BadgeEngine, SessionResult
-
-# ── colours ──────────────────────────────────────────────────────────────────
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.engine.storage import write_trial
 from cognitive_data_arcade.games.reaction_time.config import ReactionTimeConfig
 from cognitive_data_arcade.profile.manager import ProfileManager
+from cognitive_data_arcade.ui.widgets import draw_key_hints
 
-_TARGET_OFF = (30, 30, 60)
-_TARGET_ON = (243, 156, 18)
-_DIM_BORDER = (42, 42, 80)
-_BRIGHT_BORDER = (243, 156, 18)
+# ── stimulus ──────────────────────────────────────────────────────────────────
+# The experiment stimulus keeps its exact colours (exempt from the token rule).
+_STIM_TARGET_OFF = (30, 30, 60)
+_STIM_TARGET_ON = (243, 156, 18)
+_STIM_BORDER_DIM = (42, 42, 80)
+_STIM_BORDER_ON = (243, 156, 18)
+_STIM_GLOW_OUTER = (80, 40, 0)
+_STIM_GLOW_INNER = (160, 80, 0)
 
 # ── layout ────────────────────────────────────────────────────────────────────
 _W, _H = 1024, 768
@@ -41,7 +32,9 @@ _TARGET_CX, _TARGET_CY = _W // 2, _H // 2
 _TARGET_R = 35
 _DISTRACTOR_POSITIONS = [(280, 220), (744, 240), (480, 580)]
 _PROGRESS_H = 4
-_FOOTER_H = 30
+_FOOTER_Y = _H - 28
+_FIX_HALF = 10  # fixation cross arm, px from the centre
+_FIX_W = 2
 
 
 class _Phase(enum.Enum):
@@ -111,10 +104,11 @@ class ReactionTimeGame(Scene):
         self._next_cache: Scene | None = None
 
         pygame.font.init()
-        self._font_sm = get_font(26)
-        self._font_med = get_font(36)
-        self._font_lg = get_font(72)
-        self._font_hint = get_font(24)
+        self._font_counter = get_font_px(14, "medium")
+        self._font_body = get_font_px(20)
+        self._font_warn = get_font_px(24, "semibold")
+        self._font_rt = get_font_px(48, "semibold")
+        self._font_count = get_font_px(64, "semibold")
 
     # ── Scene interface ───────────────────────────────────────────────────────
 
@@ -261,7 +255,7 @@ class ReactionTimeGame(Scene):
     # ── draw ─────────────────────────────────────────────────────────────────
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
         w, h = surface.get_size()
         if self._phase == _Phase.INSTRUCTIONS:
             self._draw_instructions(surface, w, h)
@@ -278,20 +272,32 @@ class ReactionTimeGame(Scene):
         elif self._phase == _Phase.BETWEEN_BLOCKS:
             self._draw_between_blocks(surface, w, h)
 
+    def _blit_centred(
+        self,
+        surface: pygame.Surface,
+        font: pygame.font.Font,
+        text: str,
+        color: tuple[int, int, int],
+        cy: int,
+    ) -> None:
+        rendered = font.render(text, True, color)
+        surface.blit(rendered, rendered.get_rect(center=(surface.get_width() // 2, cy)))
+
     def _draw_instructions(self, surface: pygame.Surface, w: int, h: int) -> None:
         lines = self._strings.rt_instructions.split("\n")
-        y = h // 2 - len(lines) * 22
-        for line in lines:
+        step = self._font_body.get_linesize() + 12
+        y = h // 2 - (len(lines) * step) // 2
+        for i, line in enumerate(lines):
             if line:
-                surf = self._font_med.render(line, True, _WHITE)
-                surface.blit(surf, (w // 2 - surf.get_width() // 2, y))
-            y += 44
-        hint = self._font_hint.render(self._strings.hint_space, True, _DIM)
-        surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 28))
+                color = colors.TEXT if i == 0 else colors.TEXT_2
+                self._blit_centred(surface, self._font_body, line, color, y + step // 2)
+            y += step
+        key = "Spacja" if self._strings.language == "pl" else "Space"
+        caption = "zacznij" if self._strings.language == "pl" else "start"
+        draw_key_hints(surface, (w // 2, _FOOTER_Y), [(key, caption)])
 
     def _draw_countdown(self, surface: pygame.Surface, w: int, h: int) -> None:
-        surf = self._font_lg.render(str(self._countdown_val), True, _TARGET_ON)
-        surface.blit(surf, (w // 2 - surf.get_width() // 2, h // 2 - surf.get_height() // 2))
+        self._blit_centred(surface, self._font_count, str(self._countdown_val), colors.TEXT, h // 2)
 
     def _draw_game_frame(
         self, surface: pygame.Surface, w: int, h: int, stimulus_on: bool = False
@@ -299,55 +305,57 @@ class ReactionTimeGame(Scene):
         # Progress bar
         done = self._trial_index
         total = self._config.num_trials
-        pygame.draw.rect(surface, _DIM_BORDER, (0, 0, w, _PROGRESS_H))
+        pygame.draw.rect(surface, colors.SURFACE_2, (0, 0, w, _PROGRESS_H))
         if total > 0:
             fill = int(w * done / total)
-            pygame.draw.rect(surface, _TARGET_ON, (0, 0, fill, _PROGRESS_H))
+            pygame.draw.rect(surface, colors.ACCENT, (0, 0, fill, _PROGRESS_H))
 
         # Trial counter
-        label = self._font_sm.render(f"trial {self._trial_index + 1} / {total}", True, _DIM)
-        surface.blit(label, (14, _PROGRESS_H + 6))
-
-        # Fixation cross (hidden during stimulus)
-        if not stimulus_on:
-            fix = self._font_med.render("+", True, (60, 60, 100))
-            surface.blit(
-                fix,
-                (_TARGET_CX - fix.get_width() // 2, _TARGET_CY - fix.get_height() // 2),
-            )
+        counter = self._strings.rt_trial_fmt.format(n=self._trial_index + 1, total=total)
+        label = self._font_counter.render(counter, True, colors.TEXT_2)
+        surface.blit(label, (16, _PROGRESS_H + 10))
 
         # Distractor circles
         for dx, dy in _DISTRACTOR_POSITIONS:
-            pygame.draw.circle(surface, _TARGET_OFF, (dx, dy), _TARGET_R)
-            pygame.draw.circle(surface, _DIM_BORDER, (dx, dy), _TARGET_R, 1)
+            pygame.draw.circle(surface, _STIM_TARGET_OFF, (dx, dy), _TARGET_R)
+            pygame.draw.circle(surface, _STIM_BORDER_DIM, (dx, dy), _TARGET_R, 1)
 
         # Target circle
+        centre = (_TARGET_CX, _TARGET_CY)
         if stimulus_on:
-            pygame.draw.circle(surface, (80, 40, 0), (_TARGET_CX, _TARGET_CY), _TARGET_R + 14)
-            pygame.draw.circle(surface, (160, 80, 0), (_TARGET_CX, _TARGET_CY), _TARGET_R + 7)
-            pygame.draw.circle(surface, _TARGET_ON, (_TARGET_CX, _TARGET_CY), _TARGET_R)
-            pygame.draw.circle(surface, _BRIGHT_BORDER, (_TARGET_CX, _TARGET_CY), _TARGET_R, 2)
+            pygame.draw.circle(surface, _STIM_GLOW_OUTER, centre, _TARGET_R + 14)
+            pygame.draw.circle(surface, _STIM_GLOW_INNER, centre, _TARGET_R + 7)
+            pygame.draw.circle(surface, _STIM_TARGET_ON, centre, _TARGET_R)
+            pygame.draw.circle(surface, _STIM_BORDER_ON, centre, _TARGET_R, 2)
         else:
-            pygame.draw.circle(surface, _TARGET_OFF, (_TARGET_CX, _TARGET_CY), _TARGET_R)
-            pygame.draw.circle(surface, _DIM_BORDER, (_TARGET_CX, _TARGET_CY), _TARGET_R, 1)
+            pygame.draw.circle(surface, _STIM_TARGET_OFF, centre, _TARGET_R)
+            pygame.draw.circle(surface, _STIM_BORDER_DIM, centre, _TARGET_R, 1)
+            # Fixation cross on top of the unlit target (hidden during the stimulus)
+            cx, cy = centre
+            pygame.draw.line(
+                surface, colors.TEXT_3, (cx - _FIX_HALF, cy), (cx + _FIX_HALF, cy), _FIX_W
+            )
+            pygame.draw.line(
+                surface, colors.TEXT_3, (cx, cy - _FIX_HALF), (cx, cy + _FIX_HALF), _FIX_W
+            )
 
         # Early press warning
         if self._early_press:
-            warn = self._font_med.render(self._strings.rt_too_early, True, _RED)
-            surface.blit(warn, (w // 2 - warn.get_width() // 2, _TARGET_CY + 80))
+            self._blit_centred(
+                surface, self._font_warn, self._strings.rt_too_early, colors.ERROR, _TARGET_CY + 90
+            )
 
         # Footer hint
-        hint = self._font_hint.render(self._strings.rt_hint_space, True, _DIM)
-        surface.blit(hint, (w // 2 - hint.get_width() // 2, h - _FOOTER_H))
+        draw_key_hints(surface, (w // 2, _FOOTER_Y), [self._strings.rt_key_react])
 
     def _draw_feedback(self, surface: pygame.Surface, w: int, h: int) -> None:
         if self._last_rt is not None:
-            text, color = f"{self._last_rt:.0f} ms", _TARGET_ON
+            text, font, color = f"{self._last_rt:.0f} ms", self._font_rt, colors.TEXT
         else:
-            text, color = self._strings.rt_too_slow, _RED
-        surf = self._font_lg.render(text, True, color)
-        surface.blit(surf, (w // 2 - surf.get_width() // 2, _TARGET_CY + 90))
+            text, font, color = self._strings.rt_too_slow, self._font_warn, colors.ERROR
+        self._blit_centred(surface, font, text, color, _TARGET_CY + 110)
 
     def _draw_between_blocks(self, surface: pygame.Surface, w: int, h: int) -> None:
-        surf = self._font_med.render(self._strings.rt_between_blocks, True, _WHITE)
-        surface.blit(surf, (w // 2 - surf.get_width() // 2, h // 2 - surf.get_height() // 2))
+        self._blit_centred(
+            surface, self._font_body, self._strings.rt_between_blocks, colors.TEXT_2, h // 2
+        )

@@ -3,22 +3,19 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
+from cognitive_data_arcade.engine.i18n import EN, Strings
 from cognitive_data_arcade.games.data_cleaning.generator import DataRow
+from cognitive_data_arcade.ui.widgets import KEYCAP_H, draw_key_hints, draw_keycap
 
-_BORDER = (60, 60, 100)
+_BOX_W = 600
+_PAD = 24
+_OPTION_H = 44
+_OPTION_GAP = 8
+_RADIUS = 12
+_OPTION_RADIUS = 9
+_FIX_ORDER = ("delete", "median", "fix_format", "keep")
 
 
 class DecisionPopup:
@@ -27,15 +24,16 @@ class DecisionPopup:
     has_format_fix=True replaces 'median' with 'fix_format' in the choice list.
     """
 
-    def __init__(self, row: DataRow, *, has_format_fix: bool) -> None:
+    def __init__(self, row: DataRow, *, has_format_fix: bool, strings: Strings = EN) -> None:
         self._row = row
+        self._strings = strings
         if has_format_fix:
             self._choices = ["delete", "fix_format", "keep"]
         else:
             self._choices = ["delete", "median", "keep"]
         self._cursor = 0
-        self._font_body = get_font(28)
-        self._font_hint = get_font(22)
+        self._font_body = get_font_px(16)
+        self._font_row = get_font_px(14)
 
     def handle_keydown(self, key: int) -> str | None:
         """
@@ -57,52 +55,52 @@ class DecisionPopup:
             return self._choices[self._cursor]
         return None
 
-    def draw(self, surface: pygame.Surface) -> None:
+    def _labels(self) -> list[str]:
+        """The label of each offered fix, in the order they are listed."""
+        names = dict(zip(_FIX_ORDER, self._strings.dq_fix_labels, strict=True))
+        return [names[choice] for choice in self._choices]
+
+    def draw(self, surface: pygame.Surface) -> pygame.Rect:
+        """Draw the popup centred on *surface*; returns the panel rect."""
         w, h = surface.get_size()
-        box_w, box_h = 520, 240
-        box_x = w // 2 - box_w // 2
-        box_y = h // 2 - box_h // 2
+        n = len(self._choices)
+        box_h = _PAD + 18 + 16 + n * (_OPTION_H + _OPTION_GAP) + 8 + 20 + _PAD
+        box = pygame.Rect(0, 0, _BOX_W, box_h)
+        box.center = (w // 2, h // 2)
 
-        # Semi-transparent overlay
         overlay = pygame.Surface((w, h), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 160))
+        overlay.fill((*colors.CANVAS, 160))
         surface.blit(overlay, (0, 0))
+        pygame.draw.rect(surface, colors.SURFACE, box, border_radius=_RADIUS)
+        pygame.draw.rect(surface, colors.LINE, box, 1, border_radius=_RADIUS)
 
-        pygame.draw.rect(surface, _BG, (box_x, box_y, box_w, box_h), border_radius=8)
-        pygame.draw.rect(surface, _BORDER, (box_x, box_y, box_w, box_h), 2, border_radius=8)
-
-        # Row values
         row = self._row
-        rt_str = f"{row.rt_ms:.1f}" if row.rt_ms is not None else "None"
-        acc_str = f"{row.accuracy:.2f}" if row.accuracy is not None else "None"
-        info = (
-            f"Participant {row.participant_id}  Session {row.session}  "
-            f"Trial {row.trial}  |  RT: {rt_str}  Accuracy: {acc_str}"
+        info = self._strings.dq_row_fmt.format(
+            pid=row.participant_id,
+            session=row.session,
+            trial=row.trial,
+            rt=f"{row.rt_ms:.1f}" if row.rt_ms is not None else "None",
+            acc=f"{row.accuracy:.2f}" if row.accuracy is not None else "None",
         )
-        info_surf = self._font_hint.render(info, True, _WHITE)
-        surface.blit(info_surf, (box_x + 20, box_y + 18))
+        info = fit_text(self._font_row, info, _BOX_W - 2 * _PAD)
+        surface.blit(self._font_row.render(info, True, colors.TEXT_2), (box.x + _PAD, box.y + _PAD))
 
-        # Choice labels
-        labels = {
-            "delete": "Delete row",
-            "median": "Replace with column median",
-            "fix_format": "Fix format (divide by 100)",
-            "keep": "Keep as-is (it's fine)",
-        }
-        y = box_y + 60
-        for j, choice in enumerate(self._choices):
-            active = j == self._cursor
-            color = _ORANGE if active else _WHITE
-            text = f"[{j + 1}]  {labels[choice]}"
-            surf = self._font_body.render(text, True, color)
-            surface.blit(surf, (box_x + 20, y))
-            y += 44
+        y = box.y + _PAD + 18 + 16
+        for j, label in enumerate(self._labels()):
+            rect = pygame.Rect(box.x + _PAD, y, _BOX_W - 2 * _PAD, _OPTION_H)
+            selected = j == self._cursor
+            fill = colors.ACCENT_BG if selected else colors.SURFACE_2
+            border = colors.ACCENT_LIGHT if selected else colors.LINE
+            pygame.draw.rect(surface, fill, rect, border_radius=_OPTION_RADIUS)
+            pygame.draw.rect(surface, border, rect, 1, border_radius=_OPTION_RADIUS)
+            cap = draw_keycap(surface, (rect.x + 12, rect.centery - KEYCAP_H // 2), str(j + 1))
+            text = fit_text(self._font_body, label, rect.right - cap.right - 24)
+            rendered = self._font_body.render(text, True, colors.TEXT)
+            surface.blit(rendered, (cap.right + 12, rect.centery - rendered.get_height() // 2))
+            y += _OPTION_H + _OPTION_GAP
 
-        hint_surf = self._font_hint.render("Enter — confirm   ↑↓ or 1/2/3 — select", True, _DIM)
-        surface.blit(
-            hint_surf,
-            (box_x + box_w // 2 - hint_surf.get_width() // 2, box_y + box_h - 28),
-        )
+        draw_key_hints(surface, (box.centerx, box.bottom - _PAD - 10), self._strings.dq_popup_hints)
+        return box
 
     @property
     def cursor(self) -> int:

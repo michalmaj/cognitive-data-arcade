@@ -480,3 +480,48 @@ def test_double_key_in_report_does_not_double_award_ap(tmp_path):
     assert expected_ap > 0, "test precondition: expected_ap must be nonzero"
     profile = pm.load()
     assert profile.arcade_points == expected_ap
+
+
+def test_difficulty_click_selects_the_drawn_row():
+    scene = _make()
+    scene.draw(pygame.Surface((1024, 768)))
+    target = scene._diff_rects[2].center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=target))
+    assert scene._diff_idx == 2
+
+
+def test_dataset_copy_has_no_spaced_hyphens():
+    from cognitive_data_arcade.engine.i18n import PL
+
+    for strings in (PL, EN):
+        fields = [f for f in vars(strings) if f.startswith(("data_cleaning_", "legend_col_"))]
+        fields += [f"difficulty_{lvl}_desc" for lvl in ("easy", "medium", "hard")]
+        texts = [getattr(strings, f) for f in fields if isinstance(getattr(strings, f), str)]
+        assert [t for t in texts if " - " in t] == []
+
+
+def _medium_identify():  # type: ignore[no-untyped-def]
+    scene = _make()
+    scene.handle_event(_key(pygame.K_2))  # MEDIUM: 50 rows, more than fit on screen
+    scene.handle_event(_key(pygame.K_RETURN))
+    return scene
+
+
+def test_mouse_click_below_the_drawn_rows_flags_nothing():
+    # A click on the footer used to map to row 22, flagged while off screen.
+    scene = _medium_identify()
+    scene.handle_event(_mouse((512, 740)))
+    assert scene._table.flagged == set()
+
+
+def test_mouse_click_beside_the_table_flags_nothing():
+    scene = _medium_identify()
+    scene.handle_event(_mouse((900, 114)))
+    assert scene._table.flagged == set()
+
+
+def test_mouse_click_through_the_open_legend_flags_nothing():
+    scene = _medium_identify()
+    scene.handle_event(_key(pygame.K_l))
+    scene.handle_event(_mouse((100, 114)))
+    assert scene._table.flagged == set()
