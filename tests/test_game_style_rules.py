@@ -13,7 +13,13 @@ from pathlib import Path
 import pytest
 
 _SRC = Path(__file__).resolve().parents[1] / "src" / "cognitive_data_arcade"
-_POLISHED = ("feature_hunter", "word_weight_factory", "text_tokenizer", "human_vs_model")
+_POLISHED = (
+    "feature_hunter",
+    "word_weight_factory",
+    "text_tokenizer",
+    "human_vs_model",
+    "big_data_map",
+)
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = ()
 _TARGETS = tuple(f"games/{pkg}" for pkg in _POLISHED) + tuple(f"ui/{f}" for f in _POLISHED_UI)

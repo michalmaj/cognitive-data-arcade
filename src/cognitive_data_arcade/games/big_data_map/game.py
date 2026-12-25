@@ -5,23 +5,27 @@ from collections.abc import Callable
 
 import pygame
 
-from cognitive_data_arcade.engine import audio
-from cognitive_data_arcade.engine.colors import BG as _BG
-from cognitive_data_arcade.engine.colors import DIM, readable_on
-from cognitive_data_arcade.engine.colors import ORANGE as _ORANGE
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import audio, colors
+from cognitive_data_arcade.engine.colors import mix, readable_on
+from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.profile.manager import ProfileManager
+from cognitive_data_arcade.ui.widgets import (
+    draw_key_hints,
+    draw_summary_panel,
+    key_hints_size,
+    wrap_text,
+)
 
 from .concept_data import (
     CONCEPT_EDGES,
     CONCEPT_NODES,
     DISPLAY_NUM,
     MODULE_COLORS,
-    MODULE_NAMES,
     LessonNode,
     get_connected,
+    module_name,
 )
 
 _W, _H = 1024, 768
@@ -29,6 +33,8 @@ _TITLE_H = 40
 _INFO_H = 60
 _CX = _W // 2
 _CY = _TITLE_H + (_H - _TITLE_H - _INFO_H) // 2  # = 374
+
+_MAP_AREA = pygame.Rect(0, _TITLE_H, _W, _H - _TITLE_H - _INFO_H)
 
 _R_MODULE = 190  # radius for module name labels
 _R_NODE = 270  # radius for lesson nodes
@@ -41,12 +47,22 @@ _ZOOM_MAX = 2.5
 _ZOOM_STEP = 1.12
 _LABEL_ZOOM_THRESHOLD = 1.3  # show all name labels at this zoom
 
-_TEXT_LIGHT = (240, 240, 240)
-_TEXT_DIM = DIM
-_LINE_COLOR = (28, 28, 55)
-_LINE_ACTIVE = (70, 70, 120)
-_SELECTED_RING = (255, 220, 50)
-_CONNECTED_RING = (120, 120, 210)  # ring for nodes connected to selected
+_FILL_DIM = 0.6  # node fill: the module hue mixed this far toward CANVAS
+_FILL_LIT = 0.35  # hovered / selected node fill
+_RING_GAP = 2  # px between a selected node and its outer ring
+_RING_W = 2
+
+_MODULE_LABEL_W = 120  # module names wider than this wrap
+_MODULE_LABEL_CLEAR = 8  # px kept between a module label and any node
+_MODULE_LABEL_STEP = 4  # px a colliding module label moves toward the centre
+_MODULE_LABEL_MIN_R = 40
+
+_TITLE_PX = 20
+_NUM_PX = 13
+_NODE_PX = 13
+_MODULE_PX = 14
+_INFO_PX = 15
+_INFO_PAD = 8
 _LABEL_GAP = 8  # px between circle edge and nearest label edge
 _LABEL_SIDE_UX = 0.3  # |ux| above this: the label aligns to its side of the ring
 
@@ -61,15 +77,6 @@ def _polar(cx: int, cy: int, r: float, deg: float) -> tuple[int, int]:
     """Polar coords (degrees, 0=top, clockwise) -> screen xy."""
     rad = _deg2rad(deg - 90)
     return (cx + int(r * math.cos(rad)), cy + int(r * math.sin(rad)))
-
-
-def _lighten(color: tuple[int, int, int]) -> tuple[int, int, int]:
-    return tuple(min(255, c + 50) for c in color)  # type: ignore[return-value]
-
-
-def _darken(color: tuple[int, int, int]) -> tuple[int, int, int]:
-    # Scaling (not subtracting) keeps every module fill dark enough for a white number.
-    return tuple(round(c * 0.6) for c in color)  # type: ignore[return-value]
 
 
 def _compute_positions() -> dict[int, tuple[int, int]]:
@@ -138,11 +145,11 @@ class BigDataMapGame(Scene):
         self._last_click_num: int | None = None
         self._last_click_time: int = 0
 
-        self._font_title = get_font(28)
-        self._font_num = get_font(12)  # lesson number inside circle
-        self._font_node = get_font(13)  # name label outside circle
-        self._font_module = get_font(16)
-        self._font_info = get_font(20)
+        self._font_title = get_font_px(_TITLE_PX, "semibold")
+        self._font_num = get_font_px(_NUM_PX, "medium")  # lesson number inside circle
+        self._font_node = get_font_px(_NODE_PX)  # name label outside circle
+        self._font_module = get_font_px(_MODULE_PX, "medium")
+        self._font_info = get_font_px(_INFO_PX)
 
         # Kept for test compatibility (hit rects at zoom=1)
         self._node_by_pos: list[tuple[pygame.Rect, LessonNode]] = []
@@ -157,7 +164,45 @@ class BigDataMapGame(Scene):
         self._selected = self._nav_order[0]
         self._compute_connected()
 
+        self._lang = getattr(strings, "language", "pl")
+        # Module labels: lines and block centre at zoom 1, placed clear of the nodes.
+        self._module_labels = self._layout_module_labels()
+        self._module_label_rects: list[pygame.Rect] = []
+
     # --- helpers ---
+
+    def _module_line_h(self) -> int:
+        return self._font_module.get_linesize() + 1
+
+    def _layout_module_labels(self) -> list[tuple[int, list[str], tuple[int, int]]]:
+        """Each module's label lines and the centre of its block at zoom 1.
+
+        A label starts at radius _R_MODULE on its arc's middle and moves toward the
+        centre until it keeps _MODULE_LABEL_CLEAR px from every node and other label.
+        """
+        nodes = [
+            rect.inflate(2 * _MODULE_LABEL_CLEAR, 2 * _MODULE_LABEL_CLEAR)
+            for rect, _ in self._node_by_pos
+        ]
+        line_h = self._module_line_h()
+        placed: list[pygame.Rect] = []
+        layout: list[tuple[int, list[str], tuple[int, int]]] = []
+        for mod_idx, mod_num in enumerate(sorted(MODULE_COLORS)):
+            lines = wrap_text(module_name(mod_num, self._lang), self._font_module, _MODULE_LABEL_W)
+            w = max(self._font_module.size(line)[0] for line in lines)
+            arc_mid = mod_idx * _MODULE_ARC + _MODULE_ARC / 2
+            r = _R_MODULE
+            while True:
+                cx, cy = _polar(_CX, _CY, r, arc_mid)
+                block = pygame.Rect(0, 0, w, line_h * len(lines))
+                block.center = (cx, cy)
+                clear = block.collidelist(nodes) == -1 and block.collidelist(placed) == -1
+                if clear or r <= _MODULE_LABEL_MIN_R:
+                    break
+                r -= _MODULE_LABEL_STEP
+            placed.append(block)
+            layout.append((mod_num, lines, (cx, cy)))
+        return layout
 
     def _compute_connected(self) -> None:
         if self._selected is None:
@@ -183,6 +228,8 @@ class BigDataMapGame(Scene):
         return max(10, int(_NODE_R * self._zoom))
 
     def _hit_node(self, screen_pos: tuple[int, int]) -> int | None:
+        if not _MAP_AREA.collidepoint(screen_pos):
+            return None
         sr = self._sr()
         px, py = screen_pos
         for node in CONCEPT_NODES:
@@ -272,39 +319,40 @@ class BigDataMapGame(Scene):
             return
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        self._draw_title(surface)
-        self._draw_module_labels(surface)
+        surface.fill(colors.CANVAS)
+        # A zoomed map stays between the bars: nothing is drawn under them.
+        surface.set_clip(_MAP_AREA)
         self._draw_edges(surface)
+        self._draw_module_labels(surface)
         self._draw_node_circles(surface)  # pass 1: circles + numbers
         self._draw_node_labels(surface)  # pass 2: name labels always on top
+        surface.set_clip(None)
+        self._draw_title(surface)
         self._draw_info_bar(surface)
         if self._show_summary:
             self._draw_summary(surface)
 
     def _draw_title(self, surface: pygame.Surface) -> None:
-        rendered = self._font_title.render("Sieć Pojęć - Cognitive Data Arcade", True, _ORANGE)
+        pygame.draw.rect(surface, colors.SURFACE, (0, 0, _W, _TITLE_H))
+        pygame.draw.line(surface, colors.LINE, (0, _TITLE_H - 1), (_W, _TITLE_H - 1))
+        title = "Sieć pojęć" if self._lang == "pl" else "Concept network"
+        rendered = self._font_title.render(title, True, colors.TEXT)
         surface.blit(rendered, (16, (_TITLE_H - rendered.get_height()) // 2))
 
     def _draw_module_labels(self, surface: pygame.Surface) -> None:
-        by_module: dict[int, list[LessonNode]] = {}
-        for node in CONCEPT_NODES:
-            by_module.setdefault(node.module, []).append(node)
-
-        lang = self._strings.language if hasattr(self._strings, "language") else "pl"
-        for mod_idx, (mod_num, _nodes) in enumerate(sorted(by_module.items())):
-            arc_mid = mod_idx * _MODULE_ARC + _MODULE_ARC / 2
-            bx, by = _polar(_CX, _CY, _R_MODULE, arc_mid)
+        self._module_label_rects = []
+        line_h = self._module_line_h()
+        for mod_num, lines, (bx, by) in self._module_labels:
             mx, my = self._spos_base(bx, by)
-            color = MODULE_COLORS[mod_num]
-            name = MODULE_NAMES[mod_num][0 if lang == "pl" else 1]
-            words = name.split()
-            lines = [" ".join(words[:2]), " ".join(words[2:])] if len(words) > 2 else [name]
-            line_h = self._font_module.get_height()
+            color = readable_on(MODULE_COLORS[mod_num], colors.CANVAS)
             y0 = my - (len(lines) * line_h) // 2
             for line in lines:
-                surf = self._font_module.render(line, True, readable_on(color, _BG))
-                surface.blit(surf, (mx - surf.get_width() // 2, y0))
+                surf = self._font_module.render(line, True, color)
+                surface.blit(surf, surf.get_rect(midtop=(mx, y0)))
+                # The line box, not the glyph surface: descenders render 1 px taller.
+                self._module_label_rects.append(
+                    pygame.Rect(mx - surf.get_width() // 2, y0, surf.get_width(), line_h)
+                )
                 y0 += line_h
 
     def _draw_edges(self, surface: pygame.Surface) -> None:
@@ -320,7 +368,7 @@ class BigDataMapGame(Scene):
             is_active = (a, b) in selected_edges
             pygame.draw.line(
                 surface,
-                _LINE_ACTIVE if is_active else _LINE_COLOR,
+                colors.ACCENT_BORDER if is_active else colors.LINE,
                 self._spos(a),
                 self._spos(b),
                 2 if is_active else 1,
@@ -337,25 +385,27 @@ class BigDataMapGame(Scene):
             is_connected = node.lesson_num in self._connected_nums
 
             if is_selected:
-                fill = color
-                pygame.draw.circle(surface, _SELECTED_RING, (sx, sy), sr + 4)
+                fill = mix(color, colors.CANVAS, _FILL_LIT)
+                pygame.draw.circle(
+                    surface, colors.ACCENT_LIGHT, (sx, sy), sr + _RING_GAP + _RING_W, _RING_W
+                )
                 pygame.draw.circle(surface, fill, (sx, sy), sr)
-                pygame.draw.circle(surface, _SELECTED_RING, (sx, sy), sr, 2)
+                pygame.draw.circle(surface, color, (sx, sy), sr, 1)
             elif is_hovered:
-                fill = _lighten(color)
+                fill = mix(color, colors.CANVAS, _FILL_LIT)
                 pygame.draw.circle(surface, fill, (sx, sy), sr)
                 pygame.draw.circle(surface, color, (sx, sy), sr, 2)
             elif is_connected:
-                fill = _darken(color)
+                fill = mix(color, colors.CANVAS, _FILL_DIM)
                 pygame.draw.circle(surface, fill, (sx, sy), sr)
-                pygame.draw.circle(surface, _CONNECTED_RING, (sx, sy), sr, 2)
+                pygame.draw.circle(surface, colors.TEXT_2, (sx, sy), sr, 2)
             else:
-                fill = _darken(color)
+                fill = mix(color, colors.CANVAS, _FILL_DIM)
                 pygame.draw.circle(surface, fill, (sx, sy), sr)
                 pygame.draw.circle(surface, color, (sx, sy), sr, 1)
 
             display = DISPLAY_NUM.get(node.lesson_num, node.lesson_num)
-            num_col = readable_on(_TEXT_LIGHT, fill)
+            num_col = readable_on(colors.TEXT, fill)
             num_surf = self._font_num.render(str(display), True, num_col)
             surface.blit(
                 num_surf,
@@ -366,7 +416,7 @@ class BigDataMapGame(Scene):
         """Pass 2: name labels rendered after all circles so nothing covers them."""
         sr = self._sr()
         show_all = self._zoom >= _LABEL_ZOOM_THRESHOLD
-        lang = self._strings.language if hasattr(self._strings, "language") else "pl"
+        lang = self._lang
         self._label_rects: list[pygame.Rect] = []
 
         # The selected and hovered labels go first, so they keep their natural spot
@@ -396,7 +446,7 @@ class BigDataMapGame(Scene):
             lines = name.split("\n")
             line_h = self._font_node.get_height()
             total_h = len(lines) * line_h
-            text_color = _TEXT_LIGHT if (is_selected or is_hovered) else _TEXT_DIM
+            text_color = colors.TEXT if (is_selected or is_hovered) else colors.TEXT_2
 
             # Vertical start: anchor is top / bottom / middle of text block
             if uy > 0.3:  # lower half → anchor = top of block
@@ -432,7 +482,7 @@ class BigDataMapGame(Scene):
             if hit != -1:
                 other = self._label_rects[hit]
                 candidates += [(align, other.bottom + 2), (align, other.top - total_h - 2)]
-            area = pygame.Rect(0, 0, _W, _H - _INFO_H)
+            area = _MAP_AREA
             options = [_place_label(surfs, int(ax), y, line_h, a) for a, y in candidates]
             placed = next(
                 (
@@ -447,66 +497,54 @@ class BigDataMapGame(Scene):
             if placed:
                 self._label_rects.append(_block(placed))
 
+    def _hint_items(self) -> list[tuple[str | tuple[str, ...], str]]:
+        if self._lang == "pl":
+            return [
+                (("←", "→"), "wybór pojęcia"),
+                ("Enter", "szczegóły"),
+                ("R", "reset widoku"),
+                ("Esc", "pauza"),
+                ((), "kółko myszy: zoom · 2× klik: szczegóły"),
+            ]
+        return [
+            (("←", "→"), "choose concept"),
+            ("Enter", "details"),
+            ("R", "reset view"),
+            ("Esc", "pause"),
+            ((), "scroll: zoom · double-click: details"),
+        ]
+
     def _draw_info_bar(self, surface: pygame.Surface) -> None:
         bar_y = _H - _INFO_H
-        pygame.draw.rect(surface, (8, 8, 20), (0, bar_y, _W, _INFO_H))
-        pygame.draw.line(surface, (26, 26, 58), (0, bar_y), (_W, bar_y), 1)
+        pygame.draw.rect(surface, colors.SURFACE, (0, bar_y, _W, _INFO_H))
+        pygame.draw.line(surface, colors.LINE, (0, bar_y), (_W, bar_y), 1)
 
         active_num = self._hovered if self._hovered is not None else self._selected
-        lang = self._strings.language if hasattr(self._strings, "language") else "pl"
-        desc = ""
         if active_num is not None and active_num in self._node_map:
             node = self._node_map[active_num]
-            name = (node.name_pl if lang == "pl" else node.name_en).replace("\n", " ")
-            body = node.description_pl if lang == "pl" else node.description_en
-            desc = f"{name} — {body}"
+            name = (node.name_pl if self._lang == "pl" else node.name_en).replace("\n", " ")
+            body = node.description_pl if self._lang == "pl" else node.description_en
+            desc = fit_text(self._font_info, f"{name} — {body}", _W - 32)
+            surface.blit(self._font_info.render(desc, True, colors.TEXT), (16, bar_y + _INFO_PAD))
 
-        if lang == "pl":
-            hint = "Enter / 2x klik - szczegóły  |  kółko myszy - zoom  |  R - reset widoku  |  Esc - pauza"
-        else:
-            hint = "Enter / double-click - details  |  scroll - zoom  |  R - reset view  |  Esc - pause"
-
-        if desc:
-            surface.blit(self._font_info.render(desc, True, _TEXT_LIGHT), (16, bar_y + 6))
-        surface.blit(
-            self._font_info.render(hint, True, _TEXT_DIM),
-            (16, bar_y + 6 + self._font_info.get_height() + 4),
-        )
+        items = self._hint_items()
+        w, h = key_hints_size(items)
+        hint_y = _H - _INFO_PAD - h // 2
+        draw_key_hints(surface, (16 + w // 2, hint_y), items)
 
     def _draw_summary(self, surface: pygame.Surface) -> None:
-        w, h = surface.get_width(), surface.get_height()
-        overlay = pygame.Surface((w, h), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 200))
-        surface.blit(overlay, (0, 0))
-
-        panel_w, panel_h = 560, 280
-        px = (w - panel_w) // 2
-        py = (h - panel_h) // 2
-        pygame.draw.rect(surface, (14, 14, 36), (px, py, panel_w, panel_h), border_radius=10)
-        pygame.draw.rect(surface, (70, 70, 130), (px, py, panel_w, panel_h), 2, border_radius=10)
-
         elapsed_s = (pygame.time.get_ticks() - self._session_start_ms) // 1000
         mins, secs = divmod(elapsed_s, 60)
         visited = len(self._nodes_visited)
-
-        font_h = get_font(24)
-        font_b = get_font(20)
-        font_hint = get_font(14)
-        lines = [
-            ("Podsumowanie sesji", font_h, (200, 200, 240)),
-            (f"Czas sesji: {mins}m {secs}s", font_b, (160, 160, 200)),
-            (f"Węzłów odwiedzonych: {visited} / 31", font_b, (160, 160, 200)),
-            ("", font_b, (0, 0, 0)),
-            ("Naciśnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
-        ]
-        y = py + 20
-        for text, font, color in lines:
-            if not text:
-                y += 10
-                continue
-            s = font.render(text, True, color)
-            surface.blit(s, (px + panel_w // 2 - s.get_width() // 2, y))
-            y += font.get_height() + 8
+        if self._lang == "pl":
+            title = "Sieć pojęć — podsumowanie"
+            lines = [f"Czas sesji: {mins} min {secs} s", f"Odwiedzone węzły: {visited} z 31"]
+            hint = "Naciśnij dowolny klawisz lub kliknij"
+        else:
+            title = "Concept network — summary"
+            lines = [f"Session time: {mins} min {secs} s", f"Nodes visited: {visited} of 31"]
+            hint = "Press any key or click"
+        draw_summary_panel(surface, title, lines, hint)
 
     def _build_next_scene(self) -> Scene:
         from cognitive_data_arcade.engine.badges import BadgeEngine, SessionResult

@@ -403,3 +403,69 @@ def test_name_labels_do_not_overlap_for_any_selection(tmp_path, lang, selected) 
     rects = game._label_rects
     assert len(rects) >= 2
     assert all(not a.colliderect(b) for k, a in enumerate(rects) for b in rects[k + 1 :])
+
+
+@pytest.mark.parametrize("lang", ["pl", "en"])
+def test_module_labels_clear_the_nodes(tmp_path, lang) -> None:
+    from cognitive_data_arcade.engine.i18n import get_strings
+    from cognitive_data_arcade.games.big_data_map.game import BigDataMapGame
+
+    pygame.font.init()
+    game = BigDataMapGame(get_strings(lang), ProfileManager(tmp_path / "p.json"))
+    game.draw(pygame.Surface((1024, 768)))
+    labels = game._module_label_rects
+    assert len(labels) >= 6
+    nodes = [rect.inflate(8, 8) for rect, _ in game._node_by_pos]
+    assert [lb for lb in labels if lb.collidelist(nodes) != -1] == []
+    assert all(not a.colliderect(b) for k, a in enumerate(labels) for b in labels[k + 1 :])
+
+
+def test_module_names_match_the_menu() -> None:
+    from cognitive_data_arcade.data.lesson_catalogue import MODULES
+    from cognitive_data_arcade.games.big_data_map.concept_data import module_name
+
+    for lang in ("pl", "en"):
+        assert [module_name(i, lang) for i in range(1, 7)] == [m.name(lang) for m in MODULES]
+
+
+def test_concept_copy_has_no_spaced_hyphens_or_typos() -> None:
+    from cognitive_data_arcade.games.big_data_map.concept_data import (
+        CONCEPT_NODES,
+        EDGE_REASONS,
+    )
+
+    texts = [t for pair in EDGE_REASONS.values() for t in pair]
+    texts += [t for n in CONCEPT_NODES for t in (n.description_pl, n.description_en)]
+    assert [t for t in texts if " - " in t] == []
+    node_31 = next(n for n in CONCEPT_NODES if n.lesson_num == 31 or "Byłeś" in n.name_pl)
+    assert node_31.name_pl == "Byłeś\nDatasetem"
+
+
+def test_zoomed_nodes_under_the_bars_are_hidden_and_not_clickable(game) -> None:
+    from cognitive_data_arcade.games.big_data_map.concept_data import CONCEPT_NODES
+
+    pygame.font.init()
+    game._zoom = 1.4
+    under_bar = [
+        n.lesson_num
+        for n in CONCEPT_NODES
+        if game._spos(n.lesson_num)[1] >= 768 - 60 and 0 <= game._spos(n.lesson_num)[0] < 1024
+    ]
+    assert under_bar
+    num = under_bar[0]
+    assert game._hit_node(game._spos(num)) is None
+    surface = pygame.Surface((1024, 768))
+    game.draw(surface)
+    from cognitive_data_arcade.engine import colors
+
+    assert surface.get_at(game._spos(num))[:3] == colors.SURFACE
+
+
+def test_long_reason_is_cut_to_two_lines_with_an_ellipsis() -> None:
+    from cognitive_data_arcade.games.big_data_map.detail import ConceptDetailScene
+
+    pygame.font.init()
+    scene = ConceptDetailScene(1, PL, None)
+    assert scene._reason_lines("Krótki powód.") == ["Krótki powód."]
+    lines = scene._reason_lines("Bardzo długi powód połączenia pojęć. " * 30)
+    assert len(lines) == 2 and lines[-1].endswith("…")

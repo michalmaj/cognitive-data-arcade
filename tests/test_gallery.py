@@ -379,6 +379,21 @@ _POLISHED_GAME_SCREENS = {
         "hvm-complete-reveal",
         "hvm-result",
     ),
+    "big_data_map": (
+        "bdm-map",
+        "bdm-map-zoom",
+        "bdm-map-side",
+        "bdm-detail",
+        "bdm-detail-long",
+        "bdm-summary",
+    ),
+}
+
+# Batch-2 games have an English UI too: their frames are checked in English as well.
+_POLISHED_GAME_SCREENS_EN = {
+    game: slugs
+    for game, slugs in _POLISHED_GAME_SCREENS.items()
+    if all(slug in _BATCH2_EN_SLUGS for slug in slugs)
 }
 
 
@@ -414,3 +429,17 @@ def test_batch2_gallery_entries_render(lang: str, tmp_path) -> None:
     assert {k.split("/")[0] for k in issues} == set(slugs)
     errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
     assert errors == []
+
+
+@pytest.mark.parametrize("game", sorted(_POLISHED_GAME_SCREENS_EN))
+def test_polished_game_screens_have_no_text_issues_in_english(game: str, tmp_path) -> None:
+    slugs = _POLISHED_GAME_SCREENS_EN[game]
+    issues = render(tmp_path, lang="en", only=list(slugs))
+    assert {key.split("/")[0] for key in issues} == set(slugs)
+    problems = [
+        (key, i.kind, i.text, i.detail)
+        for key, found in issues.items()
+        for i in found
+        if _PRIMARY_BUTTON not in i.detail
+    ]
+    assert problems == []
