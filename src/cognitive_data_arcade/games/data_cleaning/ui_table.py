@@ -3,42 +3,42 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scrollbar import ScrollBar
 from cognitive_data_arcade.games.data_cleaning.generator import DataRow
 
 VISIBLE_ROWS = 15
 ROW_H = 28
-_TABLE_W = 420  # visual width of table content (used to position scrollbar)
+_COL_X = (0, 110, 190, 260, 360)  # column offsets from x0, one per header
+_FLAG_X = 460  # flag marker offset from x0
+_TABLE_W = 490  # visual width of table content (used to position scrollbar)
 _SCROLLBAR_GAP = 8  # pixels between table content and scrollbar
+_CELL_PX = 14
+_HEADER_PX = 13
 
 
 class TableWidget:
     """Scrollable data table with flag-row support."""
 
+    # The column names as the legend shows them.
+    HEADERS = ("participant_id", "session", "trial", "rt_ms", "accuracy")
+
     def __init__(self, rows: list[DataRow], x0: int = 40, y0: int = 100) -> None:
         self._rows = rows
         self._cursor = 0
         self._flagged: set[int] = set()
-        self._font = get_font(22)
+        self._font = get_font_px(_CELL_PX)
+        self._font_header = get_font_px(_HEADER_PX, "medium")
+        self.header_rects: list[pygame.Rect] = []
         self._scrollbar = ScrollBar(
             total=len(rows),
             visible=VISIBLE_ROWS,
             x=x0 + _TABLE_W + _SCROLLBAR_GAP,
             y=y0,
             h=VISIBLE_ROWS * ROW_H,
+            track=colors.SURFACE_2,
+            thumb=colors.TEXT_3,
         )
 
     @property
@@ -118,19 +118,12 @@ class TableWidget:
         scroll = self.scroll
 
         # Column header
-        hdr_y = y0 - 32
-        cols = [
-            (x0, "ID"),
-            (x0 + 50, "Ses"),
-            (x0 + 100, "Trial"),
-            (x0 + 160, "RT (ms)"),
-            (x0 + 270, "Accuracy"),
-            (x0 + 370, ""),
-        ]
-        for cx, label in cols:
-            s = self._font.render(label, True, _DIM)
-            surface.blit(s, (cx, hdr_y))
-        pygame.draw.line(surface, _DIM, (x0, hdr_y + 24), (surface.get_width() - x0, hdr_y + 24), 1)
+        hdr_y = y0 - 28
+        self.header_rects = []
+        for offset, label in zip(_COL_X, self.HEADERS, strict=True):
+            rendered = self._font_header.render(label, True, colors.TEXT_3)
+            self.header_rects.append(surface.blit(rendered, (x0 + offset, hdr_y)))
+        pygame.draw.line(surface, colors.LINE, (x0, y0 - 6), (x0 + _TABLE_W, y0 - 6), 1)
 
         for vi in range(VISIBLE_ROWS):
             ri = scroll + vi
@@ -142,25 +135,23 @@ class TableWidget:
             is_flagged = ri in flagged
 
             if active:
-                color = _ORANGE
+                band = pygame.Rect(x0 - 8, y, _TABLE_W + 8, ROW_H)
+                pygame.draw.rect(surface, colors.ACCENT_BG, band, border_radius=6)
+                color = colors.TEXT
             elif is_flagged and hints_visible:
-                color = _GREEN
+                color = colors.DONE
             else:
-                color = _WHITE
-            prefix = "[!]" if is_flagged else "   "
+                color = colors.TEXT_2
 
             rt_str = f"{row.rt_ms:.1f}" if row.rt_ms is not None else "None"
             acc_str = f"{row.accuracy:.2f}" if row.accuracy is not None else "None"
-
-            def _r(text: str, c: tuple = color) -> pygame.Surface:
-                return self._font.render(text, True, c)
-
-            surface.blit(_r(str(row.participant_id)), (x0, y))
-            surface.blit(_r(str(row.session)), (x0 + 50, y))
-            surface.blit(_r(str(row.trial)), (x0 + 100, y))
-            surface.blit(_r(rt_str), (x0 + 160, y))
-            surface.blit(_r(acc_str), (x0 + 270, y))
-            surface.blit(_r(prefix), (x0 + 370, y))
+            cells = (str(row.participant_id), str(row.session), str(row.trial), rt_str, acc_str)
+            cy = y + ROW_H // 2
+            for offset, text in zip(_COL_X, cells, strict=True):
+                rendered = self._font.render(text, True, color)
+                surface.blit(rendered, (x0 + offset, cy - rendered.get_height() // 2))
+            if is_flagged:
+                _draw_flag(surface, x0 + _FLAG_X, cy)
 
         self._scrollbar.draw(surface)
 
@@ -170,3 +161,11 @@ class TableWidget:
             self._scrollbar.scroll_to(self._cursor)
         elif self._cursor >= scroll + VISIBLE_ROWS:
             self._scrollbar.scroll_to(self._cursor - VISIBLE_ROWS + 1)
+
+
+def _draw_flag(surface: pygame.Surface, x: int, cy: int) -> None:
+    """A small PUZZLE flag: a 2 px pole and a filled pennant (drawn, not a glyph)."""
+    pygame.draw.line(surface, colors.PUZZLE, (x, cy - 7), (x, cy + 7), 2)
+    pygame.draw.polygon(
+        surface, colors.PUZZLE, [(x + 1, cy - 7), (x + 11, cy - 3), (x + 1, cy + 1)]
+    )

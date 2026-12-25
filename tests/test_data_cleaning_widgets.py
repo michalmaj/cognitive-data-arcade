@@ -267,10 +267,10 @@ def test_handle_wheel_noop_when_fewer_rows_than_visible():
 
 
 def test_handle_mousedown_in_scrollbar_area_returns_true():
-    # Scrollbar is at x = 40 + 420 + 8 = 468 (width 6 -> 468..474)
+    # The scrollbar sits right of the table content (width 6 px from its x).
     rows = [DataRow(i + 1, 1, i + 1, 400.0, 0.85) for i in range(100)]
     t = TableWidget(rows)
-    assert t.handle_mousedown((470, 150))  # x inside scrollbar
+    assert t.handle_mousedown((t._scrollbar._x + 2, 150))  # x inside scrollbar
 
 
 def test_handle_mousedown_outside_scrollbar_area_returns_false():
@@ -282,11 +282,12 @@ def test_handle_mousedown_outside_scrollbar_area_returns_false():
 def test_handle_mousemotion_during_drag_changes_scroll():
     rows = [DataRow(i + 1, 1, i + 1, 400.0, 0.85) for i in range(100)]
     t = TableWidget(rows)
-    # Mousedown on thumb (scroll=0, thumb at top of scrollbar at y0=100). Scrollbar x=468.
+    # Mousedown on thumb (scroll=0, thumb at top of scrollbar at y0=100).
     # thumb_h = max(20, round(15/100 * 420)) = 63. Thumb at y=100..163.
-    t.handle_mousedown((470, 102))  # y=102 is on the thumb
+    x = t._scrollbar._x + 2
+    t.handle_mousedown((x, 102))  # y=102 is on the thumb
     # Drag down to y=300
-    t.handle_mousemotion((470, 300), (1, 0, 0))
+    t.handle_mousemotion((x, 300), (1, 0, 0))
     assert t.scroll > 0
 
 
@@ -296,3 +297,31 @@ def test_keydown_down_scrolls_when_cursor_leaves_visible_window():
     for _ in range(VISIBLE_ROWS):
         t.handle_keydown(pygame.K_DOWN)
     assert t.scroll > 0
+
+
+def test_table_header_names_match_the_legend_and_do_not_overlap():
+    from cognitive_data_arcade.engine.i18n import PL
+
+    t = TableWidget(_rows(20))
+    t.draw(pygame.Surface((1024, 768)))
+    legend = [
+        PL.legend_col_participant_id,
+        PL.legend_col_session,
+        PL.legend_col_trial,
+        PL.legend_col_rt_ms,
+        PL.legend_col_accuracy,
+    ]
+    assert list(TableWidget.HEADERS) == [entry.split(" — ")[0] for entry in legend]
+    rects = t.header_rects
+    assert len(rects) == 5
+    assert all(not a.colliderect(b) for k, a in enumerate(rects) for b in rects[k + 1 :])
+    assert all(r.right < t._scrollbar._x for r in rects)
+
+
+def test_popup_and_report_copy_is_polish():
+    from cognitive_data_arcade.engine.i18n import PL
+    from cognitive_data_arcade.games.data_cleaning.ui_popup import DecisionPopup
+
+    popup = DecisionPopup(DataRow(1, 1, 1, 400.0, 0.85), has_format_fix=False, strings=PL)
+    assert popup._labels()[0] == "Usuń wiersz"
+    assert "wykrywanie" in PL.dq_score_fmt

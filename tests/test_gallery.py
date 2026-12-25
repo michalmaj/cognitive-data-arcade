@@ -406,6 +406,14 @@ _POLISHED_GAME_SCREENS = {
         "eld-popup-good",
         "eld-report",
     ),
+    "data_cleaning": (
+        "dql-intro",
+        "dql-table",
+        "dql-table-medium",
+        "dql-legend",
+        "dql-fix",
+        "dql-report",
+    ),
 }
 
 # Batch-2 games have an English UI too: their frames are checked in English as well.

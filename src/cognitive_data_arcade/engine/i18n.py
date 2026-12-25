@@ -204,9 +204,8 @@ class Strings:
     # Data Quality Lab (lessons 04+05)
     data_cleaning_title: str
     data_cleaning_intro: str
-    data_cleaning_done_btn: str
+    data_cleaning_done_btn: tuple[str, str]
     data_cleaning_report_title: str
-    data_cleaning_replay: str
     # Data Quality Lab - difficulty & legend
     difficulty_label: str
     difficulty_easy: str
@@ -221,8 +220,17 @@ class Strings:
     legend_col_trial: str
     legend_col_rt_ms: str
     legend_col_accuracy: str
-    hint_key_legend: str
-    hint_key_hints: str
+    hint_key_legend: tuple[str, str]
+    hint_key_hints: tuple[str, str]
+    dq_row_fmt: str
+    dq_fix_labels: tuple[str, str, str, str]
+    dq_popup_hints: tuple[tuple[str, str], ...]
+    dq_score_fmt: str
+    dq_stat_labels: tuple[str, str, str, str]
+    dq_before_after: tuple[str, str]
+    dq_errors_fmt: str
+    dq_found_fmt: str
+    dq_report_hints: tuple[tuple[str, str], ...]
 
 
 EN = Strings(
@@ -411,24 +419,40 @@ EN = Strings(
         "You received a raw dataset from an experiment. "
         "Find and fix the data quality issues before analysis."
     ),
-    data_cleaning_done_btn="F - Done, fix errors",
-    data_cleaning_report_title="CLEANING REPORT",
-    data_cleaning_replay="R - Play again   Esc - menu",
+    data_cleaning_done_btn=("F", "done — fix the errors"),
+    data_cleaning_report_title="Cleaning report",
     difficulty_label="Difficulty",
     difficulty_easy="Easy",
     difficulty_medium="Medium",
     difficulty_hard="Hard",
-    difficulty_easy_desc="15 rows, 3-6 errors, full hints",
-    difficulty_medium_desc="50 rows, 15-20 errors, [H] hints",
-    difficulty_hard_desc="100 rows, 25-40 errors, no hints",
-    legend_title="Column Legend",
-    legend_col_participant_id="participant_id - participant ID (P001-P999)",
-    legend_col_session="session - session number (1-5)",
-    legend_col_trial="trial - trial number (1-80)",
-    legend_col_rt_ms="rt_ms - reaction time in ms (150-600)",
-    legend_col_accuracy="accuracy - correctness as fraction (0.0-1.0)",
-    hint_key_legend="[L] legend",
-    hint_key_hints="[H] hints",
+    difficulty_easy_desc="15 rows · 3–6 errors · full hints",
+    difficulty_medium_desc="50 rows · 15–20 errors · hints on H",
+    difficulty_hard_desc="100 rows · 25–40 errors · no hints",
+    legend_title="Column legend",
+    legend_col_participant_id="participant_id — participant number (a whole number from 1)",
+    legend_col_session="session — session number (a whole number)",
+    legend_col_trial="trial — trial number within the session (1–3)",
+    legend_col_rt_ms="rt_ms — reaction time in ms (usually 250–750)",
+    legend_col_accuracy="accuracy — correctness as a fraction (0.00–1.00)",
+    hint_key_legend=("L", "legend"),
+    hint_key_hints=("H", "hints"),
+    dq_row_fmt=(
+        "Row: participant_id {pid} · session {session} · trial {trial} · "
+        "rt_ms {rt} · accuracy {acc}"
+    ),
+    dq_fix_labels=(
+        "Delete the row",
+        "Replace with the column median",
+        "Fix the format (divide by 100)",
+        "Keep as is (it is fine)",
+    ),
+    dq_popup_hints=(("↑↓", "select"), ("Enter", "confirm")),
+    dq_score_fmt="Score: {total}/100 (detection {d}/60 · fix quality {f}/40)",
+    dq_stat_labels=("Rows", "Mean RT", "SD RT", "Mean accuracy"),
+    dq_before_after=("Before cleaning", "After cleaning"),
+    dq_errors_fmt="Errors in the data: {total}",
+    dq_found_fmt="Found: {found} · missed: {missed} · false flags: {false_pos}",
+    dq_report_hints=(("Enter", "continue"), ("Esc", "pause")),
 )
 
 PL = Strings(
@@ -612,29 +636,45 @@ PL = Strings(
     app_tutorial_profile="profil i postęp",
     app_tutorial_options="ustawienia audio",
     app_tutorial_hint="Enter / Spacja - kontynuuj   Esc - pomiń",
-    data_cleaning_title="Laboratorium Jakości Danych",
+    data_cleaning_title="Laboratorium jakości danych",
     data_cleaning_intro=(
         "Otrzymałeś surowy zbiór danych z eksperymentu. "
         "Znajdź i popraw problemy z jakością danych przed analizą."
     ),
-    data_cleaning_done_btn="F - Gotowe, popraw błędy",
-    data_cleaning_report_title="RAPORT CZYSZCZENIA",
-    data_cleaning_replay="R - Zagraj ponownie   Esc - menu",
+    data_cleaning_done_btn=("F", "gotowe — popraw błędy"),
+    data_cleaning_report_title="Raport czyszczenia",
     difficulty_label="Poziom trudności",
-    difficulty_easy="Easy",
-    difficulty_medium="Medium",
-    difficulty_hard="Hard",
-    difficulty_easy_desc="15 wierszy, 3-6 błędów, pełne wskazówki",
-    difficulty_medium_desc="50 wierszy, 15-20 błędów, [H] wskazówki",
-    difficulty_hard_desc="100 wierszy, 25-40 błędów, brak wskazówek",
+    difficulty_easy="Łatwy",
+    difficulty_medium="Średni",
+    difficulty_hard="Trudny",
+    difficulty_easy_desc="15 wierszy · 3–6 błędów · pełne wskazówki",
+    difficulty_medium_desc="50 wierszy · 15–20 błędów · wskazówki pod H",
+    difficulty_hard_desc="100 wierszy · 25–40 błędów · bez wskazówek",
     legend_title="Legenda kolumn",
-    legend_col_participant_id="participant_id - ID uczestnika (P001-P999)",
-    legend_col_session="session - numer sesji (1-5)",
-    legend_col_trial="trial - numer próby (1-80)",
-    legend_col_rt_ms="rt_ms - czas reakcji w ms (150-600)",
-    legend_col_accuracy="accuracy - celność jako ułamek (0.0-1.0)",
-    hint_key_legend="[L] legenda",
-    hint_key_hints="[H] wskazówki",
+    legend_col_participant_id="participant_id — numer uczestnika (liczba całkowita od 1)",
+    legend_col_session="session — numer sesji (liczba całkowita)",
+    legend_col_trial="trial — numer próby w sesji (1–3)",
+    legend_col_rt_ms="rt_ms — czas reakcji w ms (zwykle 250–750)",
+    legend_col_accuracy="accuracy — celność jako ułamek (0.00–1.00)",
+    hint_key_legend=("L", "legenda"),
+    hint_key_hints=("H", "wskazówki"),
+    dq_row_fmt=(
+        "Wiersz: participant_id {pid} · session {session} · trial {trial} · "
+        "rt_ms {rt} · accuracy {acc}"
+    ),
+    dq_fix_labels=(
+        "Usuń wiersz",
+        "Zastąp medianą kolumny",
+        "Popraw format (podziel przez 100)",
+        "Zostaw bez zmian (jest dobrze)",
+    ),
+    dq_popup_hints=(("↑↓", "wybór"), ("Enter", "zatwierdź")),
+    dq_score_fmt="Wynik: {total}/100 (wykrywanie {d}/60 · jakość poprawek {f}/40)",
+    dq_stat_labels=("Wiersze", "Średni RT", "SD RT", "Średnia accuracy"),
+    dq_before_after=("Przed czyszczeniem", "Po czyszczeniu"),
+    dq_errors_fmt="Błędy w danych: {total}",
+    dq_found_fmt="Znalezione: {found} · pominięte: {missed} · fałszywe flagi: {false_pos}",
+    dq_report_hints=(("Enter", "dalej"), ("Esc", "pauza")),
 )
 
 
