@@ -223,13 +223,16 @@ class EDAScene(Scene):
         self._controls.draw(surface)
         self._charts.draw(surface, x=360, y=55)
         self._results.draw(surface, x=360, y=310)
-        self._draw_key_hints(surface)
         if self._show_summary:
-            self._draw_summary(surface)
+            pass  # the summary panel below covers everything
         elif self._show_legend:
             self._draw_overlay(surface, _LEGEND_LINES, scroll=0)
         elif self._show_help:
             self._draw_overlay(surface, _HELP_LINES, scroll=self._help_scroll)
+        # After the overlays: their footer says how to close them, so it stays readable.
+        self._draw_key_hints(surface)
+        if self._show_summary:
+            self._draw_summary(surface)
 
     def _footer_items(self) -> list[KeyItem]:
         if self._show_legend:

@@ -378,3 +378,27 @@ def test_help_scrolls_to_its_last_line_and_stops():
     # The last line is on screen, and one step less would not show it.
     assert scroll + _visible_count(_HELP_LINES, scroll) == len(_HELP_LINES)
     assert scroll - 1 + _visible_count(_HELP_LINES, scroll - 1) < len(_HELP_LINES)
+
+
+@pytest.mark.parametrize("key", [pygame.K_h, pygame.K_l])
+def test_overlay_footer_hint_is_readable(key: int) -> None:
+    # The footer says how to close the panel, so the dimming overlay must not cover it.
+    from cognitive_data_arcade.engine import colors
+    from cognitive_data_arcade.ui.widgets import key_hints_size
+
+    scene = EDAScene()
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=key, mod=0, unicode=""))
+    surface = pygame.Surface((1024, 768))
+    scene.draw(surface)
+    w, h = key_hints_size(scene._footer_items())
+    area = pygame.Rect(0, 0, w, h)
+    area.center = (512, 768 - 24)
+    brightest = max(
+        (
+            tuple(surface.get_at((x, y)))[:3]
+            for x in range(area.left, area.right)
+            for y in range(area.top, area.bottom)
+        ),
+        key=sum,
+    )
+    assert colors.contrast_ratio(brightest, colors.CANVAS) >= 4.5
