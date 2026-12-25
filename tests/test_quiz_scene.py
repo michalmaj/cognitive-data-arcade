@@ -114,3 +114,16 @@ def test_quiz_draw_does_not_crash(tmp_path: Path) -> None:
     scene.draw(surface)
     scene.handle_event(_key(pygame.K_2))
     scene.draw(surface)  # with selection
+
+
+def test_header_uses_an_em_dash(tmp_path: Path) -> None:
+    from unittest.mock import MagicMock
+
+    from cognitive_data_arcade.engine.i18n import EN
+    from cognitive_data_arcade.engine.scene import Scene
+
+    back = MagicMock(spec=Scene)
+    scene = QuizScene(lesson_num=1, pm=_pm(tmp_path), strings=PL, back_scene=back)
+    assert scene._header_text() == "Lekcja 01 — pytanie kontrolne"
+    scene._strings = EN
+    assert scene._header_text() == "Lesson 01 — checkpoint"

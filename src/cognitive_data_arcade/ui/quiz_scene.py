@@ -7,20 +7,25 @@ import pygame
 from cognitive_data_arcade.data.lesson_catalogue import lesson_label
 from cognitive_data_arcade.data.quiz_data import get_question
 from cognitive_data_arcade.engine import colors
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.profile.manager import ProfileManager
+from cognitive_data_arcade.ui.widgets import (
+    KEYCAP_H,
+    KeyItem,
+    draw_key_hints,
+    draw_keycap,
+    wrap_text,
+)
 
-_W, _H = 1024, 640
-_BG = (13, 15, 26)
-_SURFACE = (22, 24, 40)
-_SURFACE2 = (30, 32, 56)
-_ACCENT = (99, 102, 241)
-_TEXT = (240, 241, 255)
-_DIM = colors.DIM
-_GREEN = (74, 222, 128)
-_RED = (231, 76, 60)
+_TOPBAR_H = 52
+_PAD = 60
+_QUESTION_W = 900
+_OPTION_H = 52
+_OPTION_GAP = 12
+_OPTION_RADIUS = 10
+_FOOTER_FROM_BOTTOM = 32
 
 
 class QuizScene(Scene):
@@ -82,74 +87,63 @@ class QuizScene(Scene):
     def _header_text(self) -> str:
         num = lesson_label(self._lesson_num)
         if self._strings.language == "pl":
-            return f"Lekcja {num} - pytanie kontrolne"
-        return f"Lesson {num} - checkpoint"
+            return f"Lekcja {num} — pytanie kontrolne"
+        return f"Lesson {num} — checkpoint"
+
+    def _footer_items(self) -> list[KeyItem]:
+        pl = self._strings.language == "pl"
+        if self._answered:
+            return [("Spacja" if pl else "Space", "dalej" if pl else "continue")]
+        if self._selected is not None:
+            return [
+                ("Enter", "potwierdź" if pl else "confirm"),
+                ("1–3", "zmień" if pl else "change"),
+            ]
+        return [("1–3", "wybierz" if pl else "choose"), ("Esc", "pomiń" if pl else "skip")]
+
+    def _option_colors(self, i: int) -> tuple[colors.RGB, colors.RGB, int]:
+        """(fill, border, border width) of option *i*."""
+        correct = self._question["correct"] if self._question else None
+        if self._answered:
+            if i == correct:
+                return colors.mix(colors.DONE, colors.SURFACE, 0.85), colors.DONE, 2
+            if i == self._selected:
+                return colors.mix(colors.ERROR, colors.SURFACE, 0.85), colors.ERROR, 2
+        elif i == self._selected:
+            return colors.ACCENT_BG, colors.ACCENT_LIGHT, 2
+        return colors.SURFACE, colors.LINE, 1
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
         w, h = surface.get_size()
         if self._question is None:
             return
         is_pl = self._strings.language == "pl"
 
-        # Header
-        pygame.draw.rect(surface, _SURFACE, (0, 0, w, 52))
-        pygame.draw.line(surface, _SURFACE2, (0, 52), (w, 52))
-        hdr = get_font(16).render(self._header_text(), True, _DIM)
-        surface.blit(hdr, (32, 16))
+        pygame.draw.rect(surface, colors.SURFACE, (0, 0, w, _TOPBAR_H))
+        pygame.draw.line(surface, colors.LINE, (0, _TOPBAR_H), (w, _TOPBAR_H))
+        hdr = get_font_px(15, "medium").render(self._header_text(), True, colors.TEXT_2)
+        surface.blit(hdr, (32, (_TOPBAR_H - hdr.get_height()) // 2))
 
-        # Question
-        q_key = "q_pl" if is_pl else "q_en"
-        q_surf = get_font(24).render(self._question[q_key], True, _TEXT)
-        surface.blit(q_surf, (w // 2 - q_surf.get_width() // 2, 80))
+        q_font = get_font_px(20, "semibold")
+        y = _TOPBAR_H + 32
+        for line in wrap_text(self._question["q_pl" if is_pl else "q_en"], q_font, _QUESTION_W):
+            q = q_font.render(line, True, colors.TEXT)
+            surface.blit(q, (w // 2 - q.get_width() // 2, y))
+            y += q_font.get_linesize() + 2
 
-        # Options
-        opts_key = "options_pl" if is_pl else "options_en"
-        options = self._question[opts_key]
-        correct_idx = self._question["correct"]
-        opt_y = 150
-        btn_w = w - 120
-        btn_h = 52
-        btn_x = 60
+        opt_font = get_font_px(16)
+        y += 28
+        for i, opt in enumerate(self._question["options_pl" if is_pl else "options_en"]):
+            rect = pygame.Rect(_PAD, y, w - 2 * _PAD, _OPTION_H)
+            fill, border, width = self._option_colors(i)
+            pygame.draw.rect(surface, fill, rect, border_radius=_OPTION_RADIUS)
+            pygame.draw.rect(surface, border, rect, width, border_radius=_OPTION_RADIUS)
+            cap = draw_keycap(surface, (rect.x + 16, rect.centery - KEYCAP_H // 2), str(i + 1))
+            text_x = cap.right + 14
+            label = fit_text(opt_font, opt, rect.right - 16 - text_x)
+            text = opt_font.render(label, True, colors.TEXT)
+            surface.blit(text, (text_x, rect.centery - text.get_height() // 2))
+            y += _OPTION_H + _OPTION_GAP
 
-        for i, opt in enumerate(options):
-            rect = pygame.Rect(btn_x, opt_y, btn_w, btn_h)
-
-            if self._answered:
-                if i == correct_idx:
-                    bg, border = (20, 50, 30), _GREEN
-                elif i == self._selected:
-                    bg, border = (50, 20, 20), _RED
-                else:
-                    bg, border = _SURFACE, _SURFACE2
-            elif self._selected == i:
-                bg, border = (28, 32, 70), _ACCENT
-            else:
-                bg, border = _SURFACE, _SURFACE2
-
-            pygame.draw.rect(surface, bg, rect, border_radius=8)
-            pygame.draw.rect(surface, border, rect, 2, border_radius=8)
-
-            num_surf = get_font(20).render(f"[{i + 1}]", True, colors.ACCENT_LIGHT)
-            surface.blit(num_surf, (btn_x + 14, opt_y + (btn_h - num_surf.get_height()) // 2))
-
-            opt_surf = get_font(20).render(opt, True, _TEXT)
-            surface.blit(opt_surf, (btn_x + 56, opt_y + (btn_h - opt_surf.get_height()) // 2))
-
-            opt_y += btn_h + 12
-
-        # Hint
-        if self._answered:
-            hint_text = "Spacja - dalej" if is_pl else "Space - continue"
-        elif self._selected is not None:
-            hint_text = (
-                "Enter - potwierdź  |  [1/2/3] - zmień"
-                if is_pl
-                else "Enter - confirm  |  [1/2/3] - change"
-            )
-        else:
-            hint_text = (
-                "[1/2/3] - wybierz  |  Esc - pomiń" if is_pl else "[1/2/3] - choose  |  Esc - skip"
-            )
-        hint = get_font(16).render(hint_text, True, _DIM)
-        surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 36))
+        draw_key_hints(surface, (w // 2, h - _FOOTER_FROM_BOTTOM), self._footer_items())

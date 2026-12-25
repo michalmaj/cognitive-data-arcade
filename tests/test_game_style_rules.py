@@ -31,6 +31,7 @@ _POLISHED_UI: tuple[str, ...] = (
     "act_intro_scene.py",
     "module_runner_scene.py",
     "module_complete_scene.py",
+    "quiz_scene.py",
 )
 _TARGETS = tuple(f"games/{pkg}" for pkg in _POLISHED) + tuple(f"ui/{f}" for f in _POLISHED_UI)
 _LEGACY = {"BG", "WHITE", "DIM", "ORANGE", "GREEN", "RED", "BLUE", "YELLOW", "CYAN", "PURPLE"}
