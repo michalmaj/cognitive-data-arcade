@@ -219,3 +219,11 @@ def test_summary_panel_is_centred_and_holds_its_lines() -> None:
     assert rect.w == 560
     min_h = 24 * 2 + get_font_px(20, "semibold").get_height() + 2 * get_font_px(15).get_height()
     assert rect.h >= min_h
+
+
+def test_eyebrow_size_matches_the_drawn_eyebrow() -> None:
+    from cognitive_data_arcade.ui.widgets import eyebrow_size
+
+    surface = pygame.Surface((400, 40))
+    drawn = draw_eyebrow(surface, (0, 0), "Lekcja 02 · Reaction Time Lab")
+    assert eyebrow_size("Lekcja 02 · Reaction Time Lab") == drawn.size

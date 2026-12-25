@@ -195,6 +195,11 @@ def draw_chip(surface: pygame.Surface, rect: pygame.Rect) -> None:
     pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=radius)
 
 
+def eyebrow_size(text: str) -> tuple[int, int]:
+    """Size of *text* drawn by draw_eyebrow (uppercased, 12 px Medium)."""
+    return get_font_px(_EYEBROW_PX, "medium").size(text.upper())
+
+
 def draw_eyebrow(
     surface: pygame.Surface, pos: tuple[int, int], text: str, color: RGB = colors.TEXT_3
 ) -> pygame.Rect:

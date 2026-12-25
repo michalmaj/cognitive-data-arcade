@@ -223,3 +223,38 @@ def test_all_mapped_tasks_mark_correct_lesson(tmp_path: Path) -> None:
             f"{task_name} did not mark L{expected_lesson}"
         )
     assert len(_TASK_LESSON_MAP) == 30, "Map must cover exactly 30 lessons (L03 handled separately)"
+
+
+def test_eyebrow_names_the_lesson(tmp_path: Path) -> None:
+    from cognitive_data_arcade.engine.i18n import EN
+
+    assert _make_scene(tmp_path)._eyebrow_text() == "Lekcja 02 · Reaction Time Lab"
+    eld = _make_scene(tmp_path, task_name="event_log_detective")
+    eld._strings = EN
+    assert eld._eyebrow_text() == "Lesson 03 · Event Log Detective"
+    assert _make_scene(tmp_path, task_name="unknown_task")._eyebrow_text() is None
+
+
+def test_unmeasured_reaction_time_shows_a_dash(tmp_path: Path) -> None:
+    scene = _make_scene(tmp_path)
+    assert scene._avg_rt_text() == "280 ms"
+    from dataclasses import replace
+
+    scene._session = replace(scene._session, avg_reaction_time_ms=0.0)
+    assert scene._avg_rt_text() == "—"
+
+
+def test_title_is_sentence_case() -> None:
+    from cognitive_data_arcade.engine.i18n import EN
+
+    assert PL.session_complete == "Sesja zakończona"
+    assert EN.session_complete == "Session complete"
+
+
+def test_subtitle_and_empty_badges_are_sentences() -> None:
+    from cognitive_data_arcade.engine.i18n import EN
+
+    assert PL.session_subtitle == "Oto, co dziś zrobił Twój mózg"
+    assert EN.session_subtitle == "Here's what your brain did today"
+    assert PL.label_no_new_badges == "Brak nowych odznak w tej sesji"
+    assert EN.label_no_new_badges == "No new badges this session"

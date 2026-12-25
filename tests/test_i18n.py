@@ -117,7 +117,7 @@ def test_en_and_pl_rt_strings_differ() -> None:
 def test_en_has_analysis_strings() -> None:
     assert len(EN.analysis_title) > 5
     assert len(EN.analysis_hint_esc) > 2
-    assert len(EN.analysis_hint_s) > 2
+    assert EN.summary_key_analysis[0] == PL.summary_key_analysis[0] == "S"
     assert len(EN.label_median_rt) > 2
     assert len(EN.picker_title) > 2
     assert len(EN.picker_no_sessions) > 10

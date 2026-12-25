@@ -39,8 +39,8 @@ class Strings:
     label_new_badges: str
     label_no_new_badges: str
     hint_space: str
-    hint_p: str
-    hint_esc: str
+    summary_key_hints: tuple[tuple[str, str], ...]
+    summary_key_analysis: tuple[str, str]
     label_level_up: str
     # Profile screen
     profile_title: str
@@ -78,7 +78,6 @@ class Strings:
     # Analysis
     analysis_title: str
     analysis_hint_esc: str
-    analysis_hint_s: str
     label_median_rt: str
     picker_title: str
     picker_no_sessions: str
@@ -237,17 +236,17 @@ EN = Strings(
     language="en",
     menu_title="Cognitive Data Arcade",
     menu_subtitle="↑↓  navigate   O  options   T  theory   P  profile   L  lang: EN   Esc  quit",
-    session_complete="Session Complete",
-    session_subtitle="here's what your brain did today",
+    session_complete="Session complete",
+    session_subtitle="Here's what your brain did today",
     label_arcade_points="Arcade Points",
     label_science_points="Science Points",
     label_accuracy="Accuracy",
     label_avg_rt="Avg RT",
     label_new_badges="New badges",
-    label_no_new_badges="no new badges this session",
+    label_no_new_badges="No new badges this session",
     hint_space="Space  continue",
-    hint_p="P  profile",
-    hint_esc="Esc  menu",
+    summary_key_hints=(("Space", "continue"), ("P", "profile"), ("Esc", "menu")),
+    summary_key_analysis=("S", "analyse"),
     label_level_up="Level up!",
     profile_title="Profile",
     label_lessons="Lessons (31)",
@@ -286,7 +285,6 @@ EN = Strings(
     rt_too_slow="Too slow",
     analysis_title="Reaction Time Analysis",
     analysis_hint_esc="Esc  back",
-    analysis_hint_s="S  analyse",
     label_median_rt="Median RT",
     picker_title="Select Session",
     picker_no_sessions="No sessions yet - play RT Lab first",
@@ -459,17 +457,17 @@ PL = Strings(
     language="pl",
     menu_title="Cognitive Data Arcade",
     menu_subtitle="↑↓  nawigacja   O  opcje   T  teoria   P  profil   L  język: PL   Esc  wyjście",
-    session_complete="Sesja Zakończona",
-    session_subtitle="oto co dziś zrobił Twój mózg",
+    session_complete="Sesja zakończona",
+    session_subtitle="Oto, co dziś zrobił Twój mózg",
     label_arcade_points="Punkty Arcade",
     label_science_points="Punkty Nauki",
     label_accuracy="Dokładność",
     label_avg_rt="Śr. czas reakcji",
     label_new_badges="Nowe odznaki",
-    label_no_new_badges="brak nowych odznak w tej sesji",
+    label_no_new_badges="Brak nowych odznak w tej sesji",
     hint_space="Spacja  kontynuuj",
-    hint_p="P  profil",
-    hint_esc="Esc  menu",
+    summary_key_hints=(("Spacja", "dalej"), ("P", "profil"), ("Esc", "menu")),
+    summary_key_analysis=("S", "analiza"),
     label_level_up="Awans!",
     profile_title="Profil",
     label_lessons="Lekcje (31)",
@@ -508,7 +506,6 @@ PL = Strings(
     rt_too_slow="Za wolno",
     analysis_title="Analiza Czasu Reakcji",
     analysis_hint_esc="Esc  wróć",
-    analysis_hint_s="S  analiza",
     label_median_rt="Mediana RT",
     picker_title="Wybierz Sesję",
     picker_no_sessions="Brak sesji - najpierw zagraj w RT Lab",
