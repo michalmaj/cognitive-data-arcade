@@ -59,11 +59,13 @@ class ModuleCompleteScene(Scene):
         if event.type != pygame.KEYDOWN:
             return
         k = event.key
-        if k == pygame.K_ESCAPE:
-            if self._show_home_prompt:
+        if self._show_home_prompt:
+            # The prompt covers the buttons: Esc, Enter or Space close it, nothing else.
+            if k in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
                 self._show_home_prompt = False
-            else:
-                self._go_menu()
+            return
+        if k == pygame.K_ESCAPE:
+            self._go_menu()
         elif k == pygame.K_RETURN:
             if self._module_idx < _NUM_MODULES - 1:
                 self._go_next_module()

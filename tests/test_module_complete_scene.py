@@ -108,3 +108,12 @@ def test_click_while_the_home_prompt_is_open_only_closes_it():
     scene.handle_event(_click(scene._menu_btn_rect.center))
     assert not scene._show_home_prompt
     assert not scene.is_done()
+
+
+@pytest.mark.parametrize("key", [pygame.K_RETURN, pygame.K_SPACE])
+def test_enter_or_space_while_the_home_prompt_is_open_only_closes_it(key: int):
+    scene = _drawn()
+    scene.handle_event(_click(scene._home_btn_rect.center))
+    scene.handle_event(_key(key))
+    assert not scene._show_home_prompt
+    assert not scene.is_done()
