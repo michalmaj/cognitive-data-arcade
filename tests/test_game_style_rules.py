@@ -25,7 +25,11 @@ _POLISHED = (
     "eda",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
-_POLISHED_UI: tuple[str, ...] = ("event_log_level_scene.py", "session_summary.py")
+_POLISHED_UI: tuple[str, ...] = (
+    "event_log_level_scene.py",
+    "session_summary.py",
+    "act_intro_scene.py",
+)
 _TARGETS = tuple(f"games/{pkg}" for pkg in _POLISHED) + tuple(f"ui/{f}" for f in _POLISHED_UI)
 _LEGACY = {"BG", "WHITE", "DIM", "ORANGE", "GREEN", "RED", "BLUE", "YELLOW", "CYAN", "PURPLE"}
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")

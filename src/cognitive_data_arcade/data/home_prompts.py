@@ -12,12 +12,12 @@ HOME_PROMPTS: dict[int, dict[str, str]] = {
         "pl": (
             "Zrób Daily Challenge 3x w tym tygodniu.\n"
             "Otwórz swój plik CSV z RT Lab w notatniku i znajdź najszybszą próbę.\n"
-            "Pobij swój średni czas reakcji - zagraj jeszcze raz w innych warunkach."
+            "Pobij swój średni czas reakcji — zagraj jeszcze raz w innych warunkach."
         ),
         "en": (
             "Complete Daily Challenge 3x this week.\n"
             "Open your RT Lab CSV in a text editor and find your fastest trial.\n"
-            "Beat your mean reaction time - play again under different conditions."
+            "Beat your mean reaction time — play again under different conditions."
         ),
     },
     1: {

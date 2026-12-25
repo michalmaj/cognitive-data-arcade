@@ -92,3 +92,31 @@ def test_draw_does_not_crash(tmp_path: Path) -> None:
     scene = ActIntroScene(module_idx=3, pm=_pm(tmp_path), strings=EN, back_scene=back)
     surface = pygame.display.get_surface()
     scene.draw(surface)
+
+
+def test_start_button_is_drawn(tmp_path: Path) -> None:
+    from unittest.mock import MagicMock
+
+    from cognitive_data_arcade.engine.scene import Scene
+
+    back = MagicMock(spec=Scene)
+    scene = ActIntroScene(module_idx=0, pm=_pm(tmp_path), strings=PL, back_scene=back)
+    surface = pygame.Surface((1024, 768))
+    scene.draw(surface)
+    assert scene._start_rect is not None
+    assert scene._start_rect.top >= 768 - 80
+    assert scene._start_rect.bottom <= 768
+
+
+def test_act_texts_have_no_spaced_hyphens() -> None:
+    from cognitive_data_arcade.data.act_content import ACT_BRIDGES, ACT_INTROS
+    from cognitive_data_arcade.data.home_prompts import HOME_PROMPTS
+
+    texts = [
+        value
+        for entry in [*ACT_INTROS, *ACT_BRIDGES]
+        for key, value in entry.items()
+        if key.startswith(("title_", "text_"))
+    ]
+    texts += [value for prompt in HOME_PROMPTS.values() for value in prompt.values()]
+    assert [t for t in texts if " - " in t] == []
