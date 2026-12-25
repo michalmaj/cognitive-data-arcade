@@ -25,6 +25,9 @@ _QUESTION_W = 900
 _OPTION_H = 52
 _OPTION_GAP = 12
 _OPTION_RADIUS = 10
+_OPTION_PAD_Y = 12
+_OPTION_TEXT_X = 56  # option text starts after the keycap
+_OPTION_MAX_LINES = 2
 _FOOTER_FROM_BOTTOM = 32
 
 
@@ -113,6 +116,15 @@ class QuizScene(Scene):
             return colors.ACCENT_BG, colors.ACCENT_LIGHT, 2
         return colors.SURFACE, colors.LINE, 1
 
+    @staticmethod
+    def _option_lines(text: str, font: pygame.font.Font, max_w: int) -> list[str]:
+        """The option wrapped to at most two lines; a longer one ends with "…"."""
+        lines = wrap_text(text, font, max_w)
+        if len(lines) > _OPTION_MAX_LINES:
+            rest = " ".join(lines[_OPTION_MAX_LINES - 1 :])
+            lines = [*lines[: _OPTION_MAX_LINES - 1], fit_text(font, rest, max_w)]
+        return lines
+
     def draw(self, surface: pygame.Surface) -> None:
         surface.fill(colors.CANVAS)
         w, h = surface.get_size()
@@ -134,16 +146,21 @@ class QuizScene(Scene):
 
         opt_font = get_font_px(16)
         y += 28
+        card_w = w - 2 * _PAD
+        line_h = opt_font.get_linesize()
         for i, opt in enumerate(self._question["options_pl" if is_pl else "options_en"]):
-            rect = pygame.Rect(_PAD, y, w - 2 * _PAD, _OPTION_H)
+            lines = self._option_lines(opt, opt_font, card_w - _OPTION_TEXT_X - 16)
+            height = max(_OPTION_H, 2 * _OPTION_PAD_Y + len(lines) * line_h)
+            rect = pygame.Rect(_PAD, y, card_w, height)
             fill, border, width = self._option_colors(i)
             pygame.draw.rect(surface, fill, rect, border_radius=_OPTION_RADIUS)
             pygame.draw.rect(surface, border, rect, width, border_radius=_OPTION_RADIUS)
-            cap = draw_keycap(surface, (rect.x + 16, rect.centery - KEYCAP_H // 2), str(i + 1))
-            text_x = cap.right + 14
-            label = fit_text(opt_font, opt, rect.right - 16 - text_x)
-            text = opt_font.render(label, True, colors.TEXT)
-            surface.blit(text, (text_x, rect.centery - text.get_height() // 2))
-            y += _OPTION_H + _OPTION_GAP
+            draw_keycap(surface, (rect.x + 16, rect.centery - KEYCAP_H // 2), str(i + 1))
+            text_y = rect.centery - len(lines) * line_h // 2
+            for line in lines:
+                text = opt_font.render(line, True, colors.TEXT)
+                surface.blit(text, (rect.x + _OPTION_TEXT_X, text_y))
+                text_y += line_h
+            y += height + _OPTION_GAP
 
         draw_key_hints(surface, (w // 2, h - _FOOTER_FROM_BOTTOM), self._footer_items())
