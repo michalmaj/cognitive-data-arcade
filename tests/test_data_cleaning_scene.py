@@ -498,3 +498,30 @@ def test_dataset_copy_has_no_spaced_hyphens():
         fields += [f"difficulty_{lvl}_desc" for lvl in ("easy", "medium", "hard")]
         texts = [getattr(strings, f) for f in fields if isinstance(getattr(strings, f), str)]
         assert [t for t in texts if " - " in t] == []
+
+
+def _medium_identify():  # type: ignore[no-untyped-def]
+    scene = _make()
+    scene.handle_event(_key(pygame.K_2))  # MEDIUM: 50 rows, more than fit on screen
+    scene.handle_event(_key(pygame.K_RETURN))
+    return scene
+
+
+def test_mouse_click_below_the_drawn_rows_flags_nothing():
+    # A click on the footer used to map to row 22, flagged while off screen.
+    scene = _medium_identify()
+    scene.handle_event(_mouse((512, 740)))
+    assert scene._table.flagged == set()
+
+
+def test_mouse_click_beside_the_table_flags_nothing():
+    scene = _medium_identify()
+    scene.handle_event(_mouse((900, 114)))
+    assert scene._table.flagged == set()
+
+
+def test_mouse_click_through_the_open_legend_flags_nothing():
+    scene = _medium_identify()
+    scene.handle_event(_key(pygame.K_l))
+    scene.handle_event(_mouse((100, 114)))
+    assert scene._table.flagged == set()

@@ -41,6 +41,11 @@ class TableWidget:
             thumb=colors.TEXT_3,
         )
 
+    @staticmethod
+    def row_area(x0: int, y0: int) -> pygame.Rect:
+        """Where the visible rows are drawn (including the cursor band's left inset)."""
+        return pygame.Rect(x0 - 8, y0, _TABLE_W + 8, VISIBLE_ROWS * ROW_H)
+
     @property
     def scroll(self) -> int:
         return self._scrollbar.scroll

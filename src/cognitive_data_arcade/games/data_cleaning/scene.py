@@ -132,6 +132,8 @@ class DataCleaningScene(Scene):
             elif self._phase == Phase.REPORT:
                 self._handle_report(key)
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self._legend_visible:
+                return  # the legend covers the screen; clicks must not reach what is under it
             if self._phase == Phase.INTRO:
                 self._handle_intro_click(event.pos)
             elif self._phase == Phase.IDENTIFY:
@@ -192,6 +194,8 @@ class DataCleaningScene(Scene):
 
     def _handle_identify_click(self, pos: tuple[int, int]) -> None:
         if self._table.handle_mousedown(pos):
+            return
+        if not self._table.row_area(_MARGIN, _TABLE_Y0).collidepoint(pos):
             return
         row = (pos[1] - _TABLE_Y0) // ROW_H + self._table.scroll
         if not (0 <= row < len(self._session.rows)):
