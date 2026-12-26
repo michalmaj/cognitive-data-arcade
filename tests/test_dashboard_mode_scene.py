@@ -78,3 +78,10 @@ def test_eyebrow_names_the_lesson(tmp_path) -> None:
     texts = {b.text for b in canvas.blits}
     assert "LEKCJA 11 · PORÓWNYWANIE ZADAŃ POZNAWCZYCH" in texts
     assert "Cognitive Dashboard" in texts
+
+
+def test_tile_click_selects_without_starting(tmp_path) -> None:
+    scene = _scene(tmp_path)
+    scene.handle_event(_click(_tile_rect(2, _ROW_Y).center))
+    assert scene._selected == 2
+    assert not scene.is_done()

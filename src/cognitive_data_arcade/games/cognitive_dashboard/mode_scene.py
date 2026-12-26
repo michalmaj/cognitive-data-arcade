@@ -69,10 +69,10 @@ class CognitiveDashboardModeScene(Scene):
             if play_button_rect(_ROW_Y, PL.level_play).collidepoint(event.pos):
                 self._launch(self._selected)
                 return
+            # As in every picker, a tile click only selects; "Graj" or Enter starts.
             idx = self._tile_at(event.pos)
             if idx >= 0 and self._enabled(idx):
                 self._selected = idx
-                self._launch(idx)
         elif event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
                 from cognitive_data_arcade.ui.menu import LessonMenuScene
