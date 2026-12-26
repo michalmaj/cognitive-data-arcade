@@ -8,14 +8,22 @@ from pathlib import Path
 
 import pygame
 
-from cognitive_data_arcade.engine import audio
-from cognitive_data_arcade.engine.colors import DIM
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import audio, colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.engine.storage import write_trial
 from cognitive_data_arcade.games.nback.config import NBackConfig, Trial, generate_block
 from cognitive_data_arcade.profile.manager import ProfileManager
+from cognitive_data_arcade.ui.widgets import draw_key_hints, draw_mark, draw_trial_progress
+
+_FOOTER_Y = 768 - 28
+_MARK = 40
+
+# The grid, the lit cell and the letter are the experiment's stimulus: colours stay.
+_STIM_CELL = (50, 50, 80)
+_STIM_CELL_LIT = (243, 156, 18)
+_STIM_LETTER = (240, 240, 240)
 
 
 class _Phase(enum.Enum):
@@ -103,10 +111,10 @@ class NBackGame(Scene):
         self._feedback_pending_block_end: bool = False
         self._feedback_pending_done: bool = False
         self._profile_before = profile_manager.load()
+        self._mark_rect = pygame.Rect(0, 0, 0, 0)
         pygame.font.init()
-        self._font_letter = get_font(100)
-        self._font_hint = get_font(28)
-        self._font_block = get_font(40)
+        self._font_letter = get_font_px(74, "semibold")  # the stimulus letter, size unchanged
+        self._font_title = get_font_px(24, "semibold")
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type != pygame.KEYDOWN:
@@ -323,58 +331,49 @@ class NBackGame(Scene):
         )
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill((26, 26, 46))
+        surface.fill(colors.CANVAS)
         w, h = surface.get_size()
         cx, cy = w // 2, h // 2
+
+        if self._phase == _Phase.BETWEEN_BLOCKS:
+            text = self._strings.nback_block_done_fmt.format(
+                n=self._block_idx, total=self._config.num_blocks
+            )
+            done = self._font_title.render(text, True, colors.TEXT)
+            surface.blit(done, done.get_rect(center=(cx, cy)))
+            draw_key_hints(surface, (cx, _FOOTER_Y), self._strings.nback_hint_keys)
+            return
+
+        total = self._config.num_blocks * self._config.trials_per_block
+        label = self._strings.rt_trial_fmt.format(n=min(self._trial_global + 1, total), total=total)
+        draw_trial_progress(surface, self._trial_global, total, label)
 
         grid_total = self._GRID_SIZE * self._CELL_PX + (self._GRID_SIZE - 1) * self._GRID_PAD
         grid_x = cx - grid_total // 2
         grid_y = cy - grid_total // 2 - 40
+        showing = self._phase == _Phase.STIMULUS and self._trial_in_block < len(self._trials)
+        trial = self._trials[self._trial_in_block] if showing else None
+        for cell in range(9):
+            row, col = divmod(cell, self._GRID_SIZE)
+            x = grid_x + col * (self._CELL_PX + self._GRID_PAD)
+            y = grid_y + row * (self._CELL_PX + self._GRID_PAD)
+            lit = trial is not None and cell == trial.position
+            color = _STIM_CELL_LIT if lit else _STIM_CELL
+            pygame.draw.rect(surface, color, (x, y, self._CELL_PX, self._CELL_PX), border_radius=8)
 
-        if self._phase not in (_Phase.BETWEEN_BLOCKS,):
-            for cell in range(9):
-                row, col = divmod(cell, self._GRID_SIZE)
-                x = grid_x + col * (self._CELL_PX + self._GRID_PAD)
-                y = grid_y + row * (self._CELL_PX + self._GRID_PAD)
-                color = (50, 50, 80)
-                if self._phase == _Phase.STIMULUS and self._trial_in_block < len(self._trials):
-                    trial = self._trials[self._trial_in_block]
-                    if cell == trial.position:
-                        color = (243, 156, 18)
-                pygame.draw.rect(
-                    surface, color, (x, y, self._CELL_PX, self._CELL_PX), border_radius=8
-                )
+        if trial is not None:
+            letter_surf = self._font_letter.render(trial.letter, True, _STIM_LETTER)
+            surface.blit(letter_surf, (cx - letter_surf.get_width() // 2, grid_y + grid_total + 20))
 
-            if self._phase == _Phase.STIMULUS and self._trial_in_block < len(self._trials):
-                trial = self._trials[self._trial_in_block]
-                letter_surf = self._font_letter.render(trial.letter, True, (240, 240, 240))
-                surface.blit(
-                    letter_surf,
-                    (cx - letter_surf.get_width() // 2, grid_y + grid_total + 20),
-                )
-
-            if self._phase == _Phase.FEEDBACK:
-                both_ok = self._last_pos_correct and self._last_let_correct
-                label = "OK" if both_ok else "X"
-                color = (46, 204, 113) if both_ok else (231, 76, 60)
-                surf = get_font(72).render(label, True, color)
-                surface.blit(
-                    surf,
-                    (
-                        surface.get_width() // 2 - surf.get_width() // 2,
-                        surface.get_height() // 2 - surf.get_height() // 2,
-                    ),
-                )
-        else:
-            msg = self._font_block.render(
-                f"Block {self._block_idx}/{self._config.num_blocks} complete",
-                True,
-                (160, 160, 160),
+        if self._phase == _Phase.FEEDBACK:
+            # One mark for the trial: a check only when both streams were answered right.
+            both_ok = self._last_pos_correct and self._last_let_correct
+            self._mark_rect = pygame.Rect(
+                cx - _MARK // 2, grid_y + grid_total // 2 - _MARK // 2, _MARK, _MARK
             )
-            surface.blit(msg, (cx - msg.get_width() // 2, cy - 20))
+            draw_mark(surface, self._mark_rect, both_ok)
 
-        hint = self._font_hint.render("A — position   L — letter", True, DIM)
-        surface.blit(hint, (cx - hint.get_width() // 2, h - 36))
+        draw_key_hints(surface, (cx, _FOOTER_Y), self._strings.nback_hint_keys)
 
     def is_done(self) -> bool:
         return self._phase == _Phase.DONE

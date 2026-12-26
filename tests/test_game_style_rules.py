@@ -26,6 +26,7 @@ _POLISHED = (
     "stroop",
     "flanker",
     "gono",
+    "nback",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (
@@ -39,6 +40,8 @@ _POLISHED_UI: tuple[str, ...] = (
     "session_summary.py",
     "act_intro_scene.py",
     "module_runner_scene.py",
+    "nback_analysis_scene.py",
+    "nback_level_scene.py",
     "module_complete_scene.py",
     "quiz_scene.py",
     "reflection_scene.py",

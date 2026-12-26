@@ -145,3 +145,36 @@ def test_build_chart_adaptive_includes_n_subplot(adaptive_csv: Path) -> None:
     df = load_session(adaptive_csv)
     fig = build_chart(df)
     assert len(fig.axes) == 2
+
+
+def test_build_chart_stacked_puts_the_n_panel_below_the_bars(adaptive_csv: Path) -> None:
+    df = load_session(adaptive_csv)
+    fig = build_chart(df, stacked=True)
+    bars, progression = fig.axes
+    assert progression.get_position().y1 < bars.get_position().y0
+    assert bars.get_position().width > 0.8
+
+
+def test_build_chart_block_axis_has_whole_numbers(adaptive_csv: Path) -> None:
+    df = load_session(adaptive_csv)
+    fig = build_chart(df, stacked=True)
+    fig.canvas.draw()
+    progression = fig.axes[1]
+    lo, hi = progression.get_xlim()
+    ticks = [t for t in progression.get_xticks() if lo <= t <= hi]
+    assert ticks and all(float(t).is_integer() for t in ticks)
+
+
+def test_dprime_without_targets_is_nan(tmp_path: Path) -> None:
+    import math
+
+    path = tmp_path / "no_targets.csv"
+    header = (
+        "task_name,participant_id,session_id,trial_id,block_id,n_level,position,letter,"
+        "pos_match,let_match,key_a_pressed,key_l_pressed,pos_correct,let_correct,rt_a_ms,rt_l_ms"
+    )
+    rows = [f"nback,p1,s1,{i},1,2,0,B,False,False,False,False,True,True,0.0,0.0" for i in range(5)]
+    path.write_text("\n".join([header, *rows]) + "\n")
+    stats = session_stats(load_session(path))
+    assert math.isnan(stats["pos_dprime"]) and math.isnan(stats["let_dprime"])
+    assert stats["pos_accuracy"] == 1.0

@@ -124,6 +124,10 @@ class Strings:
     stat_hit_rate: str
     stat_fa_rate: str
     stat_hit_rt: str
+    stat_n_level: str
+    stat_trials: str
+    chart_block: str
+    chart_n_progression: str
     # Pause menu
     pause_title: str
     pause_restart: str
@@ -144,7 +148,11 @@ class Strings:
     nback_level_2: str
     nback_level_3: str
     nback_level_adaptive: str
-    nback_level_hint: str
+    nback_level_descs: tuple[str, str, str, str]
+    nback_hint_keys: tuple[tuple[str, str], ...]
+    nback_block_done_fmt: str
+    nback_position: str
+    nback_letter: str
     # Difficulty picker scenes
     picker_session: str
     picker_difficulty: str
@@ -362,6 +370,10 @@ EN = Strings(
     stat_hit_rate="Hit rate",
     stat_fa_rate="False-alarm rate",
     stat_hit_rt="Mean hit RT",
+    stat_n_level="N level",
+    stat_trials="Trials",
+    chart_block="Block",
+    chart_n_progression="N level by block",
     pause_title="PAUSED",
     pause_restart="Restart",
     pause_how_to_play="How to play",
@@ -375,11 +387,15 @@ EN = Strings(
     howtoplay_back="Back",
     howtoplay_back_to_menu="back to menu",
     nback_level_title="N-Back Memory Grid",
-    nback_level_1="1-Back",
-    nback_level_2="2-Back",
-    nback_level_3="3-Back",
+    nback_level_1="1-back",
+    nback_level_2="2-back",
+    nback_level_3="3-back",
     nback_level_adaptive="Adaptive",
-    nback_level_hint="Esc - back",
+    nback_level_descs=("1 step back", "2 steps back", "3 steps back", "N follows your score"),
+    nback_hint_keys=(("A", "position repeats"), ("L", "letter repeats")),
+    nback_block_done_fmt="Block {n} / {total} complete",
+    nback_position="position",
+    nback_letter="letter",
     picker_session="Session",
     picker_difficulty="Difficulty",
     level_quick="Quick",
@@ -608,6 +624,10 @@ PL = Strings(
     stat_hit_rate="Odsetek trafień",
     stat_fa_rate="Odsetek fałszywych alarmów",
     stat_hit_rt="Śr. czas trafień",
+    stat_n_level="Poziom N",
+    stat_trials="Liczba prób",
+    chart_block="Blok",
+    chart_n_progression="Poziom N w blokach",
     pause_title="PAUZA",
     pause_restart="Restart",
     pause_how_to_play="Jak grać",
@@ -621,11 +641,20 @@ PL = Strings(
     howtoplay_back="Wstecz",
     howtoplay_back_to_menu="wróć do menu",
     nback_level_title="N-Back Memory Grid",
-    nback_level_1="1-Back",
-    nback_level_2="2-Back",
-    nback_level_3="3-Back",
+    nback_level_1="1-back",
+    nback_level_2="2-back",
+    nback_level_3="3-back",
     nback_level_adaptive="Adaptacyjny",
-    nback_level_hint="Esc - wróć",
+    nback_level_descs=(
+        "o 1 krok wstecz",
+        "o 2 kroki wstecz",
+        "o 3 kroki wstecz",
+        "N zmienia się z wynikiem",
+    ),
+    nback_hint_keys=(("A", "pozycja się powtarza"), ("L", "litera się powtarza")),
+    nback_block_done_fmt="Blok {n} / {total} zakończony",
+    nback_position="pozycja",
+    nback_letter="litera",
     picker_session="Sesja",
     picker_difficulty="Trudność",
     level_quick="Krótka",

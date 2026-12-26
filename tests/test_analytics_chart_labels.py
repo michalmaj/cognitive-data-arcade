@@ -166,6 +166,12 @@ def test_nback_progression_labels_are_used(tmp_path: Path) -> None:
     )
 
 
+def test_nback_progression_line_colour(tmp_path: Path) -> None:
+    fig = _CASES[2].build(tmp_path, line_color="#000002")
+    line = fig.axes[1].get_lines()[0]
+    assert to_rgba(line.get_color())[:3] == to_rgba("#000002")[:3]
+
+
 def test_rt_histogram_labels_and_colour(tmp_path: Path) -> None:
     path = tmp_path / "rt.csv"
     path.write_text(_RT, encoding="utf-8")

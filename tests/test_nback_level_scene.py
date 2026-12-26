@@ -74,3 +74,40 @@ def test_not_done_initially(tmp_path: Path) -> None:
     scene = _make(tmp_path)
     assert not scene.is_done()
     assert scene.next_scene() is None
+
+
+def _click(pos) -> pygame.event.Event:
+    return pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos)
+
+
+def test_right_arrow_moves_selection(tmp_path: Path) -> None:
+    scene = _make(tmp_path)
+    scene.handle_event(_key(pygame.K_RIGHT))
+    assert scene._selected == 1
+    scene.handle_event(_key(pygame.K_LEFT))
+    scene.handle_event(_key(pygame.K_LEFT))
+    assert scene._selected == 0
+
+
+def test_tile_click_selects_without_starting(tmp_path: Path) -> None:
+    from cognitive_data_arcade.ui.level_picker import tile_rect
+    from cognitive_data_arcade.ui.nback_level_scene import _ROW_Y
+
+    pygame.init()
+    scene = _make(tmp_path)
+    scene.draw(pygame.Surface((1024, 768)))
+    scene.handle_event(_click(tile_rect(3, _ROW_Y).center))
+    assert scene._selected == 3 and not scene.is_done()
+
+
+def test_play_button_click_starts_the_game(tmp_path: Path) -> None:
+    from cognitive_data_arcade.ui.how_to_play_scene import HowToPlayScene
+    from cognitive_data_arcade.ui.level_picker import play_button_rect
+    from cognitive_data_arcade.ui.nback_level_scene import _ROW_Y
+
+    pygame.init()
+    scene = _make(tmp_path)
+    scene.draw(pygame.Surface((1024, 768)))
+    scene.handle_event(_click(play_button_rect(_ROW_Y, PL.level_play).center))
+    assert scene.is_done()
+    assert isinstance(scene.next_scene(), HowToPlayScene)

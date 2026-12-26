@@ -824,6 +824,8 @@ _BATCH3_EN_SLUGS = (
     "nback-wrong",
     "nback-break",
     "nback-analysis",
+    "nback-analysis-adaptive",
+    "nback-analysis-no-matches",
     "rt-analysis",
     "rt-picker",
     "rt-picker-many",
@@ -934,7 +936,9 @@ def _gono_csv(path: Path, rng: random.Random, nogo: bool = True) -> Path:
     return _write_rows(path, header, rows)
 
 
-def _nback_csv(path: Path, rng: random.Random) -> Path:
+def _nback_csv(
+    path: Path, rng: random.Random, *, adaptive: bool = False, matches: bool = True
+) -> Path:
     header = (
         "task_name,participant_id,session_id,trial_id,block_id,n_level,position,letter,"
         "pos_match,let_match,key_a_pressed,key_l_pressed,pos_correct,let_correct,rt_a_ms,rt_l_ms"
@@ -942,10 +946,14 @@ def _nback_csv(path: Path, rng: random.Random) -> Path:
     rows = []
     for i in range(40):
         pm, lm = rng.random() < 0.33, rng.random() < 0.33
+        if not matches:
+            pm = lm = False
         ka = pm if rng.random() > 0.2 else not pm
         kl = lm if rng.random() > 0.25 else not lm
+        block = 1 + i // 10 if adaptive else 1 + i // 20
+        n = min(3, block) if adaptive else 2
         rows.append(
-            f"nback,p1,s1,{i},{1 + i // 20},2,{i % 9},B,{pm},{lm},{ka},{kl},"
+            f"nback,p1,s1,{i},{block},{n},{i % 9},B,{pm},{lm},{ka},{kl},"
             f"{pm == ka},{lm == kl},{350.0 if ka else 0.0},{410.0 if kl else 0.0}"
         )
     return _write_rows(path, header, rows)
@@ -1254,6 +1262,16 @@ def _batch3_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("nback-wrong", nback(np_.FEEDBACK, _last_pos_correct=False), one),
         ("nback-break", nback(np_.BETWEEN_BLOCKS, _block_idx=1), one),
         ("nback-analysis", analysis(NBackAnalysisScene, lambda p: _nback_csv(p, seeded(3))), one),
+        (
+            "nback-analysis-adaptive",
+            analysis(NBackAnalysisScene, lambda p: _nback_csv(p, seeded(3), adaptive=True)),
+            one,
+        ),
+        (
+            "nback-analysis-no-matches",
+            analysis(NBackAnalysisScene, lambda p: _nback_csv(p, seeded(3), matches=False)),
+            one,
+        ),
         ("rt-analysis", rt_analysis, one),
         ("rt-picker", rt_picker(3), one),
         ("rt-picker-many", rt_picker(13), down12),

@@ -123,3 +123,106 @@ def test_mouse_click_sets_done(fixture_csv: Path) -> None:
     scene = NBackAnalysisScene(fixture_csv, EN, _DummyScene())
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(400, 300)))
     assert scene.is_done()
+
+
+def _scene_from_rows(tmp_path: Path, rows: list[dict]):
+    from cognitive_data_arcade.engine.i18n import PL
+    from cognitive_data_arcade.ui.nback_analysis_scene import NBackAnalysisScene
+
+    path = tmp_path / "rows.csv"
+    with path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=_COLS)
+        writer.writeheader()
+        writer.writerows(rows)
+    pygame.init()
+    return NBackAnalysisScene(path, PL, _DummyScene())
+
+
+def test_analysis_tiles_are_polish(fixture_csv: Path) -> None:
+    from cognitive_data_arcade.engine.i18n import PL
+    from cognitive_data_arcade.ui.nback_analysis_scene import NBackAnalysisScene
+
+    pygame.init()
+    tiles = NBackAnalysisScene(fixture_csv, PL, _DummyScene())._tiles()
+    assert [t.label for t in tiles] == [
+        "Dokładność — pozycja",
+        "Dokładność — litera",
+        "d' — pozycja",
+        "d' — litera",
+        "Poziom N",
+        "Liczba prób",
+    ]
+    assert [t.key for t in tiles] == [False, False, True, False, False, False]
+    assert tiles[4].value == "1" and tiles[5].value == "20"
+
+
+def test_analysis_without_matches_draws(fixture_csv: Path) -> None:
+    from cognitive_data_arcade.engine.i18n import PL
+    from cognitive_data_arcade.ui.nback_analysis_scene import NBackAnalysisScene
+
+    pygame.init()
+    scene = NBackAnalysisScene(fixture_csv, PL, _DummyScene())
+    values = [t.value for t in scene._tiles()]
+    assert values[0] == values[1] == "100%"
+    assert values[2] == values[3] == "—"
+    scene.draw(pygame.Surface((1024, 768)))
+
+
+def test_adaptive_session_shows_the_n_range(tmp_path: Path) -> None:
+    base = {
+        "task_name": "nback",
+        "participant_id": "p1",
+        "session_id": "s1",
+        "position": 0,
+        "letter": "B",
+        "pos_match": False,
+        "let_match": False,
+        "key_a_pressed": False,
+        "key_l_pressed": False,
+        "pos_correct": True,
+        "let_correct": True,
+        "rt_a_ms": 0.0,
+        "rt_l_ms": 0.0,
+    }
+    rows = [
+        {**base, "trial_id": i + 1, "block_id": 1 + i // 2, "n_level": 1 + i // 2} for i in range(6)
+    ]
+    scene = _scene_from_rows(tmp_path, rows)
+    assert scene._tiles()[4].value == "1 → 3"
+
+
+def test_adaptive_chart_stacks_the_n_panel_under_the_bars(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from cognitive_data_arcade.analytics import nback_analysis
+
+    built = []
+    real_build = nback_analysis.build_chart
+
+    def keep_figure(*args, **kwargs):
+        fig = real_build(*args, **kwargs)
+        built.append(fig)
+        return fig
+
+    monkeypatch.setattr(nback_analysis, "build_chart", keep_figure)
+    base = {
+        "task_name": "nback",
+        "participant_id": "p1",
+        "session_id": "s1",
+        "position": 0,
+        "letter": "B",
+        "pos_match": False,
+        "let_match": False,
+        "key_a_pressed": False,
+        "key_l_pressed": False,
+        "pos_correct": True,
+        "let_correct": True,
+        "rt_a_ms": 0.0,
+        "rt_l_ms": 0.0,
+    }
+    rows = [
+        {**base, "trial_id": i + 1, "block_id": 1 + i // 2, "n_level": 1 + i // 2} for i in range(6)
+    ]
+    _scene_from_rows(tmp_path, rows)
+    bars, progression = built[0].axes
+    assert progression.get_position().y1 < bars.get_position().y0

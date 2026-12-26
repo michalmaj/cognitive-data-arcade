@@ -467,6 +467,16 @@ _POLISHED_GAME_SCREENS = {
         "gono-analysis",
         "gono-analysis-no-nogo",
     ),
+    "nback": (
+        "nback-level",
+        "nback-stimulus",
+        "nback-feedback",
+        "nback-wrong",
+        "nback-break",
+        "nback-analysis",
+        "nback-analysis-adaptive",
+        "nback-analysis-no-matches",
+    ),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.
