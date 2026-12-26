@@ -26,6 +26,12 @@ Visual refresh — engine-wide typography and a new main menu. Students said the
 
 - **Space Grotesk** — the previous font files are no longer bundled.
 
+### Fixed
+
+- **Leaving an analysis screen** — closing an analysis opened from a session list or a session summary returned to a screen that reopened the analysis at once, so the two swapped every frame and only closing the window helped. The list or summary now stays open.
+- **Stroop by mouse** — the instructions and the break screen also continue on a click, so a student can play Stroop with the mouse alone.
+- **Timeouts** — a Flanker trial with no answer and a missed Go/No-Go trial show "Za wolno" instead of the time limit as an RT or a bare cross.
+
 ---
 
 ## [v1.0.0b1] — 2026-08-21
