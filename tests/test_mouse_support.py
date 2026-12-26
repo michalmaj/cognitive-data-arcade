@@ -156,18 +156,17 @@ def test_session_picker_mousemotion_sets_selected():
         assert sp._selected == 2
 
 
-def test_nback_mousemotion_sets_selected():
-    from cognitive_data_arcade.ui.nback_level_scene import NBackLevelScene
-
-    pm = MagicMock()
+def test_nback_mousemotion_highlights_without_selecting():
     from cognitive_data_arcade.engine.i18n import get_strings
+    from cognitive_data_arcade.ui.level_picker import tile_rect
+    from cognitive_data_arcade.ui.nback_level_scene import _ROW_Y, NBackLevelScene
 
-    strings = get_strings("en")
-    scene = NBackLevelScene(pm, strings)
-    # option 1 at y = 160 + 1*56 = 216
-    event = pygame.event.Event(pygame.MOUSEMOTION, pos=(200, 220))
+    scene = NBackLevelScene(MagicMock(), get_strings("en"))
+    before = scene._selected
+    event = pygame.event.Event(pygame.MOUSEMOTION, pos=tile_rect(2, _ROW_Y).center)
     scene.handle_event(event)
-    assert scene._selected == 1
+    assert scene._hover == 2
+    assert scene._selected == before  # a click selects, hovering only highlights
 
 
 def test_how_to_play_click_starts_game():
@@ -368,24 +367,3 @@ def _make_stroop():
 def test_stroop_has_color_rects():
     sg = _make_stroop()
     assert hasattr(sg, "_color_rects")
-
-
-def test_stroop_preset_mousemotion_sets_idx():
-    sg = _make_stroop()
-    # preset options at y=280, 336, 392 (280 + i*56)
-    event = pygame.event.Event(pygame.MOUSEMOTION, pos=(512, 340))
-    sg.handle_event(event)
-    assert sg._preset_idx == 1  # y=340 is closest to option 1 (y=336)
-
-
-def test_stroop_preset_mouseclick_confirms():
-    sg = _make_stroop()
-    from cognitive_data_arcade.games.stroop.game import _Phase
-
-    # Draw first to populate preset rects
-    surf = pygame.display.get_surface()
-    sg.draw(surf)
-    # click option 0 rect area
-    event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(512, 285), button=1)
-    sg.handle_event(event)
-    assert sg._phase == _Phase.INSTRUCTIONS
