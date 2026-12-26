@@ -267,3 +267,31 @@ def test_break_screen_is_polish(tmp_path: Path) -> None:
     texts = [b.text for b in canvas.blits]
     assert PL.block_break_title in texts
     assert not any("Block complete" in t or " - " in t for t in texts)
+
+
+def test_missed_go_trial_says_too_slow(tmp_path: Path) -> None:
+    from cognitive_data_arcade.engine import colors
+    from cognitive_data_arcade.engine.i18n import PL
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    with _patched():
+        game = _game(tmp_path)
+        _at(game, "STIMULUS", "go")
+        game.update(game._config.stimulus_duration_ms + 1)
+        canvas = TracingCanvas(CANVAS_SIZE)
+        game.draw(canvas)
+    slow = [b for b in canvas.blits if b.text == PL.rt_too_slow]
+    assert slow and all(tuple(b.color)[:3] == colors.ERROR for b in slow)
+
+
+def test_withheld_nogo_trial_shows_the_mark_alone(tmp_path: Path) -> None:
+    from cognitive_data_arcade.engine.i18n import PL
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    with _patched():
+        game = _game(tmp_path)
+        _at(game, "STIMULUS", "nogo")
+        game.update(game._config.stimulus_duration_ms + 1)
+        canvas = TracingCanvas(CANVAS_SIZE)
+        game.draw(canvas)
+    assert not [b for b in canvas.blits if b.text == PL.rt_too_slow or b.text.endswith(" ms")]

@@ -89,12 +89,14 @@ class FlankerGame(Scene):
         self._rt_start = 0
         self._last_correct = False
         self._last_rt = 0.0
+        self._last_timed_out = False
         self._next_cache: Scene | None = None
         self._mark_rect = pygame.Rect(0, 0, 0, 0)
         pygame.font.init()
         self._font_arrow = get_font_px(81, "semibold")  # stimulus sizes unchanged
         self._font_fix = get_font_px(60, "semibold")
         self._font_rt = get_font_px(48, "semibold")
+        self._font_warn = get_font_px(24, "semibold")
         self._font_title = get_font_px(24, "semibold")
         self._font_body = get_font_px(16)
 
@@ -130,7 +132,7 @@ class FlankerGame(Scene):
             self._phase == _Phase.STIMULUS
             and self._phase_timer >= self._config.stimulus_duration_ms
         ):
-            self._complete_trial(False, float(self._config.stimulus_duration_ms))
+            self._complete_trial(False, float(self._config.stimulus_duration_ms), timed_out=True)
         elif (
             self._phase == _Phase.FEEDBACK
             and self._phase_timer >= self._config.feedback_duration_ms
@@ -152,7 +154,7 @@ class FlankerGame(Scene):
         self._phase_timer = 0.0
         self._iti_duration = float(random.randint(self._config.iti_min_ms, self._config.iti_max_ms))
 
-    def _complete_trial(self, correct: bool, rt_ms: float) -> None:
+    def _complete_trial(self, correct: bool, rt_ms: float, *, timed_out: bool = False) -> None:
         t = self._trials[self._trial_idx]
         record = _TrialRecord(
             participant_id=self._participant_id,
@@ -169,6 +171,7 @@ class FlankerGame(Scene):
         write_trial(self._csv_path, record)
         self._last_correct = correct
         self._last_rt = rt_ms
+        self._last_timed_out = timed_out
         audio.play_sfx("correct" if correct else "wrong")
         self._trial_idx += 1
         self._phase = _Phase.FEEDBACK
@@ -296,8 +299,11 @@ class FlankerGame(Scene):
             draw_key_hints(surface, (cx, _FOOTER_Y), self._strings.flanker_hint_keys)
 
     def _draw_feedback(self, surface: pygame.Surface) -> None:
-        """A drawn check or cross beside the reaction time."""
-        text = self._font_rt.render(f"{self._last_rt:.0f} ms", True, colors.TEXT)
+        """A drawn check or cross beside the reaction time ("Za wolno" after a timeout)."""
+        if self._last_timed_out:
+            text = self._font_warn.render(self._strings.rt_too_slow, True, colors.ERROR)
+        else:
+            text = self._font_rt.render(f"{self._last_rt:.0f} ms", True, colors.TEXT)
         group_w = _MARK + 16 + text.get_width()
         left = _W // 2 - group_w // 2
         cy = _H // 2

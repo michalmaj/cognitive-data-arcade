@@ -104,6 +104,7 @@ class GoNoGoGame(Scene):
         pygame.font.init()
         self._font_fix = get_font_px(60, "semibold")  # the stimulus cross, size unchanged
         self._font_rt = get_font_px(48, "semibold")
+        self._font_warn = get_font_px(24, "semibold")
         self._font_title = get_font_px(24, "semibold")
         self._font_body = get_font_px(16)
 
@@ -275,13 +276,13 @@ class GoNoGoGame(Scene):
         draw_key_hints(surface, (cx, _FOOTER_Y), self._strings.gono_hint_keys)
 
     def _draw_feedback(self, surface: pygame.Surface) -> None:
-        """A drawn check or cross, with the reaction time when there was a key press."""
+        """A drawn check or cross, with the RT after a key press and "Za wolno" after a miss."""
         last = self._records[-1]
-        text = (
-            self._font_rt.render(f"{last.reaction_time_ms:.0f} ms", True, colors.TEXT)
-            if last.reaction_time_ms > 0.0
-            else None
-        )
+        text: pygame.Surface | None = None
+        if last.response == "miss":
+            text = self._font_warn.render(self._strings.rt_too_slow, True, colors.ERROR)
+        elif last.reaction_time_ms > 0.0:
+            text = self._font_rt.render(f"{last.reaction_time_ms:.0f} ms", True, colors.TEXT)
         group_w = _MARK + (16 + text.get_width() if text is not None else 0)
         left = surface.get_width() // 2 - group_w // 2
         cy = surface.get_height() // 2
