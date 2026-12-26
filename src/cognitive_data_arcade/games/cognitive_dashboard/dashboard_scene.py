@@ -2,55 +2,64 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    BLUE as _BLUE,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.games.cognitive_dashboard.config import MINI_TRIALS
 from cognitive_data_arcade.games.cognitive_dashboard.profile import cognitive_profile
 from cognitive_data_arcade.games.cognitive_dashboard.session import DashboardSession, TaskResult
 from cognitive_data_arcade.profile.manager import ProfileManager
+from cognitive_data_arcade.ui.analysis_layout import fmt_signed_ms
+from cognitive_data_arcade.ui.widgets import (
+    button_size,
+    draw_button,
+    draw_eyebrow,
+    draw_key_hints,
+    draw_mark,
+    key_hints_size,
+)
 
-_PANEL = (18, 18, 42)
-_SYNTH_BUTTON_FILL = (100, 100, 150)  # the pre-refresh DIM; the white label passes AA on it
 _W, _H = 1024, 768
+_FOOTER_Y = _H - 28
 
-_TASK_COLORS = [
-    (52, 152, 219),  # RT — blue
-    (231, 76, 60),  # Stroop — red
-    (230, 126, 34),  # Flanker — orange
-    (39, 174, 96),  # GoNoGo — green
-]
-_TASK_NAMES = ["RT Lab", "Stroop", "Flanker", "Go/No-Go"]
+# The four task colours mean "which task", so they stay distinct (all from tokens).
+_TASK_COLORS = (
+    colors.LAB,
+    colors.mix(colors.ACCENT_LIGHT, colors.ERROR, 0.5),
+    colors.PUZZLE,
+    colors.DONE,
+)
+_TASK_NAMES = ("Reaction Time", "Stroop", "Flanker", "Go/No-Go")
+
+# The dashboard is Polish-only (as before the restyle), so its copy lives here.
+_HEADER_HINTS = (("Esc", "pauza"),)
+_FOOTER_HINTS = (("←→↑↓", "wybierz"), ("Enter", "zagraj / szczegóły"))
+_OVERLAY_HINTS = (("Esc", "zamknij"), ((), "lub kliknij poza panelem"))
+_FINISH = ("Zakończ", "Q")
+_WHAT_IF = "Co by było gdyby?"
+_SYNTHETIC = ("Wygeneruj dane losowe", "S")
+
+_CARD_RADIUS = 10
+_CARD_BAR = 4  # height of the task-colour bar along a card's top
+_MARK = 24
 
 _TILE_W, _TILE_H = 420, 190
 _TILE_GAP = 40
 _TILES_LEFT = (_W - 2 * _TILE_W - _TILE_GAP) // 2
 _ROW1_Y = 130
 _ROW2_Y = _ROW1_Y + _TILE_H + 24
+_GRID_RIGHT = _TILES_LEFT + 2 * _TILE_W + _TILE_GAP
+_PROFILE_Y = _ROW2_Y + _TILE_H + 22
 
 # What-if slider constants (fixed literary ranges)
 _WI_STROOP_MAX = 150.0
 _WI_FLANKER_MAX = 100.0
+
+
+def _card_mark_rect(card: pygame.Rect) -> pygame.Rect:
+    """Where a completed task card draws its check: the top-right corner."""
+    return pygame.Rect(card.right - 20 - _MARK, card.y + 20, _MARK, _MARK)
 
 
 def _tile_rect(idx: int) -> pygame.Rect:
@@ -125,7 +134,6 @@ class CognitiveDashboardScene(Scene):
         self._dragging: str | None = None  # "stroop" | "flanker"
 
         # Session completion routing
-        self._finish_btn = pygame.Rect(380, 702, 160, 28)
         self._session_done: bool = False
         self._next_cache: Scene | None = None
 
@@ -159,10 +167,30 @@ class CognitiveDashboardScene(Scene):
                 1 for c, ok in zip(s.gonogo.condition, s.gonogo.correct) if c == "nogo" and not ok
             )
 
+    def _finish_rect(self) -> pygame.Rect:
+        """The primary "Zakończ" button, right of the profile block."""
+        w, h = button_size(*_FINISH)
+        return pygame.Rect(_GRID_RIGHT - w, _PROFILE_Y + 20, w, h)
+
     def _wi_btn_rect(self) -> pygame.Rect:
-        profile_y = _ROW2_Y + _TILE_H + 20
-        btn_y = profile_y + 34 + 4 * 26 + 10  # just below the 4 profile lines
-        return pygame.Rect(40, btn_y, 320, 28)
+        """The secondary "Co by było gdyby?" button, under "Zakończ"."""
+        w, h = button_size(_WHAT_IF)
+        return pygame.Rect(_GRID_RIGHT - w, self._finish_rect().bottom + 10, w, h)
+
+    def _synth_rect(self) -> pygame.Rect:
+        """The secondary synthetic-data button, centred under the empty grid."""
+        w, h = button_size(*_SYNTHETIC)
+        return pygame.Rect(_W // 2 - w // 2, _PROFILE_Y + 20, w, h)
+
+    def _fill_synthetic(self) -> None:
+        from cognitive_data_arcade.games.cognitive_dashboard.config import generate_synthetic
+
+        synth = generate_synthetic()
+        self._session.rt = synth.rt
+        self._session.stroop = synth.stroop
+        self._session.flanker = synth.flanker
+        self._session.gonogo = synth.gonogo
+        self._session.synthetic = True
 
     def _fa_btn_rect(self, val: int) -> pygame.Rect:
         return pygame.Rect(self._WI_TRACK_X + val * 52, self._WI_FA_BTN_Y, 44, 32)
@@ -236,21 +264,15 @@ class CognitiveDashboardScene(Scene):
                 else:
                     self._launch_task(self._selected)
             elif event.key == pygame.K_s and self.show_synthetic_button():
-                from cognitive_data_arcade.games.cognitive_dashboard.config import (
-                    generate_synthetic,
-                )
-
-                synth = generate_synthetic()
-                self._session.rt = synth.rt
-                self._session.stroop = synth.stroop
-                self._session.flanker = synth.flanker
-                self._session.gonogo = synth.gonogo
-                self._session.synthetic = True
+                self._fill_synthetic()
             elif event.key == pygame.K_q and self._session.is_complete():
                 self._session_done = True
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self._session.is_complete() and self._finish_btn.collidepoint(event.pos):
+            if self._session.is_complete() and self._finish_rect().collidepoint(event.pos):
                 self._session_done = True
+                return
+            if self.show_synthetic_button() and self._synth_rect().collidepoint(event.pos):
+                self._fill_synthetic()
                 return
             if self._session.is_complete() and self._wi_btn_rect().collidepoint(event.pos):
                 self._open_what_if()
@@ -360,14 +382,12 @@ class CognitiveDashboardScene(Scene):
     # ── draw ───────────────────────────────────────────────────────
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        w, h = surface.get_size()
-
-        title = get_font(42).render("Cognitive Dashboard", True, _WHITE)
-        surface.blit(title, (40, 46))
-
-        esc_hint = get_font(24).render("Esc = pauza", True, _DIM)
-        surface.blit(esc_hint, (w - esc_hint.get_width() - 20, 50))
+        surface.fill(colors.CANVAS)
+        title = get_font_px(24, "semibold").render("Cognitive Dashboard", True, colors.TEXT)
+        surface.blit(title, (_TILES_LEFT, 64))
+        hints_w, _ = key_hints_size(_HEADER_HINTS)
+        header_y = 64 + title.get_height() // 2
+        draw_key_hints(surface, (_GRID_RIGHT - hints_w // 2, header_y), _HEADER_HINTS)
 
         for i in range(4):
             self._draw_tile(surface, i)
@@ -375,100 +395,99 @@ class CognitiveDashboardScene(Scene):
         if self._session.is_complete():
             self._draw_profile(surface)
         elif self.show_synthetic_button():
-            self._draw_synthetic_button(surface, w, h)
+            label, key = _SYNTHETIC
+            draw_button(surface, self._synth_rect().topleft, label, "secondary", key)
 
-        hint = get_font(22).render("strzałki + Enter = zagraj / szczegóły zadania", True, _DIM)
-        surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 34))
-
-        # Overlays (drawn last, on top of everything)
+        # Overlays are drawn last, on top of everything, with their own key hints.
+        if self._detail_idx is None and not self._show_what_if:
+            draw_key_hints(surface, (_W // 2, _FOOTER_Y), _FOOTER_HINTS)
+            return
+        _dim_overlay(surface)
         if self._detail_idx is not None:
-            _dim_overlay(surface)
             self._draw_detail_panel(surface, self._detail_idx)
-        elif self._show_what_if:
-            _dim_overlay(surface)
+        else:
             self._draw_what_if_panel(surface)
+        draw_key_hints(surface, (_W // 2, _FOOTER_Y), _OVERLAY_HINTS)
+
+    @staticmethod
+    def _draw_card(
+        surface: pygame.Surface,
+        rect: pygame.Rect,
+        bar: colors.RGB | None,
+        radius: int,
+        outline: colors.RGB = colors.LINE,
+        outline_w: int = 1,
+    ) -> None:
+        """A SURFACE card with an optional colour bar along its rounded top edge."""
+        pygame.draw.rect(surface, colors.SURFACE, rect, border_radius=radius)
+        if bar is not None:
+            previous = surface.get_clip()
+            surface.set_clip(previous.clip(pygame.Rect(rect.x, rect.y, rect.w, _CARD_BAR)))
+            pygame.draw.rect(surface, bar, rect, border_radius=radius)
+            surface.set_clip(previous)
+        pygame.draw.rect(surface, outline, rect, outline_w, border_radius=radius)
 
     # ── tile drawing ───────────────────────────────────────────────
 
     def _draw_tile(self, surface: pygame.Surface, idx: int) -> None:
         rect = _tile_rect(idx)
-        color = _TASK_COLORS[idx]
         result = self._task_result(idx)
-        selected = idx == self._selected
-
-        if result is not None:
-            pygame.draw.rect(surface, color, rect, border_radius=8)
-            tc = _BG
-            detail_hint = get_font(18).render("klik = szczegóły", True, _BG)
-            surface.blit(detail_hint, (rect.right - detail_hint.get_width() - 8, rect.bottom - 22))
+        if idx == self._selected:
+            self._draw_card(surface, rect, _TASK_COLORS[idx], _CARD_RADIUS, colors.ACCENT_LIGHT, 2)
         else:
-            border_color = color if selected else _DIM
-            width = 3 if selected else 2
-            pygame.draw.rect(surface, border_color, rect, width, border_radius=8)
-            tc = _WHITE if selected else _DIM
+            self._draw_card(surface, rect, _TASK_COLORS[idx], _CARD_RADIUS)
 
-        name = get_font(30).render(_TASK_NAMES[idx], True, tc)
-        surface.blit(name, (rect.x + 16, rect.y + 14))
+        name = get_font_px(18, "semibold").render(_TASK_NAMES[idx], True, colors.TEXT)
+        surface.blit(name, (rect.x + 20, rect.y + 22))
 
         if result is None:
-            lbl = get_font(24).render("Enter = zagraj", True, tc)
-            surface.blit(lbl, (rect.x + 16, rect.y + 56))
+            body = f"{MINI_TRIALS} prób · jeszcze nie zagrane"
+            surface.blit(
+                get_font_px(15).render(body, True, colors.TEXT_2), (rect.x + 20, rect.y + 60)
+            )
+            action = "Enter lub klik — zagraj"
         else:
+            draw_mark(surface, _card_mark_rect(rect), True)
             self._draw_tile_metrics(surface, rect, idx, result)
+            action = "Enter lub klik — szczegóły"
+        caption = get_font_px(13).render(action, True, colors.TEXT_3)
+        surface.blit(caption, (rect.x + 20, rect.bottom - 20 - caption.get_height()))
 
     def _draw_tile_metrics(
         self, surface: pygame.Surface, rect: pygame.Rect, idx: int, result: TaskResult
     ) -> None:
-        font = get_font(24)
-        tc = _BG
-        y = rect.y + 48
-
-        avg = _avg_rt(result.rt_ms)
-        acc = _accuracy(result.correct)
-        surface.blit(font.render(f"avg RT: {avg:.0f} ms", True, tc), (rect.x + 16, y))
-        y += 28
-        surface.blit(font.render(f"trafność: {acc:.0f}%", True, tc), (rect.x + 16, y))
-        y += 28
-
+        rows = [
+            ("śr. czas:", f"{_avg_rt(result.rt_ms):.0f} ms"),
+            ("dokładność:", f"{_accuracy(result.correct):.0f}%"),
+        ]
         if idx == 1:
             eff = _effect(result.rt_ms, result.condition, "congruent", "incongruent")
-            surface.blit(font.render(f"efekt Stroopa: {eff:+.0f} ms", True, tc), (rect.x + 16, y))
+            rows.append(("efekt Stroopa:", fmt_signed_ms(eff)))
         elif idx == 2:
             eff = _effect(result.rt_ms, result.condition, "congruent", "incongruent")
-            surface.blit(font.render(f"efekt Flankera: {eff:+.0f} ms", True, tc), (rect.x + 16, y))
+            rows.append(("efekt flankera:", fmt_signed_ms(eff)))
         elif idx == 3:
             fa = sum(1 for c, ok in zip(result.condition, result.correct) if c == "nogo" and not ok)
-            surface.blit(font.render(f"false alarms: {fa}", True, tc), (rect.x + 16, y))
+            rows.append(("fałszywe alarmy:", str(fa)))
+
+        label_font, value_font = get_font_px(15), get_font_px(15, "semibold")
+        y = rect.y + 60
+        for label, value in rows:
+            lbl = label_font.render(label, True, colors.TEXT_2)
+            surface.blit(lbl, (rect.x + 20, y))
+            val = value_font.render(value, True, colors.TEXT)
+            surface.blit(val, (rect.x + 20 + lbl.get_width() + 6, y))
+            y += 26
 
     def _draw_profile(self, surface: pygame.Surface) -> None:
-        lines = cognitive_profile(self._session)
-        profile_y = _ROW2_Y + _TILE_H + 20
-        font = get_font(22)
-        header = get_font(26).render("Wyniki tej sesji", True, _ORANGE)
-        surface.blit(header, (40, profile_y))
-        for i, line in enumerate(lines):
-            txt = font.render(line, True, _WHITE)
-            surface.blit(txt, (40, profile_y + 34 + i * 26))
-
-        # What-if button below profile
-        btn = self._wi_btn_rect()
-        pygame.draw.rect(surface, _DIM, btn, 1, border_radius=4)
-        lbl = get_font(20).render("Co by było gdyby? →", True, _ORANGE)
-        surface.blit(lbl, (btn.x + 8, btn.y + 5))
-
-        # Finish button
-        pygame.draw.rect(surface, (30, 80, 30), self._finish_btn, border_radius=4)
-        pygame.draw.rect(surface, (39, 174, 96), self._finish_btn, 1, border_radius=4)
-        fl = get_font(18).render("Zakończ [Q]", True, (39, 174, 96))
-        surface.blit(fl, (self._finish_btn.x + 6, self._finish_btn.y + 8))
-
-    def _draw_synthetic_button(self, surface: pygame.Surface, w: int, h: int) -> None:
-        btn_rect = pygame.Rect(w // 2 - 200, h - 110, 400, 44)
-        pygame.draw.rect(surface, _SYNTH_BUTTON_FILL, btn_rect, border_radius=6)
-        lbl = get_font(24).render("S = wygeneruj dane losowe", True, _WHITE)
-        surface.blit(
-            lbl, (btn_rect.centerx - lbl.get_width() // 2, btn_rect.centery - lbl.get_height() // 2)
-        )
+        draw_eyebrow(surface, (_TILES_LEFT, _PROFILE_Y), "Wyniki tej sesji")
+        font = get_font_px(15)
+        for i, line in enumerate(cognitive_profile(self._session)):
+            txt = font.render(line, True, colors.TEXT_2)
+            surface.blit(txt, (_TILES_LEFT, _PROFILE_Y + 22 + i * 22))
+        label, key = _FINISH
+        draw_button(surface, self._finish_rect().topleft, label, "primary", key)
+        draw_button(surface, self._wi_btn_rect().topleft, _WHAT_IF, "secondary")
 
     # ── Detail panel (A) ───────────────────────────────────────────
 
@@ -478,19 +497,18 @@ class CognitiveDashboardScene(Scene):
             return
 
         px, py, pw, ph = self._DP_X, self._DP_Y, self._DP_W, self._DP_H
-        pygame.draw.rect(surface, _PANEL, (px, py, pw, ph), border_radius=10)
-        pygame.draw.rect(surface, _TASK_COLORS[idx], (px, py, pw, ph), 2, border_radius=10)
-
-        title = get_font(26).render(f"{_TASK_NAMES[idx]} — próba po próbie", True, _WHITE)
-        surface.blit(title, (px + 18, py + 14))
-        close_hint = get_font(20).render("klik poza = zamknij", True, _DIM)
-        surface.blit(close_hint, (px + pw - close_hint.get_width() - 12, py + 18))
+        self._draw_card(surface, pygame.Rect(px, py, pw, ph), _TASK_COLORS[idx], 12)
+        draw_eyebrow(surface, (px + 24, py + 20), "Próba po próbie")
+        title = get_font_px(20, "semibold").render(_TASK_NAMES[idx], True, colors.TEXT)
+        surface.blit(title, (px + 24, py + 38))
 
         # Chart area
-        chart_x = px + 44
-        chart_y = py + 58
-        chart_w = pw - 88
-        chart_h = 240
+        chart_x = px + 48
+        chart_y = py + 86
+        chart_w = pw - 120
+        chart_h = 220
+        base = chart_y + chart_h
+        small = get_font_px(13)
 
         valid_rts = [r for r in result.rt_ms if r > 0]
         max_rt = max(valid_rts, default=800.0)
@@ -501,18 +519,18 @@ class CognitiveDashboardScene(Scene):
         bar_w = max(8, slot_w - 6)
 
         # Axes
-        pygame.draw.line(
-            surface, _DIM, (chart_x, chart_y + chart_h), (chart_x + chart_w, chart_y + chart_h), 1
-        )
-        pygame.draw.line(surface, _DIM, (chart_x, chart_y), (chart_x, chart_y + chart_h), 1)
+        pygame.draw.line(surface, colors.LINE, (chart_x, base), (chart_x + chart_w, base), 1)
+        pygame.draw.line(surface, colors.LINE, (chart_x, chart_y), (chart_x, base), 1)
 
         # Average RT line
         if valid_rts:
             avg = sum(valid_rts) / len(valid_rts)
-            avg_y = chart_y + chart_h - int(avg / max_rt * chart_h)
-            pygame.draw.line(surface, _ORANGE, (chart_x, avg_y), (chart_x + chart_w, avg_y), 1)
-            avg_lbl = get_font(17).render(f"avg {avg:.0f}", True, _ORANGE)
-            surface.blit(avg_lbl, (chart_x + chart_w + 4, avg_y - 9))
+            avg_y = base - int(avg / max_rt * chart_h)
+            pygame.draw.line(
+                surface, colors.TEXT_2, (chart_x, avg_y), (chart_x + chart_w, avg_y), 1
+            )
+            avg_lbl = small.render(f"śr. {avg:.0f}", True, colors.TEXT_2)
+            surface.blit(avg_lbl, (chart_x + chart_w + 6, avg_y - avg_lbl.get_height() // 2))
 
         color_fn = self._bar_color_fn(idx)
 
@@ -521,74 +539,60 @@ class CognitiveDashboardScene(Scene):
             color = color_fn(cond, rt, ok)
 
             if rt <= 0:
-                # Stub for miss / correct rejection
+                # A stub where no key was pressed (a timeout, a miss or a withheld no-go)
                 stub_h = 10
-                by = chart_y + chart_h - stub_h
+                by = base - stub_h
                 pygame.draw.rect(surface, color, (bx, by, bar_w, stub_h), border_radius=2)
-                tag = "CR" if cond == "nogo" else "MISS"
-                tag_surf = get_font(14).render(tag, True, color)
-                surface.blit(tag_surf, (bx + bar_w // 2 - tag_surf.get_width() // 2, by - 16))
+                tag = small.render("brak", True, color)
+                surface.blit(tag, (bx + bar_w // 2 - tag.get_width() // 2, by - tag.get_height()))
             else:
                 bar_h = max(4, int(rt / max_rt * chart_h))
-                by = chart_y + chart_h - bar_h
+                by = base - bar_h
                 pygame.draw.rect(surface, color, (bx, by, bar_w, bar_h), border_radius=2)
                 if bar_h > 28:
-                    val_surf = get_font(13).render(f"{rt:.0f}", True, _PANEL)
-                    surface.blit(val_surf, (bx + bar_w // 2 - val_surf.get_width() // 2, by + 3))
+                    val = small.render(f"{rt:.0f}", True, colors.CANVAS)
+                    surface.blit(val, (bx + bar_w // 2 - val.get_width() // 2, by + 4))
 
-            num = get_font(15).render(str(i + 1), True, _DIM)
-            surface.blit(num, (bx + bar_w // 2 - num.get_width() // 2, chart_y + chart_h + 4))
+            num = small.render(str(i + 1), True, colors.TEXT_3)
+            surface.blit(num, (bx + bar_w // 2 - num.get_width() // 2, base + 4))
 
-        self._draw_detail_legend(surface, idx, px + 18, py + ph - 44)
+        self._draw_detail_legend(surface, idx, px + 24, py + ph - 40)
 
     def _bar_color_fn(self, idx: int):
         """Return a callable (cond, rt, ok) -> RGB for bar colouring."""
-        if idx == 0:  # RT: correct=blue, timeout=dim
-            return lambda cond, rt, ok: _BLUE if ok else _DIM
-        elif idx == 1:  # Stroop: congruent=blue, incongruent=red
-            return lambda cond, rt, ok: _BLUE if cond == "congruent" else _RED
-        elif idx == 2:  # Flanker: congruent=blue, incongruent=orange
-            return lambda cond, rt, ok: _BLUE if cond == "congruent" else (230, 126, 34)
-        else:  # GoNoGo: go-hit=green, go-miss=dim, nogo-CR=dim, nogo-FA=red
-
-            def gng(cond, rt, ok):
-                if cond == "go":
-                    return _GREEN if ok else _DIM
-                return _DIM if ok else _RED  # nogo: ok=CR (grey), not ok=FA (red)
-
-            return gng
+        if idx == 0:  # RT: an answer in time, or none
+            return lambda cond, rt, ok: colors.ACCENT_LIGHT if ok else colors.TEXT_3
+        if idx in (1, 2):  # Stroop, Flanker: congruent vs incongruent, as in their analyses
+            return lambda cond, rt, ok: colors.ACCENT_LIGHT if cond == "congruent" else colors.LAB
+        # Go/No-Go: correct (hit, correct rejection) vs wrong (miss, false alarm)
+        return lambda cond, rt, ok: colors.DONE if ok else colors.ERROR
 
     def _draw_detail_legend(self, surface: pygame.Surface, idx: int, x: int, y: int) -> None:
-        legend: list[tuple[tuple[int, int, int], str]] = []
+        legend: list[tuple[colors.RGB, str]]
         if idx == 0:
-            legend = [(_BLUE, "trafiony"), (_DIM, "timeout")]
-        elif idx == 1:
-            legend = [(_BLUE, "zgodny"), (_RED, "niezgodny")]
-        elif idx == 2:
-            legend = [(_BLUE, "zgodny"), ((230, 126, 34), "niezgodny")]
+            legend = [(colors.ACCENT_LIGHT, "odpowiedź"), (colors.TEXT_3, "brak odpowiedzi")]
+        elif idx in (1, 2):
+            legend = [(colors.ACCENT_LIGHT, "zgodne"), (colors.LAB, "niezgodne")]
         else:
             legend = [
-                (_GREEN, "go: trafiony"),
-                (_DIM, "go: timeout / nogo: ok (CR)"),
-                (_RED, "nogo: fałszywy alarm"),
+                (colors.DONE, "trafienie / poprawne odrzucenie"),
+                (colors.ERROR, "pominięcie / fałszywy alarm"),
             ]
-        for i, (color, label) in enumerate(legend):
-            lx = x + i * 210
-            pygame.draw.rect(surface, color, (lx, y + 5, 12, 12), border_radius=2)
-            surf = get_font(17).render(label, True, _DIM)
-            surface.blit(surf, (lx + 18, y + 3))
+        font = get_font_px(13)
+        for color, label in legend:
+            pygame.draw.rect(surface, color, (x, y + 3, 12, 12), border_radius=2)
+            text = font.render(label, True, colors.TEXT_2)
+            surface.blit(text, (x + 18, y + 9 - text.get_height() // 2))
+            x += 18 + text.get_width() + 24
 
     # ── What-if panel (C) ──────────────────────────────────────────
 
     def _draw_what_if_panel(self, surface: pygame.Surface) -> None:
         px, py, pw, ph = self._WI_X, self._WI_Y, self._WI_W, self._WI_H
-        pygame.draw.rect(surface, _PANEL, (px, py, pw, ph), border_radius=10)
-        pygame.draw.rect(surface, _ORANGE, (px, py, pw, ph), 2, border_radius=10)
-
-        title = get_font(28).render("Co by było gdyby?", True, _ORANGE)
-        surface.blit(title, (px + 18, py + 14))
-        close_hint = get_font(20).render("klik poza = zamknij", True, _DIM)
-        surface.blit(close_hint, (px + pw - close_hint.get_width() - 14, py + 18))
+        self._draw_card(surface, pygame.Rect(px, py, pw, ph), None, 12)
+        draw_eyebrow(surface, (px + 24, py + 20), _WHAT_IF)
+        intro = "Przesuń suwaki i zobacz, jak zmieniłyby się wyniki."
+        surface.blit(get_font_px(15).render(intro, True, colors.TEXT_2), (px + 24, py + 40))
 
         # Real session values for markers
         s = self._session
@@ -612,7 +616,7 @@ class CognitiveDashboardScene(Scene):
         self._draw_slider(
             surface,
             "stroop",
-            "Efekt Stroopa:",
+            "Efekt Stroopa",
             self._WI_STROOP_Y,
             self._wi_stroop,
             _WI_STROOP_MAX,
@@ -621,43 +625,44 @@ class CognitiveDashboardScene(Scene):
         self._draw_slider(
             surface,
             "flanker",
-            "Efekt Flankera:",
+            "Efekt flankera",
             self._WI_FLANKER_Y,
             self._wi_flanker,
             _WI_FLANKER_MAX,
             real_flanker,
         )
 
-        # GoNoGo FA — label on its own line, buttons on the row below
-        fa_lbl = get_font(22).render("Fałszywe alarmy GoNoGo:", True, _WHITE)
-        surface.blit(fa_lbl, (px + 18, self._WI_FA_Y + 6))
+        # Go/No-Go false alarms — label on its own line, choices on the row below
+        fa_lbl = get_font_px(13, "medium").render("Fałszywe alarmy (Go/No-Go)", True, colors.TEXT_2)
+        surface.blit(fa_lbl, (px + 24, self._WI_FA_Y + 6))
+        chip_font = get_font_px(15, "semibold")
         for val in range(3):
             btn = self._fa_btn_rect(val)
-            selected = val == self._wi_fa
-            pygame.draw.rect(
-                surface, _ORANGE if selected else _DIM, btn, 0 if selected else 1, border_radius=4
-            )
-            num = get_font(22).render(str(val), True, _PANEL if selected else _WHITE)
-            surface.blit(
-                num, (btn.centerx - num.get_width() // 2, btn.centery - num.get_height() // 2)
-            )
+            if val == self._wi_fa:
+                pygame.draw.rect(surface, colors.ACCENT_BG, btn, border_radius=6)
+                pygame.draw.rect(surface, colors.ACCENT_LIGHT, btn, 2, border_radius=6)
+                num = chip_font.render(str(val), True, colors.TEXT)
+            else:
+                pygame.draw.rect(surface, colors.SURFACE_2, btn, border_radius=6)
+                num = chip_font.render(str(val), True, colors.TEXT_2)
+            surface.blit(num, num.get_rect(center=btn.center))
         if real_fa is not None:
-            real_fa_lbl = get_font(17).render(f"Twój wynik: {real_fa}", True, _ORANGE)
-            surface.blit(real_fa_lbl, (self._WI_TRACK_X + 3 * 52 + 10, self._WI_FA_BTN_Y + 8))
+            note = get_font_px(13).render(f"Twój wynik: {real_fa}", True, colors.PUZZLE)
+            note_y = self._fa_btn_rect(0).centery - note.get_height() // 2
+            surface.blit(note, (self._WI_TRACK_X + 3 * 52 + 10, note_y))
 
         # Separator
-        sep_y = self._WI_FA_BTN_Y + 42
-        pygame.draw.line(surface, _DIM, (px + 18, sep_y), (px + pw - 18, sep_y), 1)
+        sep_y = self._WI_FA_BTN_Y + 48
+        pygame.draw.line(surface, colors.LINE, (px + 24, sep_y), (px + pw - 24, sep_y), 1)
 
         # Hypothetical profile
-        prof_y = sep_y + 10
-        phdr = get_font(22).render("Jak by się zmieniły wyniki:", True, _ORANGE)
-        surface.blit(phdr, (px + 18, prof_y))
+        prof_y = sep_y + 16
+        draw_eyebrow(surface, (px + 24, prof_y), "Jak by się zmieniły wyniki")
+        font = get_font_px(15)
         for i, line in enumerate(
             self._hypothetical_profile(self._wi_stroop, self._wi_flanker, self._wi_fa)
         ):
-            txt = get_font(20).render(line, True, _WHITE)
-            surface.blit(txt, (px + 18, prof_y + 28 + i * 24))
+            surface.blit(font.render(line, True, colors.TEXT), (px + 24, prof_y + 22 + i * 24))
 
     def _draw_slider(
         self,
@@ -669,39 +674,33 @@ class CognitiveDashboardScene(Scene):
         max_val: float,
         real_val: float | None,
     ) -> None:
-        lbl = get_font(22).render(label, True, _WHITE)
-        surface.blit(lbl, (self._WI_X + 18, y + 4))
+        """An EDA-style slider: SURFACE_2 track, ACCENT fill and thumb, PUZZLE "your result"."""
+        ty = y + 13  # track centre, inside the click area of `_handle_what_if_event`
+        lbl = get_font_px(13, "medium").render(label, True, colors.TEXT_2)
+        surface.blit(lbl, (self._WI_X + 24, ty - lbl.get_height() // 2))
 
         tx, tw = self._WI_TRACK_X, self._WI_TRACK_W
-
-        # Track background
-        pygame.draw.rect(surface, _DIM, (tx, y + 10, tw, 6), border_radius=3)
-
-        # Filled portion
+        pygame.draw.rect(surface, colors.SURFACE_2, (tx, ty - 2, tw, 4), border_radius=2)
         fill_w = int(value / max_val * tw)
         if fill_w > 0:
-            pygame.draw.rect(surface, _BLUE, (tx, y + 10, fill_w, 6), border_radius=3)
+            pygame.draw.rect(surface, colors.ACCENT, (tx, ty - 2, fill_w, 4), border_radius=2)
 
-        # Real-value marker (orange vertical bar)
+        # The real session value: a PUZZLE tick on the track (kept on the track when larger)
         if real_val is not None:
-            mx = tx + int(real_val / max_val * tw)
-            pygame.draw.line(surface, _ORANGE, (mx, y - 4), (mx, y + 26), 3)
-            rl = get_font(16).render(f"Twój wynik: {real_val:.0f} ms", True, _ORANGE)
+            mx = tx + int(min(real_val, max_val) / max_val * tw)
+            pygame.draw.line(surface, colors.PUZZLE, (mx, ty - 12), (mx, ty + 12), 2)
+            rl = get_font_px(13).render(f"Twój wynik: {real_val:.0f} ms", True, colors.PUZZLE)
             rlx = max(tx, min(mx - rl.get_width() // 2, tx + tw - rl.get_width()))
-            surface.blit(rl, (rlx, y + 28))
+            surface.blit(rl, (rlx, ty + 16))
 
-        # Thumb circle at current value
-        thumb_x = tx + fill_w
-        pygame.draw.circle(surface, _WHITE, (thumb_x, y + 13), 9)
-
-        # Current value label to the right
-        val_lbl = get_font(22).render(f"{value:.0f} ms", True, _WHITE)
-        surface.blit(val_lbl, (tx + tw + 14, y + 2))
+        pygame.draw.circle(surface, colors.ACCENT, (tx + fill_w, ty), 8)
+        val_lbl = get_font_px(15).render(f"{value:.0f} ms", True, colors.TEXT)
+        surface.blit(val_lbl, (tx + tw + 14, ty - val_lbl.get_height() // 2))
 
     @staticmethod
     def _hypothetical_profile(stroop_eff: float, flanker_eff: float, fa: int) -> list[str]:
         return [
             f"Efekt Stroopa: {stroop_eff:+.0f} ms",
-            f"Efekt Flankera: {flanker_eff:+.0f} ms",
+            f"Efekt flankera: {flanker_eff:+.0f} ms",
             f"Fałszywe alarmy: {fa}",
         ]

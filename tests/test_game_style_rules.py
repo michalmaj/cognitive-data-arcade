@@ -28,6 +28,7 @@ _POLISHED = (
     "gono",
     "nback",
     "visual_search",
+    "cognitive_dashboard",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (

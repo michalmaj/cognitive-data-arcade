@@ -488,6 +488,19 @@ _POLISHED_GAME_SCREENS = {
         "vs-analysis",
         "vs-analysis-one-condition",
     ),
+    "cognitive_dashboard": (
+        "dash-mode",
+        "dash-mode-data",
+        "dash-grid",
+        "dash-grid-done",
+        "dash-detail",
+        "dash-detail-gono",
+        "dash-what-if",
+        "dash-mini-rt",
+        "dash-mini-stroop",
+        "dash-mini-flanker",
+        "dash-mini-gono",
+    ),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.

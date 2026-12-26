@@ -131,3 +131,9 @@ def test_hypothetical_profile_shows_fa_count() -> None:
     lines = CognitiveDashboardScene._hypothetical_profile(60.0, 40.0, 2)
     text = " ".join(lines)
     assert "2" in text, "False alarm count not shown in hypothetical profile"
+
+
+def test_profile_uses_lesson_terms(session: DashboardSession) -> None:
+    text = " ".join(cognitive_profile(session))
+    assert "niezgodne − zgodne" in text
+    assert "kongr." not in text
