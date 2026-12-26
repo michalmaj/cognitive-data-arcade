@@ -48,8 +48,16 @@ def session_stats(df: pd.DataFrame) -> dict[str, float | int]:
 def build_histogram(
     df: pd.DataFrame,
     figsize: tuple[float, float] = (7.0, 4.5),
+    *,
+    xlabel: str = "Reaction time (ms)",
+    ylabel: str = "Count",
+    color: str = "#f3a020",
 ) -> Figure:
-    """RT distribution histogram for correct trials. Dark theme matching game UI."""
+    """RT distribution histogram for correct trials. Dark theme matching game UI.
+
+    *xlabel*, *ylabel* and *color* let a caller translate and recolour the chart; the
+    defaults are the original English labels and colour.
+    """
     valid_rts = df.loc[df["reaction_time_ms"] > 0, "reaction_time_ms"]
 
     fig, ax = plt.subplots(figsize=figsize)
@@ -57,7 +65,7 @@ def build_histogram(
     ax.set_facecolor("#0d0d1e")
 
     if not valid_rts.empty:
-        ax.hist(valid_rts, bins=10, color="#f3a020", edgecolor="#0d0d1e", alpha=0.85)
+        ax.hist(valid_rts, bins=10, color=color, edgecolor="#0d0d1e", alpha=0.85)
         ax.axvline(
             valid_rts.median(),
             color="white",
@@ -66,8 +74,8 @@ def build_histogram(
             alpha=0.7,
         )
 
-    ax.set_xlabel("Reaction time (ms)", color="#a0a0c0")
-    ax.set_ylabel("Count", color="#a0a0c0")
+    ax.set_xlabel(xlabel, color="#a0a0c0")
+    ax.set_ylabel(ylabel, color="#a0a0c0")
     ax.tick_params(colors="#a0a0c0")
     for spine in ax.spines.values():
         spine.set_edgecolor("#2a2a50")

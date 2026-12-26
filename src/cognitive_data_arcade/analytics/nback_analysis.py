@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from pathlib import Path
 
 import matplotlib.ticker as mticker
@@ -65,7 +66,21 @@ def session_stats(df: pd.DataFrame) -> dict[str, float]:
     }
 
 
-def build_chart(df: pd.DataFrame, figsize: tuple[float, float] = (7.0, 4.5)) -> Figure:
+def build_chart(
+    df: pd.DataFrame,
+    figsize: tuple[float, float] = (7.0, 4.5),
+    *,
+    labels: Sequence[str] = ("Pos Acc", "Let Acc", "Pos d'", "Let d'"),
+    title: str = "N-Back Performance",
+    colors: Sequence[str] = ("#27ae60", "#2980b9", "#e67e22", "#9b59b6"),
+    progression_labels: tuple[str, str, str] = ("Block", "N Level", "N Progression"),
+) -> Figure:
+    """Accuracy and d' bars per stream, plus the N level per block when N changed.
+
+    *labels*, *title*, *colors* and *progression_labels* (x label, y label, title of the
+    N-per-block panel) let a caller translate and recolour the chart; the defaults are
+    the original English labels and colours.
+    """
     stats = session_stats(df)
     n_by_block = df.groupby("block_id")["n_level"].first()
     n_varies = n_by_block.nunique() > 1
@@ -77,16 +92,14 @@ def build_chart(df: pd.DataFrame, figsize: tuple[float, float] = (7.0, 4.5)) -> 
     fig.patch.set_facecolor("#0d0d1e")
     ax1.set_facecolor("#0d0d1e")
 
-    labels = ["Pos Acc", "Let Acc", "Pos d'", "Let d'"]
     values = [
         stats["pos_accuracy"],
         stats["let_accuracy"],
         stats["pos_dprime"],
         stats["let_dprime"],
     ]
-    colors = ["#27ae60", "#2980b9", "#e67e22", "#9b59b6"]
-    bars = ax1.bar(labels, values, color=colors, width=0.5)
-    ax1.set_title("N-Back Performance", color="#f0f0f0")
+    bars = ax1.bar(list(labels), values, color=list(colors), width=0.5)
+    ax1.set_title(title, color="#f0f0f0")
     ax1.tick_params(colors="#a0a0c0")
     for spine in ax1.spines.values():
         spine.set_edgecolor("#2a2a50")
@@ -104,9 +117,10 @@ def build_chart(df: pd.DataFrame, figsize: tuple[float, float] = (7.0, 4.5)) -> 
         ax2 = fig.add_subplot(122)
         ax2.set_facecolor("#0d0d1e")
         ax2.plot(n_by_block.index.tolist(), n_by_block.values.tolist(), color="#f39c12", marker="o")
-        ax2.set_xlabel("Block", color="#a0a0c0")
-        ax2.set_ylabel("N Level", color="#a0a0c0")
-        ax2.set_title("N Progression", color="#f0f0f0")
+        x_label, y_label, panel_title = progression_labels
+        ax2.set_xlabel(x_label, color="#a0a0c0")
+        ax2.set_ylabel(y_label, color="#a0a0c0")
+        ax2.set_title(panel_title, color="#f0f0f0")
         ax2.tick_params(colors="#a0a0c0")
         ax2.yaxis.set_major_locator(mticker.MaxNLocator(integer=True))
         for spine in ax2.spines.values():

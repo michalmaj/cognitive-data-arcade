@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from pathlib import Path
 
 import pandas as pd
@@ -67,17 +68,26 @@ def session_stats(df: pd.DataFrame) -> dict[str, float]:
     }
 
 
-def build_stats_chart(df: pd.DataFrame, figsize: tuple[float, float] = (7.0, 4.5)) -> Figure:
-    """Four-bar chart: Hit / Miss / False Alarm / Correct Rejection counts."""
-    labels = ["Hit", "Miss", "False Alarm", "Correct Rejection"]
+def build_stats_chart(
+    df: pd.DataFrame,
+    figsize: tuple[float, float] = (7.0, 4.5),
+    *,
+    labels: Sequence[str] = ("Hit", "Miss", "False Alarm", "Correct Rejection"),
+    title: str = "Go/No-Go Response Counts",
+    ylabel: str = "Count",
+    colors: Sequence[str] = ("#27ae60", "#e74c3c", "#e67e22", "#2980b9"),
+) -> Figure:
+    """Four-bar chart: Hit / Miss / False Alarm / Correct Rejection counts.
+
+    *labels*, *title*, *ylabel* and *colors* let a caller translate and recolour the
+    chart; the defaults are the original English labels and colours.
+    """
     counts = [
         int((df["response"] == "hit").sum()),
         int((df["response"] == "miss").sum()),
         int((df["response"] == "false_alarm").sum()),
         int((df["response"] == "correct_rejection").sum()),
     ]
-    colors = ["#27ae60", "#e74c3c", "#e67e22", "#2980b9"]
-
     fig = Figure(figsize=figsize)
     FigureCanvasAgg(fig)
     ax = fig.add_subplot(111)
@@ -85,9 +95,9 @@ def build_stats_chart(df: pd.DataFrame, figsize: tuple[float, float] = (7.0, 4.5
     fig.patch.set_facecolor("#0d0d1e")
     ax.set_facecolor("#0d0d1e")
 
-    bars = ax.bar(labels, counts, color=colors, width=0.5)
-    ax.set_ylabel("Count", color="#a0a0c0")
-    ax.set_title("Go/No-Go Response Counts", color="#f0f0f0")
+    bars = ax.bar(list(labels), counts, color=list(colors), width=0.5)
+    ax.set_ylabel(ylabel, color="#a0a0c0")
+    ax.set_title(title, color="#f0f0f0")
     ax.tick_params(colors="#a0a0c0")
     for spine in ax.spines.values():
         spine.set_edgecolor("#2a2a50")
