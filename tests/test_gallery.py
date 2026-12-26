@@ -4,7 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from tools.gallery import _BATCH2_EN_SLUGS, TextBlit, contrast_ratio, find_issues, render
+from tools.gallery import (
+    _BATCH2_EN_SLUGS,
+    _BATCH3_EN_SLUGS,
+    _BATCH3_PL_ONLY_SLUGS,
+    TextBlit,
+    contrast_ratio,
+    find_issues,
+    render,
+)
 
 CANVAS = (1024, 768)
 
@@ -478,3 +486,15 @@ def test_polished_game_screens_have_no_text_issues_in_english(game: str, tmp_pat
         if _PRIMARY_BUTTON not in i.detail
     ]
     assert problems == []
+
+
+_BATCH3_SLUGS = (*_BATCH3_EN_SLUGS, *_BATCH3_PL_ONLY_SLUGS)
+
+
+@pytest.mark.parametrize("lang", ["pl", "en"])
+def test_batch3_gallery_entries_render(lang: str, tmp_path) -> None:
+    slugs = _BATCH3_SLUGS if lang == "pl" else _BATCH3_EN_SLUGS
+    issues = render(tmp_path, lang, only=list(slugs))
+    assert {k.split("/")[0] for k in issues} == set(slugs)
+    errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
+    assert errors == []
