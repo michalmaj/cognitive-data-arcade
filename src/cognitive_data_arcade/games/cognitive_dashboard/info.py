@@ -15,9 +15,11 @@ def get_game_info(strings: Strings) -> GameInfo:
                 "Na końcu zobaczysz swój profil poznawczy.",
             ],
             key_bindings=[
-                ("strzałki + Enter", "wybierz i zagraj zadanie"),
-                ("S", "dane syntetyczne"),
-                ("Esc", "menu"),
+                ("←→↑↓", "wybierz zadanie"),
+                ("Enter", "zagraj lub pokaż szczegóły"),
+                ("S", "wygeneruj dane losowe"),
+                ("Q", "zakończ, gdy wszystkie zadania są gotowe"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -28,8 +30,10 @@ def get_game_info(strings: Strings) -> GameInfo:
             "At the end you will see your cognitive profile.",
         ],
         key_bindings=[
-            ("arrows + Enter", "select and play task"),
-            ("S", "synthetic data"),
-            ("Esc", "menu"),
+            ("←→↑↓", "select a task"),
+            ("Enter", "play or show details"),
+            ("S", "generate random data"),
+            ("Q", "finish once every task is done"),
+            ("Esc", "pause"),
         ],
     )

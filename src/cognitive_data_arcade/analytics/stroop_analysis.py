@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 import pandas as pd
@@ -46,16 +47,25 @@ def session_stats(df: pd.DataFrame) -> dict[str, float | int]:
     }
 
 
-def build_stroop_chart(df: pd.DataFrame, figsize: tuple[float, float] = (7.0, 4.5)) -> Figure:
-    """Horizontal bar chart with 3 conditions. Background #0d0d1e (matches game UI)."""
+def build_stroop_chart(
+    df: pd.DataFrame,
+    figsize: tuple[float, float] = (7.0, 4.5),
+    *,
+    labels: Sequence[str] = ("Incongruent", "Neutral", "Congruent"),
+    xlabel: str = "Average RT (ms)",
+    colors: Sequence[str] = ("#e74c3c", "#5050c0", "#27ae60"),
+) -> Figure:
+    """Horizontal bar chart with 3 conditions, bottom to top: incongruent, neutral, congruent.
+
+    *labels*, *xlabel* and *colors* follow that order and let a caller translate and
+    recolour the chart; the defaults are the original English labels and colours.
+    """
     stats = session_stats(df)
-    labels = ["Incongruent", "Neutral", "Congruent"]
     values = [
         stats["avg_rt_incongruent"],
         stats["avg_rt_neutral"],
         stats["avg_rt_congruent"],
     ]
-    colors = ["#e74c3c", "#5050c0", "#27ae60"]
 
     fig = Figure(figsize=figsize)
     FigureCanvasAgg(fig)
@@ -64,8 +74,8 @@ def build_stroop_chart(df: pd.DataFrame, figsize: tuple[float, float] = (7.0, 4.
     fig.patch.set_facecolor("#0d0d1e")
     ax.set_facecolor("#0d0d1e")
 
-    bars = ax.barh(labels, values, color=colors, height=0.5)
-    ax.set_xlabel("Average RT (ms)", color="#a0a0c0")
+    bars = ax.barh(list(labels), values, color=list(colors), height=0.5)
+    ax.set_xlabel(xlabel, color="#a0a0c0")
     ax.tick_params(colors="#a0a0c0")
     for spine in ax.spines.values():
         spine.set_edgecolor("#2a2a50")

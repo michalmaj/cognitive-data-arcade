@@ -4,41 +4,47 @@ import datetime
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
-from cognitive_data_arcade.engine.i18n import Strings
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.i18n import PL, Strings
 from cognitive_data_arcade.engine.pause import PausableGame
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.games.visual_search.config import SET_SIZES
 from cognitive_data_arcade.profile.manager import ProfileManager
 from cognitive_data_arcade.ui.how_to_play_scene import HowToPlayScene
+from cognitive_data_arcade.ui.level_picker import (
+    DIFF_COLORS,
+    draw_active_row,
+    draw_choice_tile,
+    draw_footer,
+    draw_play_button,
+    draw_row_label,
+    draw_title,
+    play_button_rect,
+)
+from cognitive_data_arcade.ui.level_picker import tile_rect as _tile_rect
 
-_TILE_W, _TILE_H = 200, 90
-_TILE_GAP = 24
-_SELECTED_COLOR = (243, 156, 18)
-_HOVER_COLOR = (60, 60, 100)
-_TILES_X = 188
 _ROW1_Y = 180  # mode row y
 _ROW2_Y = 360  # difficulty row y
 
+# The game is Polish-only, so its picker is too, whatever the interface language.
 _MODES = ("letters", "shapes")
 _MODE_LABELS = ("Litery", "Kształty")
-_MODE_DESCS = ("X/O  T/L", "koła / kwadraty")
+_MODE_DESCS = ("X / O  i  T / L", "koła i kwadraty")
 
 _DIFFS = ("easy", "medium", "hard")
-_DIFF_LABELS = ("Łatwy", "Średni", "Trudny")
-_DIFF_DESCS = ("8 el.", "16 el.", "24 el.")
+_DIFF_LABELS = (PL.level_easy, PL.level_medium, PL.level_hard)
 
 
-def _tile_rect(col: int, row_y: int) -> pygame.Rect:
-    return pygame.Rect(_TILES_X + col * (_TILE_W + _TILE_GAP), row_y, _TILE_W, _TILE_H)
+def _elements(n: int) -> str:
+    """'n elementów' with the Polish plural: 1 element, 2-4 elementy (not 12-14), else elementów."""
+    if n == 1:
+        return "1 element"
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return f"{n} elementy"
+    return f"{n} elementów"
+
+
+_DIFF_DESCS = tuple(_elements(SET_SIZES[d]) for d in _DIFFS)
 
 
 class VisualSearchLevelScene(Scene):
@@ -58,21 +64,24 @@ class VisualSearchLevelScene(Scene):
             pos = event.pos
             self._hover_mode = -1
             self._hover_diff = -1
-            for i in range(2):
+            for i in range(len(_MODES)):
                 if _tile_rect(i, _ROW1_Y).collidepoint(pos):
                     self._hover_mode = i
-            for i in range(3):
+            for i in range(len(_DIFFS)):
                 if _tile_rect(i, _ROW2_Y).collidepoint(pos):
                     self._hover_diff = i
             return
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             pos = event.pos
-            for i in range(2):
+            if play_button_rect(_ROW2_Y, PL.level_play).collidepoint(pos):
+                self._launch()
+                return
+            for i in range(len(_MODES)):
                 if _tile_rect(i, _ROW1_Y).collidepoint(pos):
                     self._mode_idx = i
                     self._active_row = 0
                     return
-            for i in range(3):
+            for i in range(len(_DIFFS)):
                 if _tile_rect(i, _ROW2_Y).collidepoint(pos):
                     self._diff_idx = i
                     self._active_row = 1
@@ -96,9 +105,9 @@ class VisualSearchLevelScene(Scene):
                 self._diff_idx = max(0, self._diff_idx - 1)
         elif event.key == pygame.K_RIGHT:
             if self._active_row == 0:
-                self._mode_idx = min(1, self._mode_idx + 1)
+                self._mode_idx = min(len(_MODES) - 1, self._mode_idx + 1)
             else:
-                self._diff_idx = min(2, self._diff_idx + 1)
+                self._diff_idx = min(len(_DIFFS) - 1, self._diff_idx + 1)
         elif event.key == pygame.K_RETURN:
             self._launch()
 
@@ -139,64 +148,32 @@ class VisualSearchLevelScene(Scene):
         return self._next if self._done else None
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        w, h = surface.get_size()
+        surface.fill(colors.CANVAS)
+        draw_title(surface, "Visual Search Lab")
 
-        font_title = get_font(48)
-        font_row = get_font(32)
-        font_tile = get_font(28)
-        font_desc = get_font(22)
-        font_hint = get_font(24)
+        draw_row_label(surface, "Tryb bodźców", _ROW1_Y)
+        for i, (name, desc) in enumerate(zip(_MODE_LABELS, _MODE_DESCS, strict=True)):
+            draw_choice_tile(
+                surface,
+                _tile_rect(i, _ROW1_Y),
+                name,
+                desc,
+                selected=i == self._mode_idx,
+                hovered=i == self._hover_mode,
+            )
 
-        title = font_title.render("Visual Search Lab", True, _WHITE)
-        surface.blit(title, (60, 50))
+        draw_row_label(surface, PL.picker_difficulty, _ROW2_Y)
+        for i, (name, desc) in enumerate(zip(_DIFF_LABELS, _DIFF_DESCS, strict=True)):
+            draw_choice_tile(
+                surface,
+                _tile_rect(i, _ROW2_Y),
+                name,
+                desc,
+                selected=i == self._diff_idx,
+                hovered=i == self._hover_diff,
+                name_color=DIFF_COLORS[i],
+            )
 
-        # Mode row (2 tiles)
-        mode_label = font_row.render("Tryb bodźców", True, _DIM)
-        surface.blit(mode_label, (60, _ROW1_Y - font_row.get_height() - 8))
-        for i, (name, desc) in enumerate(zip(_MODE_LABELS, _MODE_DESCS)):
-            rect = _tile_rect(i, _ROW1_Y)
-            selected = i == self._mode_idx
-            hovered = i == self._hover_mode
-            if selected:
-                pygame.draw.rect(surface, _SELECTED_COLOR, rect, border_radius=8)
-                tc = _BG
-            elif hovered:
-                pygame.draw.rect(surface, _HOVER_COLOR, rect, border_radius=8)
-                tc = _WHITE
-            else:
-                pygame.draw.rect(surface, _DIM, rect, 2, border_radius=8)
-                tc = _DIM
-            ns = font_tile.render(name, True, tc)
-            ds = font_desc.render(desc, True, tc)
-            surface.blit(ns, (rect.centerx - ns.get_width() // 2, rect.y + 18))
-            surface.blit(ds, (rect.centerx - ds.get_width() // 2, rect.y + 52))
-
-        # Difficulty row (3 tiles)
-        diff_label = font_row.render("Trudność", True, _DIM)
-        surface.blit(diff_label, (60, _ROW2_Y - font_row.get_height() - 8))
-        for i, (name, desc) in enumerate(zip(_DIFF_LABELS, _DIFF_DESCS)):
-            rect = _tile_rect(i, _ROW2_Y)
-            selected = i == self._diff_idx
-            hovered = i == self._hover_diff
-            if selected:
-                pygame.draw.rect(surface, _SELECTED_COLOR, rect, border_radius=8)
-                tc = _BG
-            elif hovered:
-                pygame.draw.rect(surface, _HOVER_COLOR, rect, border_radius=8)
-                tc = _WHITE
-            else:
-                pygame.draw.rect(surface, _DIM, rect, 2, border_radius=8)
-                tc = _DIM
-            ns = font_tile.render(name, True, tc)
-            ds = font_desc.render(desc, True, tc)
-            surface.blit(ns, (rect.centerx - ns.get_width() // 2, rect.y + 18))
-            surface.blit(ds, (rect.centerx - ds.get_width() // 2, rect.y + 52))
-
-        # Active-row indicator (orange bar to the left of active row)
-        active_y = _ROW1_Y if self._active_row == 0 else _ROW2_Y
-        pygame.draw.rect(surface, _SELECTED_COLOR, (_TILES_X - 12, active_y + 35, 4, 20))
-
-        # Bottom hint
-        hint = font_hint.render("Enter — start  |  Esc — wstecz", True, _DIM)
-        surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 50))
+        draw_active_row(surface, _ROW1_Y if self._active_row == 0 else _ROW2_Y)
+        draw_play_button(surface, _ROW2_Y, PL.level_play)
+        draw_footer(surface, PL.level_key_hints)

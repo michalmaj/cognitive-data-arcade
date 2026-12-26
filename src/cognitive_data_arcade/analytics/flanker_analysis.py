@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 import pandas as pd
@@ -33,7 +34,8 @@ def session_stats(df: pd.DataFrame) -> dict[str, float]:
     def _accuracy(cond: str) -> float:
         subset = df.loc[df["condition"] == cond]
         n = len(subset)
-        return float(subset["correct"].sum()) / n if n > 0 else 0.0
+        # A condition without trials has no accuracy (NaN), not 0 %.
+        return float(subset["correct"].sum()) / n if n > 0 else float("nan")
 
     cong_rt = _mean_rt("congruent")
     incong_rt = _mean_rt("incongruent")
@@ -44,16 +46,28 @@ def session_stats(df: pd.DataFrame) -> dict[str, float]:
         "flanker_effect_ms": incong_rt - cong_rt,
         "congruent_accuracy": _accuracy("congruent"),
         "incongruent_accuracy": _accuracy("incongruent"),
-        "overall_accuracy": float(df["correct"].sum()) / n_trials if n_trials > 0 else 0.0,
+        "overall_accuracy": (
+            float(df["correct"].sum()) / n_trials if n_trials > 0 else float("nan")
+        ),
     }
 
 
-def build_comparison_chart(df: pd.DataFrame, figsize: tuple[float, float] = (7.0, 4.5)) -> Figure:
-    """Two-bar chart: congruent vs incongruent mean RT for correct trials."""
+def build_comparison_chart(
+    df: pd.DataFrame,
+    figsize: tuple[float, float] = (7.0, 4.5),
+    *,
+    labels: Sequence[str] = ("Congruent", "Incongruent"),
+    title: str = "Flanker Effect",
+    ylabel: str = "Mean RT (ms)",
+    colors: Sequence[str] = ("#27ae60", "#e74c3c"),
+) -> Figure:
+    """Two-bar chart: congruent vs incongruent mean RT for correct trials.
+
+    *labels*, *title*, *ylabel* and *colors* let a caller translate and recolour the
+    chart; the defaults are the original English labels and colours.
+    """
     stats = session_stats(df)
-    labels = ["Congruent", "Incongruent"]
     values = [stats["congruent_mean_rt"], stats["incongruent_mean_rt"]]
-    colors = ["#27ae60", "#e74c3c"]
 
     fig = Figure(figsize=figsize)
     FigureCanvasAgg(fig)
@@ -62,9 +76,9 @@ def build_comparison_chart(df: pd.DataFrame, figsize: tuple[float, float] = (7.0
     fig.patch.set_facecolor("#0d0d1e")
     ax.set_facecolor("#0d0d1e")
 
-    bars = ax.bar(labels, values, color=colors, width=0.5)
-    ax.set_ylabel("Mean RT (ms)", color="#a0a0c0")
-    ax.set_title("Flanker Effect", color="#f0f0f0")
+    bars = ax.bar(list(labels), values, color=list(colors), width=0.5)
+    ax.set_ylabel(ylabel, color="#a0a0c0")
+    ax.set_title(title, color="#f0f0f0")
     ax.tick_params(colors="#a0a0c0")
     for spine in ax.spines.values():
         spine.set_edgecolor("#2a2a50")

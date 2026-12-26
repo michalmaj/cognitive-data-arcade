@@ -482,6 +482,27 @@ def draw_mark(surface: pygame.Surface, rect: pygame.Rect, ok: bool) -> None:
         pygame.draw.line(surface, colors.ERROR, inner.bottomleft, inner.topright, 2)
 
 
+_PROGRESS_H = 4
+_PROGRESS_LABEL_PX = 13
+
+
+def draw_trial_progress(surface: pygame.Surface, done: int, total: int, label: str) -> None:
+    """A 4 px SURFACE_2 track across the top, filled in ACCENT for *done* of *total*.
+
+    *label* (e.g. "Próba 7 / 24") is drawn under the track in 13 px TEXT_3. Nothing is
+    filled when *total* is not positive.
+    """
+    w = surface.get_width()
+    pygame.draw.rect(surface, colors.SURFACE_2, (0, 0, w, _PROGRESS_H))
+    if total > 0:
+        fill = int(w * min(max(done, 0), total) / total)
+        if fill > 0:
+            pygame.draw.rect(surface, colors.ACCENT, (0, 0, fill, _PROGRESS_H))
+    if label:
+        text = get_font_px(_PROGRESS_LABEL_PX).render(label, True, colors.TEXT_3)
+        surface.blit(text, (16, _PROGRESS_H + 10))
+
+
 def draw_summary_panel(
     surface: pygame.Surface, title: str, lines: Sequence[str], hint: str
 ) -> pygame.Rect:

@@ -1,44 +1,23 @@
 from __future__ import annotations
 
-import math
-
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.data.lesson_catalogue import lesson_label
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.ui.analysis_layout import (
+    StatTile,
+    draw_analysis_screen,
+    fmt_ms,
+    fmt_signed_ms,
+)
 
-
-def _fmt_rt(value: float) -> str:
-    return "— ms" if math.isnan(value) else f"{value:.0f} ms"
-
-
-_BORDER = (42, 42, 80)
-_CHART_X = 10
-_CHART_Y = 45
-_STATS_X = 710
-_FOOTER_H = 30
+STROOP_LESSON = 7
 
 
 class StroopAnalysisScene(Scene):
+    """One Stroop session: mean RT per condition, facilitation, interference and the effect."""
+
     def __init__(
         self,
         chart_surface: pygame.Surface,
@@ -51,11 +30,6 @@ class StroopAnalysisScene(Scene):
         self._strings = strings
         self._back = back_scene
         self._done = False
-        pygame.font.init()
-        self._font_title = get_font(34)
-        self._font_label = get_font(24)
-        self._font_value = get_font(32)
-        self._font_badge = get_font(28)
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if (
@@ -75,58 +49,31 @@ class StroopAnalysisScene(Scene):
     def next_scene(self) -> Scene | None:
         return self._back if self._done else None
 
+    def _tiles(self) -> list[StatTile]:
+        s, st = self._strings, self._stats
+        return [
+            StatTile(
+                s.stat_mean_rt_of.format(cond=s.cond_congruent), fmt_ms(st["avg_rt_congruent"])
+            ),
+            StatTile(s.stat_mean_rt_of.format(cond=s.cond_neutral), fmt_ms(st["avg_rt_neutral"])),
+            StatTile(
+                s.stat_mean_rt_of.format(cond=s.cond_incongruent), fmt_ms(st["avg_rt_incongruent"])
+            ),
+            StatTile(s.label_facilitation, fmt_signed_ms(st["facilitation_ms"])),
+            StatTile(s.label_interference, fmt_signed_ms(st["interference_ms"])),
+            StatTile(s.label_stroop_effect, fmt_signed_ms(st["stroop_effect_ms"]), key=True),
+        ]
+
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        w, h = surface.get_size()
-
-        title = self._font_title.render(self._strings.stroop_analysis_title, True, _WHITE)
-        surface.blit(title, (14, 10))
-        surface.blit(self._chart, (_CHART_X, _CHART_Y))
-
-        # Per-condition rows
-        panel_y = _CHART_Y + 10
-        cond_items = [
-            ("Congruent", self._stats["avg_rt_congruent"], _GREEN),
-            ("Neutral", self._stats["avg_rt_neutral"], (80, 80, 192)),
-            ("Incongruent", self._stats["avg_rt_incongruent"], _RED),
-        ]
-        for label, value, color in cond_items:
-            lbl = self._font_label.render(label, True, _DIM)
-            surface.blit(lbl, (_STATS_X, panel_y))
-            val = self._font_value.render(_fmt_rt(value), True, color)
-            surface.blit(val, (_STATS_X, panel_y + 20))
-            panel_y += 56
-
-        pygame.draw.line(surface, _BORDER, (_STATS_X, panel_y), (w - 10, panel_y))
-        panel_y += 12
-
-        # Facilitation / Interference
-        delta_items = [
-            (self._strings.label_facilitation, self._stats["facilitation_ms"]),
-            (self._strings.label_interference, self._stats["interference_ms"]),
-        ]
-        for label, value in delta_items:
-            sign = "+" if value >= 0 else ""
-            lbl = self._font_label.render(label, True, _DIM)
-            surface.blit(lbl, (_STATS_X, panel_y))
-            val_color = _GREEN if value < 0 else _RED
-            val_text = _fmt_rt(value) if math.isnan(value) else f"{sign}{value:.0f} ms"
-            val = self._font_value.render(val_text, True, val_color)
-            surface.blit(val, (_STATS_X, panel_y + 20))
-            panel_y += 56
-
-        # Stroop Effect badge
-        effect = self._stats["stroop_effect_ms"]
-        sign = "+" if effect >= 0 else ""
-        effect_str = _fmt_rt(effect) if math.isnan(effect) else f"{sign}{effect:.0f} ms"
-        badge_text = f"{self._strings.label_stroop_effect}  {effect_str}"
-        badge_surf = self._font_badge.render(badge_text, True, _ORANGE)
-        bw = badge_surf.get_width() + 24
-        bh = badge_surf.get_height() + 16
-        badge_y = panel_y + 12
-        pygame.draw.rect(surface, (26, 26, 46), (_STATS_X - 4, badge_y, bw, bh), border_radius=6)
-        pygame.draw.rect(surface, _ORANGE, (_STATS_X - 4, badge_y, bw, bh), 1, border_radius=6)
-        surface.blit(badge_surf, (_STATS_X + 8, badge_y + 8))
-
-        hint = self._font_label.render("Esc  back", True, _DIM)
-        surface.blit(hint, (14, h - _FOOTER_H))
+        s = self._strings
+        eyebrow = s.analysis_eyebrow_fmt.format(
+            num=lesson_label(STROOP_LESSON), game=s.stroop_title
+        )
+        draw_analysis_screen(
+            surface,
+            eyebrow,
+            s.analysis_session_title,
+            self._chart,
+            self._tiles(),
+            s.analysis_key_hints,
+        )

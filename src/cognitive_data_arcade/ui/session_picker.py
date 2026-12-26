@@ -8,37 +8,25 @@ from pathlib import Path
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.data.lesson_catalogue import lesson_label
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.profile.manager import ProfileManager
+from cognitive_data_arcade.ui.analysis_layout import fmt_ms, fmt_pct
+from cognitive_data_arcade.ui.analysis_scene import RT_LESSON
+from cognitive_data_arcade.ui.session_list import (
+    HIST_X,
+    Column,
+    draw_session_list,
+    hit_row,
+    scroll_to,
+)
+from cognitive_data_arcade.ui.widgets import draw_eyebrow, draw_key_hints
 
-_ROW_BG = (14, 14, 32)
-_ROW_ACTIVE_BG = (20, 20, 50)
-_BORDER = (42, 42, 80)
-
-_TOP_H = 44
-_FOOTER_H = 30
-_ROW_H = 64
-_PAD_X = 20
 _N_BINS = 8
-_BAR_W = 5
-_BAR_GAP = 2
+_FOOTER_Y = 740
 
 
 @dataclass
@@ -63,12 +51,12 @@ class SessionPickerScene(Scene):
         self._strings = strings
         self._pm = profile_manager
         self._selected = 0
+        self._first = 0  # index of the topmost visible session
         self._done = False
         self._next: Scene | None = None
         pygame.font.init()
-        self._font_title = get_font(32)
-        self._font_row = get_font(24)
-        self._font_hint = get_font(24)
+        self._font_title = get_font_px(24, "semibold")
+        self._font_empty = get_font_px(16)
         self._sessions = self._load_sessions()
 
     # ── data loading ──────────────────────────────────────────────────────────
@@ -95,7 +83,7 @@ class SessionPickerScene(Scene):
         rts = [float(r["reaction_time_ms"]) for r in rows if float(r["reaction_time_ms"]) > 0]
         n_trials = len(rows)
         n_correct = sum(1 for r in rows if str(r["correct"]).lower() in ("true", "1"))
-        avg_rt = sum(rts) / len(rts) if rts else 0.0
+        avg_rt = sum(rts) / len(rts) if rts else float("nan")
         accuracy = n_correct / n_trials if n_trials else 0.0
         date_str = datetime.datetime.fromtimestamp(path.stat().st_mtime).strftime("%Y-%m-%d")
         return _SessionEntry(
@@ -124,26 +112,34 @@ class SessionPickerScene(Scene):
 
     # ── Scene interface ───────────────────────────────────────────────────────
 
+    def _select(self, idx: int) -> None:
+        """Select session *idx* (clamped) and scroll so its row is visible."""
+        n = len(self._sessions)
+        self._selected = min(max(0, idx), max(0, n - 1))
+        self._first = scroll_to(self._selected, self._first, n)
+
     def handle_event(self, event: pygame.event.Event) -> None:
+        n = len(self._sessions)
         if event.type == pygame.MOUSEMOTION:
-            y = event.pos[1]
-            idx = (y - _TOP_H) // _ROW_H
-            if 0 <= idx < len(self._sessions):
+            idx = hit_row(event.pos, self._first, n)
+            if idx is not None:
                 self._selected = idx
             return
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            y = event.pos[1]
-            idx = (y - _TOP_H) // _ROW_H
-            if 0 <= idx < len(self._sessions):
+            idx = hit_row(event.pos, self._first, n)
+            if idx is not None:
                 self._selected = idx
                 self._open_analysis()
+            return
+        if event.type == pygame.MOUSEWHEEL:
+            self._select(self._selected - event.y)
             return
         if event.type != pygame.KEYDOWN:
             return
         if event.key == pygame.K_UP:
-            self._selected = max(0, self._selected - 1)
+            self._select(self._selected - 1)
         elif event.key == pygame.K_DOWN:
-            self._selected = min(max(0, len(self._sessions) - 1), self._selected + 1)
+            self._select(self._selected + 1)
         elif event.key == pygame.K_RETURN and self._sessions:
             self._open_analysis()
         elif event.key == pygame.K_ESCAPE:
@@ -159,7 +155,10 @@ class SessionPickerScene(Scene):
         if not self._done:
             return None
         if self._next is not None:
-            return self._next
+            # The analysis comes back to this picker, so the hand-off is one-shot: a picker
+            # left done would send the game loop straight back to the analysis.
+            nxt, self._next, self._done = self._next, None, False
+            return nxt
         from cognitive_data_arcade.ui.menu import LessonMenuScene
 
         return LessonMenuScene(self._pm, self._strings)
@@ -167,73 +166,44 @@ class SessionPickerScene(Scene):
     # ── private helpers ───────────────────────────────────────────────────────
 
     def _open_analysis(self) -> None:
-        from cognitive_data_arcade.analytics.rt_analysis import (
-            build_histogram,
-            load_session,
-            session_stats,
-        )
-        from cognitive_data_arcade.engine.chart import figure_to_surface
         from cognitive_data_arcade.ui.analysis_scene import AnalysisScene
 
         entry = self._sessions[self._selected]
-        df = load_session(entry.csv_path)
-        stats = session_stats(df)
-        fig = build_histogram(df)
-        chart = figure_to_surface(fig, (680, 550))
-        self._next = AnalysisScene(chart, stats, self._strings, back_scene=self)
+        self._next = AnalysisScene.from_csv(entry.csv_path, self._strings, back_scene=self)
         self._done = True
 
     # ── draw ─────────────────────────────────────────────────────────────────
 
+    def _columns(self) -> list[Column]:
+        s = self._strings
+        return [
+            Column(s.col_date, 40),
+            Column(s.col_mean_rt, 200),
+            Column(s.col_accuracy, 360),
+            Column(s.col_distribution, HIST_X),
+        ]
+
+    def _cells(self, entry: _SessionEntry) -> list[str]:
+        return [entry.date_str, fmt_ms(entry.avg_rt), fmt_pct(entry.accuracy)]
+
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
         w, h = surface.get_size()
-
-        title = self._font_title.render(self._strings.picker_title, True, _WHITE)
-        surface.blit(title, (14, 10))
-        pygame.draw.line(surface, _BORDER, (0, _TOP_H), (w, _TOP_H))
-
+        s = self._strings
+        eyebrow = s.analysis_eyebrow_fmt.format(num=lesson_label(RT_LESSON), game=s.analysis_title)
+        draw_eyebrow(surface, (24, 24), eyebrow)
+        surface.blit(self._font_title.render(s.picker_title, True, colors.TEXT), (24, 44))
         if not self._sessions:
-            msg = self._font_row.render(self._strings.picker_no_sessions, True, _DIM)
-            surface.blit(msg, (w // 2 - msg.get_width() // 2, h // 2))
-        else:
-            self._draw_rows(surface, w)
-
-        hint = self._font_hint.render("↑↓  Enter  Esc", True, _DIM)
-        surface.blit(hint, (w - hint.get_width() - 14, h - _FOOTER_H))
-
-    def _draw_rows(self, surface: pygame.Surface, w: int) -> None:
-        mini_total = _N_BINS * (_BAR_W + _BAR_GAP)
-        mini_x0 = w - mini_total - _PAD_X
-
-        for i, entry in enumerate(self._sessions):
-            y = _TOP_H + i * _ROW_H
-            active = i == self._selected
-            pygame.draw.rect(surface, _ROW_ACTIVE_BG if active else _ROW_BG, (0, y, w, _ROW_H - 1))
-            if active:
-                pygame.draw.rect(surface, _ORANGE, (0, y, 3, _ROW_H - 1))
-
-            # Date + avg RT
-            date_s = self._font_row.render(entry.date_str, True, _DIM)
-            surface.blit(date_s, (_PAD_X, y + 8))
-
-            rt_color = _GREEN if 0 < entry.avg_rt < 300 else _ORANGE
-            rt_s = self._font_row.render(f"{entry.avg_rt:.0f} ms", True, rt_color)
-            surface.blit(rt_s, (_PAD_X + 120, y + 8))
-
-            acc_s = self._font_row.render(f"{entry.accuracy:.0%}", True, _WHITE)
-            surface.blit(acc_s, (_PAD_X + 230, y + 8))
-
-            trials_s = self._font_row.render(f"{entry.n_correct}/{entry.n_trials}", True, _DIM)
-            surface.blit(trials_s, (_PAD_X + 120, y + 34))
-
-            # Mini-bars (pygame-native)
-            bar_area_h = _ROW_H - 16
-            for j, height in enumerate(entry.bins):
-                bx = mini_x0 + j * (_BAR_W + _BAR_GAP)
-                bh = max(2, int(bar_area_h * height))
-                pygame.draw.rect(
-                    surface,
-                    _ORANGE,
-                    (bx, y + 8 + bar_area_h - bh, _BAR_W, bh),
-                )
+            msg = self._font_empty.render(s.picker_no_sessions, True, colors.TEXT_2)
+            surface.blit(msg, msg.get_rect(center=(w // 2, h // 2)))
+            draw_key_hints(surface, (w // 2, _FOOTER_Y), s.session_list_key_hints[-1:])
+            return
+        draw_session_list(
+            surface,
+            self._columns(),
+            [self._cells(e) for e in self._sessions],
+            [e.bins for e in self._sessions],
+            self._selected,
+            self._first,
+        )
+        draw_key_hints(surface, (w // 2, _FOOTER_Y), s.session_list_key_hints)

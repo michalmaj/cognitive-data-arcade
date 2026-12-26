@@ -4,16 +4,7 @@ import datetime
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _HIGHLIGHT_COLOR,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _TITLE_COLOR,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.pause import PausableGame
 from cognitive_data_arcade.engine.scene import Scene
@@ -27,10 +18,19 @@ from cognitive_data_arcade.games.nback.game import NBackGame
 from cognitive_data_arcade.games.nback.info import get_game_info
 from cognitive_data_arcade.profile.manager import ProfileManager
 from cognitive_data_arcade.ui.how_to_play_scene import HowToPlayScene
+from cognitive_data_arcade.ui.level_picker import (
+    draw_choice_tile,
+    draw_footer,
+    draw_play_button,
+    draw_row_label,
+    draw_title,
+    play_button_rect,
+    tile_rect,
+)
 from cognitive_data_arcade.ui.menu import LessonMenuScene
 
-_ITEM_COLOR = (160, 160, 160)
 _NUM_OPTIONS = 4
+_ROW_Y = 180  # the single row sits where the first row of a two-row picker does
 
 
 class NBackLevelScene(Scene):
@@ -38,34 +38,36 @@ class NBackLevelScene(Scene):
         self._pm = profile_manager
         self._strings = strings
         self._selected = 0
+        self._hover = -1
         self._done = False
         self._next: Scene | None = None
-        pygame.font.init()
-        self._font_title = get_font(52)
-        self._font_item = get_font(34)
+
+    def _tile_at(self, pos: tuple[int, int]) -> int:
+        for i in range(_NUM_OPTIONS):
+            if tile_rect(i, _ROW_Y).collidepoint(pos):
+                return i
+        return -1
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEMOTION:
-            y = event.pos[1]
-            idx = (y - 160) // 56
-            if 0 <= idx < _NUM_OPTIONS:
-                self._selected = idx
+            self._hover = self._tile_at(event.pos)
             return
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            y = event.pos[1]
-            idx = (y - 160) // 56
-            if 0 <= idx < _NUM_OPTIONS:
-                self._selected = idx
+            if play_button_rect(_ROW_Y, self._strings.level_play).collidepoint(event.pos):
                 self._launch()
+                return
+            idx = self._tile_at(event.pos)
+            if idx >= 0:
+                self._selected = idx  # a click selects; the button or Enter starts
             return
         if event.type != pygame.KEYDOWN:
             return
         if event.key == pygame.K_ESCAPE:
             self._next = LessonMenuScene(self._pm, self._strings)
             self._done = True
-        elif event.key == pygame.K_UP:
+        elif event.key in (pygame.K_UP, pygame.K_LEFT):
             self._selected = max(0, self._selected - 1)
-        elif event.key == pygame.K_DOWN:
+        elif event.key in (pygame.K_DOWN, pygame.K_RIGHT):
             self._selected = min(_NUM_OPTIONS - 1, self._selected + 1)
         elif event.key == pygame.K_RETURN:
             self._launch()
@@ -100,23 +102,19 @@ class NBackLevelScene(Scene):
         return self._next if self._done else None
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        _w, h = surface.get_size()
-
-        title = self._font_title.render(self._strings.nback_level_title, True, _TITLE_COLOR)
-        surface.blit(title, (60, 60))
-
-        options = [
-            self._strings.nback_level_1,
-            self._strings.nback_level_2,
-            self._strings.nback_level_3,
-            self._strings.nback_level_adaptive,
-        ]
-        for i, label in enumerate(options):
-            color = _HIGHLIGHT_COLOR if i == self._selected else _ITEM_COLOR
-            prefix = "▶  " if i == self._selected else "   "
-            text = self._font_item.render(prefix + label, True, color)
-            surface.blit(text, (80, 160 + i * 56))
-
-        hint = self._font_item.render(self._strings.nback_level_hint, True, _ITEM_COLOR)
-        surface.blit(hint, (60, h - 60))
+        surface.fill(colors.CANVAS)
+        s = self._strings
+        draw_title(surface, s.nback_level_title)
+        draw_row_label(surface, s.picker_difficulty, _ROW_Y)
+        names = [s.nback_level_1, s.nback_level_2, s.nback_level_3, s.nback_level_adaptive]
+        for i, (name, desc) in enumerate(zip(names, s.nback_level_descs, strict=True)):
+            draw_choice_tile(
+                surface,
+                tile_rect(i, _ROW_Y),
+                name,
+                desc,
+                selected=i == self._selected,
+                hovered=i == self._hover,
+            )
+        draw_play_button(surface, _ROW_Y, s.level_play)
+        draw_footer(surface, s.level_key_hints_single)

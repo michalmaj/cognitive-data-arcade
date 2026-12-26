@@ -153,3 +153,113 @@ def test_mini_gonogo_draw_no_crash() -> None:
     s = DashboardSession()
     scene = MiniGoNoGoScene(s, _back())
     scene.draw(pygame.Surface((1024, 768)))
+
+
+# ── Restyle guards (batch 3) ─────────────────────────────────────────────────
+
+
+def _at_stimulus(scene: Scene) -> Scene:
+    scene.update(float(FIXATION_MS))
+    return scene
+
+
+def _stroop_at(word: str, ink: str) -> MiniStroopScene:
+    scene = MiniStroopScene(DashboardSession(), _back())
+    scene._trials[0] = {"word": word, "ink": ink, "condition": "incongruent"}
+    return _at_stimulus(scene)
+
+
+def _flanker_at(arrows: str) -> MiniFlankerScene:
+    scene = MiniFlankerScene(DashboardSession(), _back())
+    scene._trials[0] = {"arrows": arrows, "direction": "left", "condition": "incongruent"}
+    return _at_stimulus(scene)
+
+
+def _gonogo_at(kind: str) -> MiniGoNoGoScene:
+    scene = MiniGoNoGoScene(DashboardSession(), _back())
+    scene._trials[0] = {"trial_type": kind}
+    return _at_stimulus(scene)
+
+
+def _reference(task: str) -> tuple[pygame.Surface, pygame.Rect]:
+    """The stimulus as drawn before the restyle, on black, and the region to compare."""
+    from cognitive_data_arcade.engine.fonts import get_font_px
+    from tests.stimulus_pixels import black_canvas
+
+    ref = black_canvas()
+    centre = (512, 384)
+    if task == "rt":
+        pygame.draw.circle(ref, (240, 240, 240), centre, 80)
+        return ref, pygame.Rect(432, 304, 161, 161)
+    if task in ("stroop", "flanker"):
+        text, color = ("ZIELONY", (231, 76, 60)) if task == "stroop" else (">><>>", (240, 240, 240))
+        word = get_font_px(60, "semibold").render(text, True, color)
+        ref.blit(word, (512 - word.get_width() // 2, 384 - word.get_height() // 2))
+        return ref, pygame.Rect(212, 334, 600, 100)
+    pygame.draw.circle(ref, (39, 174, 96), centre, 90)
+    label = get_font_px(24, "semibold").render("Spacja", True, (240, 240, 240))
+    ref.blit(label, (512 - label.get_width() // 2, 384 + 90 + 16))
+    return ref, pygame.Rect(412, 284, 200, 250)
+
+
+_STIMULUS_SCENES = {
+    "rt": lambda: _at_stimulus(MiniRTScene(DashboardSession(), _back())),
+    "stroop": lambda: _stroop_at("ZIELONY", "CZERWONY"),
+    "flanker": lambda: _flanker_at(">><>>"),
+    "gonogo": lambda: _gonogo_at("go"),
+}
+
+
+@pytest.mark.parametrize("task", sorted(_STIMULUS_SCENES))
+def test_mini_task_stimuli_are_unchanged(task: str) -> None:
+    """Each mini task keeps its stimulus font, size, colour and position (rule P7)."""
+    from tests.stimulus_pixels import BlackFill, region_bytes
+
+    scene = _STIMULUS_SCENES[task]()
+    shown = BlackFill((1024, 768))
+    scene.draw(shown)
+    expected, region = _reference(task)
+    assert region_bytes(shown, region) == region_bytes(expected, region)
+
+
+def _traced(scene: Scene):
+    from tools.gallery import CANVAS_SIZE, TracingCanvas
+
+    canvas = TracingCanvas(CANVAS_SIZE)
+    scene.draw(canvas)
+    return canvas
+
+
+@pytest.mark.parametrize("task", sorted(_STIMULUS_SCENES))
+def test_mini_task_progress_reads_proba(task: str) -> None:
+    from tools.gallery import _patched
+
+    with _patched():
+        texts = {b.text for b in _traced(_STIMULUS_SCENES[task]()).blits}
+    assert f"Próba 1 / {MINI_TRIALS}" in texts
+
+
+def test_mini_task_feedback_draws_a_mark() -> None:
+    from cognitive_data_arcade.engine import colors
+    from tools.gallery import _patched
+
+    with _patched():
+        scene = _flanker_at(">><>>")
+        scene.handle_event(_keydown(pygame.K_RIGHT))  # wrong: the centre arrow points left
+        canvas = _traced(scene)
+    r = scene._mark_rect
+    pixels = {
+        tuple(canvas.get_at((x, y)))[:3]
+        for x in range(r.left, r.right)
+        for y in range(r.top, r.bottom)
+    }
+    assert colors.ERROR in pixels
+    assert "BŁĄD" not in {b.text for b in canvas.blits}
+
+
+def test_mini_stroop_footer_names_the_keys() -> None:
+    from tools.gallery import _patched
+
+    with _patched():
+        texts = {b.text for b in _traced(_stroop_at("ZIELONY", "CZERWONY")).blits}
+    assert {"R", "czerwony", "G", "zielony", "B", "niebieski"} <= texts

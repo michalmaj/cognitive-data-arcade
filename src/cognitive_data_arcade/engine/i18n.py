@@ -77,27 +77,63 @@ class Strings:
     rt_too_slow: str
     # Analysis
     analysis_title: str
-    analysis_hint_esc: str
     label_median_rt: str
+    stat_min_rt: str
+    stat_correct_trials: str
+    chart_rt_axis: str
     picker_title: str
     picker_no_sessions: str
     # Stroop Challenge
     stroop_title: str
     stroop_instructions: str
-    stroop_pick_preset: str
-    stroop_difficulty_easy: str
-    stroop_difficulty_medium: str
-    stroop_difficulty_hard: str
     stroop_hint_ink: str
-    flanker_hint_keys: str
-    gono_hint_keys: str
+    flanker_hint_keys: tuple[tuple[str | tuple[str, ...], str], ...]
+    gono_hint_keys: tuple[tuple[str | tuple[str, ...], str], ...]
     stroop_too_slow: str
-    stroop_analysis_title: str
     label_facilitation: str
     label_interference: str
     label_stroop_effect: str
     stroop_picker_title: str
     stroop_picker_no_sessions: str
+    # Shared by the module-2 games: start / continue key hints, break screens
+    start_key_hint: tuple[str, str]
+    or_click: str
+    block_break_title: str
+    block_progress_fmt: str
+    block_break_hints: tuple[tuple[str, str], ...]
+    # Session lists (Reaction Time and Stroop pickers)
+    session_list_key_hints: tuple[tuple[str, str], ...]
+    col_date: str
+    col_mean_rt: str
+    col_accuracy: str
+    col_distribution: str
+    # Analysis screens (shared layout)
+    analysis_eyebrow_fmt: str
+    analysis_session_title: str
+    analysis_key_hints: tuple[tuple[str | tuple[str, ...], str], ...]
+    cond_congruent: str
+    cond_neutral: str
+    cond_incongruent: str
+    stat_mean_rt_of: str
+    stat_accuracy_of: str
+    chart_mean_rt_axis: str
+    stat_accuracy_overall: str
+    stat_flanker_effect: str
+    vs_feature: str
+    vs_conjunction: str
+    stat_search_cost: str
+    gono_hits: str
+    gono_misses: str
+    gono_false_alarms: str
+    gono_correct_rejections: str
+    stat_count_axis: str
+    stat_hit_rate: str
+    stat_fa_rate: str
+    stat_hit_rt: str
+    stat_n_level: str
+    stat_trials: str
+    chart_block: str
+    chart_n_progression: str
     # Pause menu
     pause_title: str
     pause_restart: str
@@ -118,7 +154,11 @@ class Strings:
     nback_level_2: str
     nback_level_3: str
     nback_level_adaptive: str
-    nback_level_hint: str
+    nback_level_descs: tuple[str, str, str, str]
+    nback_hint_keys: tuple[tuple[str, str], ...]
+    nback_block_done_fmt: str
+    nback_position: str
+    nback_letter: str
     # Difficulty picker scenes
     picker_session: str
     picker_difficulty: str
@@ -140,6 +180,8 @@ class Strings:
     gono_hard_desc: str
     level_hint: str
     level_key_hints: tuple[tuple[str, str], ...]
+    level_key_hints_single: tuple[tuple[str, str], ...]
+    level_play: str
     # Options scene
     pause_options: str
     options_title: str
@@ -283,34 +325,67 @@ EN = Strings(
     rt_key_react=("Space", "react"),
     rt_trial_fmt="Trial {n} / {total}",
     rt_too_slow="Too slow",
-    analysis_title="Reaction Time Analysis",
-    analysis_hint_esc="Esc  back",
-    label_median_rt="Median RT",
-    picker_title="Select Session",
-    picker_no_sessions="No sessions yet - play RT Lab first",
+    analysis_title="Reaction time analysis",
+    label_median_rt="Median",
+    stat_min_rt="Fastest RT",
+    stat_correct_trials="Correct trials",
+    chart_rt_axis="Reaction time (ms)",
+    picker_title="Choose a session",
+    picker_no_sessions="No sessions yet — play Reaction Time Lab first",
     stroop_title="Stroop Challenge",
     stroop_instructions=(
         "A word will appear in coloured ink.\n"
-        "Press the key matching the INK COLOUR - ignore what the word says.\n"
+        "Press the key matching the INK COLOUR — ignore what the word says.\n"
         "\n"
         "Active colour keys are shown at the bottom of the screen.\n"
         "\n"
         "Press Space to start."
     ),
-    stroop_pick_preset="Choose difficulty",
-    stroop_difficulty_easy="2 colors",
-    stroop_difficulty_medium="3 colors",
-    stroop_difficulty_hard="4 colors",
-    stroop_hint_ink="Name the INK colour - ignore the word",
-    flanker_hint_keys="← / → — respond",
-    gono_hint_keys="Space — GO  /  no key — NO-GO",
+    stroop_hint_ink="Name the INK colour — ignore the word",
+    flanker_hint_keys=((("←", "→"), "direction of the middle arrow"),),
+    gono_hint_keys=(("Space", "green circle"), ((), "do nothing on red")),
     stroop_too_slow="Too slow",
-    stroop_analysis_title="Stroop Effect Analysis",
     label_facilitation="Facilitation",
     label_interference="Interference",
-    label_stroop_effect="Stroop Effect",
-    stroop_picker_title="Select Stroop Session",
-    stroop_picker_no_sessions="No sessions yet - play Stroop first",
+    label_stroop_effect="Stroop effect",
+    stroop_picker_title="Choose a Stroop session",
+    stroop_picker_no_sessions="No sessions yet — play Stroop first",
+    start_key_hint=("Space", "start"),
+    or_click="or click",
+    block_break_title="Break",
+    block_progress_fmt="{done} / {total} trials done",
+    block_break_hints=(("Space", "continue"),),
+    session_list_key_hints=(("↑↓", "select"), ("Enter", "analysis"), ("Esc", "menu")),
+    col_date="Date",
+    col_mean_rt="Mean RT",
+    col_accuracy="Accuracy",
+    col_distribution="Distribution",
+    analysis_eyebrow_fmt="Lesson {num} · {game}",
+    analysis_session_title="Session analysis",
+    analysis_key_hints=(("Esc", "back"), ((), "or click")),
+    cond_congruent="congruent",
+    cond_neutral="neutral",
+    cond_incongruent="incongruent",
+    stat_mean_rt_of="Mean RT — {cond}",
+    stat_accuracy_of="Accuracy — {cond}",
+    chart_mean_rt_axis="Mean RT (ms)",
+    stat_accuracy_overall="Overall accuracy",
+    stat_flanker_effect="Flanker effect",
+    vs_feature="feature",
+    vs_conjunction="conjunction",
+    stat_search_cost="Conjunction cost",
+    gono_hits="Hits",
+    gono_misses="Misses",
+    gono_false_alarms="False alarms",
+    gono_correct_rejections="Correct rejections",
+    stat_count_axis="Trials",
+    stat_hit_rate="Hit rate",
+    stat_fa_rate="False-alarm rate",
+    stat_hit_rt="Mean hit RT",
+    stat_n_level="N level",
+    stat_trials="Trials",
+    chart_block="Block",
+    chart_n_progression="N level by block",
     pause_title="PAUSED",
     pause_restart="Restart",
     pause_how_to_play="How to play",
@@ -324,11 +399,15 @@ EN = Strings(
     howtoplay_back="Back",
     howtoplay_back_to_menu="back to menu",
     nback_level_title="N-Back Memory Grid",
-    nback_level_1="1-Back",
-    nback_level_2="2-Back",
-    nback_level_3="3-Back",
+    nback_level_1="1-back",
+    nback_level_2="2-back",
+    nback_level_3="3-back",
     nback_level_adaptive="Adaptive",
-    nback_level_hint="Esc - back",
+    nback_level_descs=("1 step back", "2 steps back", "3 steps back", "N follows your score"),
+    nback_hint_keys=(("A", "position repeats"), ("L", "letter repeats")),
+    nback_block_done_fmt="Block {n} / {total} complete",
+    nback_position="position",
+    nback_letter="letter",
     picker_session="Session",
     picker_difficulty="Difficulty",
     level_quick="Quick",
@@ -348,7 +427,9 @@ EN = Strings(
     gono_medium_desc="1s / 75% Go",
     gono_hard_desc="0.7s / 60% Go",
     level_hint="Enter play   Esc menu",
-    level_key_hints=(("↑↓", "row"), ("←→", "change"), ("Enter", "play"), ("Esc", "menu")),
+    level_key_hints=(("↑↓", "row"), ("←→", "change"), ("Esc", "menu")),
+    level_key_hints_single=(("←→", "change"), ("Esc", "menu")),
+    level_play="Play",
     pause_options="Options",
     options_title="Options",
     options_music="Music",
@@ -504,34 +585,67 @@ PL = Strings(
     rt_key_react=("Spacja", "reaguj"),
     rt_trial_fmt="Próba {n} / {total}",
     rt_too_slow="Za wolno",
-    analysis_title="Analiza Czasu Reakcji",
-    analysis_hint_esc="Esc  wróć",
-    label_median_rt="Mediana RT",
-    picker_title="Wybierz Sesję",
-    picker_no_sessions="Brak sesji - najpierw zagraj w RT Lab",
+    analysis_title="Analiza czasu reakcji",
+    label_median_rt="Mediana",
+    stat_min_rt="Najkrótszy czas",
+    stat_correct_trials="Poprawne próby",
+    chart_rt_axis="Czas reakcji (ms)",
+    picker_title="Wybierz sesję",
+    picker_no_sessions="Brak sesji — najpierw zagraj w Reaction Time Lab",
     stroop_title="Wyzwanie Stroopa",
     stroop_instructions=(
         "Słowo pojawi się w kolorowym tuszu.\n"
-        "Naciśnij klawisz koloru TUSZU - ignoruj znaczenie słowa.\n"
+        "Naciśnij klawisz koloru TUSZU — ignoruj znaczenie słowa.\n"
         "\n"
         "Aktywne klawisze kolorów widoczne są na dole ekranu.\n"
         "\n"
         "Naciśnij Spację, aby zacząć."
     ),
-    stroop_pick_preset="Wybierz poziom",
-    stroop_difficulty_easy="2 kolory",
-    stroop_difficulty_medium="3 kolory",
-    stroop_difficulty_hard="4 kolory",
-    stroop_hint_ink="Nazwij kolor TUSZU - ignoruj słowo",
-    flanker_hint_keys="← / → — odpowiedź",
-    gono_hint_keys="Spacja — GO  /  brak reakcji — NO-GO",
+    stroop_hint_ink="Nazwij kolor TUSZU — ignoruj słowo",
+    flanker_hint_keys=((("←", "→"), "kierunek środkowej strzałki"),),
+    gono_hint_keys=(("Spacja", "zielone koło"), ((), "przy czerwonym nic nie naciskaj")),
     stroop_too_slow="Za wolno",
-    stroop_analysis_title="Analiza Efektu Stroopa",
     label_facilitation="Facylitacja",
     label_interference="Interferencja",
     label_stroop_effect="Efekt Stroopa",
-    stroop_picker_title="Wybierz Sesję Stroopa",
-    stroop_picker_no_sessions="Brak sesji - najpierw zagraj w Stroop",
+    stroop_picker_title="Wybierz sesję Stroopa",
+    stroop_picker_no_sessions="Brak sesji — najpierw zagraj w Stroopa",
+    start_key_hint=("Spacja", "zacznij"),
+    or_click="lub kliknij",
+    block_break_title="Przerwa",
+    block_progress_fmt="{done} / {total} prób za Tobą",
+    block_break_hints=(("Spacja", "dalej"),),
+    session_list_key_hints=(("↑↓", "wybierz"), ("Enter", "analiza"), ("Esc", "menu")),
+    col_date="Data",
+    col_mean_rt="Śr. czas",
+    col_accuracy="Dokładność",
+    col_distribution="Rozkład",
+    analysis_eyebrow_fmt="Lekcja {num} · {game}",
+    analysis_session_title="Analiza sesji",
+    analysis_key_hints=(("Esc", "wróć"), ((), "lub kliknij")),
+    cond_congruent="zgodne",
+    cond_neutral="neutralne",
+    cond_incongruent="niezgodne",
+    stat_mean_rt_of="Śr. czas — {cond}",
+    stat_accuracy_of="Dokładność — {cond}",
+    chart_mean_rt_axis="Średni czas reakcji (ms)",
+    stat_accuracy_overall="Dokładność ogółem",
+    stat_flanker_effect="Efekt flankera",
+    vs_feature="cecha",
+    vs_conjunction="koniunkcja",
+    stat_search_cost="Koszt koniunkcji",
+    gono_hits="Trafienia",
+    gono_misses="Pominięcia",
+    gono_false_alarms="Fałszywe alarmy",
+    gono_correct_rejections="Poprawne odrzucenia",
+    stat_count_axis="Liczba prób",
+    stat_hit_rate="Odsetek trafień",
+    stat_fa_rate="Odsetek fałszywych alarmów",
+    stat_hit_rt="Śr. czas trafień",
+    stat_n_level="Poziom N",
+    stat_trials="Liczba prób",
+    chart_block="Blok",
+    chart_n_progression="Poziom N w blokach",
     pause_title="PAUZA",
     pause_restart="Restart",
     pause_how_to_play="Jak grać",
@@ -545,11 +659,20 @@ PL = Strings(
     howtoplay_back="Wstecz",
     howtoplay_back_to_menu="wróć do menu",
     nback_level_title="N-Back Memory Grid",
-    nback_level_1="1-Back",
-    nback_level_2="2-Back",
-    nback_level_3="3-Back",
+    nback_level_1="1-back",
+    nback_level_2="2-back",
+    nback_level_3="3-back",
     nback_level_adaptive="Adaptacyjny",
-    nback_level_hint="Esc - wróć",
+    nback_level_descs=(
+        "o 1 krok wstecz",
+        "o 2 kroki wstecz",
+        "o 3 kroki wstecz",
+        "N zmienia się z wynikiem",
+    ),
+    nback_hint_keys=(("A", "pozycja się powtarza"), ("L", "litera się powtarza")),
+    nback_block_done_fmt="Blok {n} / {total} zakończony",
+    nback_position="pozycja",
+    nback_letter="litera",
     picker_session="Sesja",
     picker_difficulty="Trudność",
     level_quick="Krótka",
@@ -569,7 +692,9 @@ PL = Strings(
     gono_medium_desc="1s / 75% Go",
     gono_hard_desc="0.7s / 60% Go",
     level_hint="Enter graj   Esc menu",
-    level_key_hints=(("↑↓", "wiersz"), ("←→", "zmień"), ("Enter", "graj"), ("Esc", "menu")),
+    level_key_hints=(("↑↓", "wiersz"), ("←→", "zmień"), ("Esc", "menu")),
+    level_key_hints_single=(("←→", "zmień"), ("Esc", "menu")),
+    level_play="Graj",
     pause_options="Opcje",
     options_title="Opcje",
     options_music="Muzyka",

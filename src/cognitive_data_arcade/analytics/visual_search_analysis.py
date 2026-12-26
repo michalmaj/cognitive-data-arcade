@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from pathlib import Path
 
 import pandas as pd
@@ -20,7 +21,8 @@ def session_stats(df: pd.DataFrame) -> dict[str, float]:
     """Per-condition RT stats and accuracy.
 
     Timeouts (rt_ms is NaN or <= 0) are excluded from RT means but counted
-    as incorrect for accuracy.
+    as incorrect for accuracy. A condition with no trials has a NaN accuracy, and an
+    empty session a NaN overall accuracy.
     """
     n_trials = len(df)
 
@@ -34,7 +36,7 @@ def session_stats(df: pd.DataFrame) -> dict[str, float]:
     def _accuracy(cond: str) -> float:
         subset = df.loc[df["condition"] == cond]
         n = len(subset)
-        return float(subset["correct"].sum()) / n if n > 0 else 0.0
+        return float(subset["correct"].sum()) / n if n > 0 else float("nan")
 
     feat_rt = _mean_rt("feature")
     conj_rt = _mean_rt("conjunction")
@@ -45,16 +47,28 @@ def session_stats(df: pd.DataFrame) -> dict[str, float]:
         "search_cost_ms": conj_rt - feat_rt,
         "feature_accuracy": _accuracy("feature"),
         "conjunction_accuracy": _accuracy("conjunction"),
-        "overall_accuracy": float(df["correct"].sum()) / n_trials if n_trials > 0 else 0.0,
+        "overall_accuracy": (
+            float(df["correct"].sum()) / n_trials if n_trials > 0 else float("nan")
+        ),
     }
 
 
-def build_comparison_chart(df: pd.DataFrame, figsize: tuple[float, float] = (7.0, 4.5)) -> Figure:
-    """Two-bar chart: feature vs conjunction mean RT for correct trials."""
+def build_comparison_chart(
+    df: pd.DataFrame,
+    figsize: tuple[float, float] = (7.0, 4.5),
+    *,
+    labels: Sequence[str] = ("Feature", "Conjunction"),
+    title: str = "Visual Search Effect",
+    ylabel: str = "Mean RT (ms)",
+    colors: Sequence[str] = ("#27ae60", "#e74c3c"),
+) -> Figure:
+    """Two-bar chart: feature vs conjunction mean RT for correct trials.
+
+    *labels*, *title*, *ylabel* and *colors* let a caller translate and recolour the
+    chart; the defaults are the original English labels and colours.
+    """
     stats = session_stats(df)
-    labels = ["Feature", "Conjunction"]
     values = [stats["feature_mean_rt"], stats["conjunction_mean_rt"]]
-    colors = ["#27ae60", "#e74c3c"]
 
     fig = Figure(figsize=figsize)
     FigureCanvasAgg(fig)
@@ -63,9 +77,10 @@ def build_comparison_chart(df: pd.DataFrame, figsize: tuple[float, float] = (7.0
     fig.patch.set_facecolor("#0d0d1e")
     ax.set_facecolor("#0d0d1e")
 
-    bars = ax.bar(labels, values, color=colors, width=0.5)
-    ax.set_ylabel("Mean RT (ms)", color="#a0a0c0")
-    ax.set_title("Visual Search Effect", color="#f0f0f0")
+    bars = ax.bar(list(labels), values, color=list(colors), width=0.5)
+    ax.set_xlim(-0.5, len(values) - 0.5)  # a condition with no data keeps its empty slot
+    ax.set_ylabel(ylabel, color="#a0a0c0")
+    ax.set_title(title, color="#f0f0f0")
     ax.tick_params(colors="#a0a0c0")
     for spine in ax.spines.values():
         spine.set_edgecolor("#2a2a50")

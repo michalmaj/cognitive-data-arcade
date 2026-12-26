@@ -69,3 +69,42 @@ def test_flanker_analysis_scene_mouse_click_sets_done(tmp_path: Path) -> None:
     scene = FlankerAnalysisScene(csv_path, EN, back_scene=_DummyScene())
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(400, 300)))
     assert scene.is_done()
+
+
+_CONGRUENT_ONLY = """\
+participant_id,session_id,trial_id,task_name,condition,target_direction,correct,reaction_time_ms,timestamp
+p1,s1,0,flanker,congruent,left,True,320.5,2026-01-01T10:00:00+00:00
+p1,s1,1,flanker,congruent,right,True,340.0,2026-01-01T10:00:01+00:00
+"""
+
+
+def test_analysis_tiles_are_polish(tmp_path: Path) -> None:
+    from cognitive_data_arcade.engine.i18n import PL
+
+    csv_path = tmp_path / "flanker_session.csv"
+    csv_path.write_text(_CSV)
+    pygame.init()
+    tiles = FlankerAnalysisScene(csv_path, PL, back_scene=_DummyScene())._tiles()
+    assert [t.label for t in tiles] == [
+        "Śr. czas — zgodne",
+        "Śr. czas — niezgodne",
+        "Efekt flankera",
+        "Dokładność — zgodne",
+        "Dokładność — niezgodne",
+        "Dokładność ogółem",
+    ]
+    assert [t.key for t in tiles] == [False, False, True, False, False, False]
+    assert tiles[2].value == "+175 ms" and tiles[5].value == "75%"
+
+
+def test_analysis_with_one_condition_shows_dashes(tmp_path: Path) -> None:
+    from cognitive_data_arcade.engine.i18n import PL
+
+    csv_path = tmp_path / "flanker_session.csv"
+    csv_path.write_text(_CONGRUENT_ONLY)
+    pygame.init()
+    scene = FlankerAnalysisScene(csv_path, PL, back_scene=_DummyScene())
+    values = [t.value for t in scene._tiles()]
+    assert values[1] == values[2] == values[4] == "—"
+    assert values[0] == "330 ms" and values[3] == "100%"
+    scene.draw(pygame.Surface((1024, 768)))

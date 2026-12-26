@@ -4,7 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from tools.gallery import _BATCH2_EN_SLUGS, TextBlit, contrast_ratio, find_issues, render
+from tools.gallery import (
+    _BATCH2_EN_SLUGS,
+    _BATCH3_EN_SLUGS,
+    _BATCH3_PL_ONLY_SLUGS,
+    TextBlit,
+    contrast_ratio,
+    find_issues,
+    render,
+)
 
 CANVAS = (1024, 768)
 
@@ -422,13 +430,90 @@ _POLISHED_GAME_SCREENS = {
         "eda-help",
         "eda-summary",
     ),
+    "stroop": (
+        "stroop-level",
+        "stroop-instructions",
+        "stroop-countdown",
+        "stroop-iti",
+        "stroop-stimulus",
+        "stroop-stimulus-hard",
+        "stroop-feedback",
+        "stroop-wrong",
+        "stroop-too-slow",
+        "stroop-break",
+        "stroop-picker",
+        "stroop-picker-many",
+        "stroop-picker-empty",
+        "stroop-analysis",
+    ),
+    "flanker": (
+        "flanker-level",
+        "flanker-fixation",
+        "flanker-stimulus",
+        "flanker-feedback",
+        "flanker-wrong",
+        "flanker-break",
+        "flanker-analysis",
+        "flanker-analysis-one-condition",
+    ),
+    "gono": (
+        "gono-level",
+        "gono-fixation",
+        "gono-go",
+        "gono-nogo",
+        "gono-feedback",
+        "gono-wrong",
+        "gono-break",
+        "gono-analysis",
+        "gono-analysis-no-nogo",
+    ),
+    "nback": (
+        "nback-level",
+        "nback-stimulus",
+        "nback-feedback",
+        "nback-wrong",
+        "nback-break",
+        "nback-analysis",
+        "nback-analysis-adaptive",
+        "nback-analysis-no-matches",
+    ),
+    "visual_search": (
+        "vs-level",
+        "vs-fixation",
+        "vs-search-letters",
+        "vs-search-shapes",
+        "vs-feedback",
+        "vs-block-break",
+        "vs-summary",
+        "vs-analysis",
+        "vs-analysis-one-condition",
+    ),
+    "reaction_time_analysis": (
+        "rt-analysis",
+        "rt-picker",
+        "rt-picker-many",
+        "rt-picker-empty",
+    ),
+    "cognitive_dashboard": (
+        "dash-mode",
+        "dash-mode-data",
+        "dash-grid",
+        "dash-grid-done",
+        "dash-detail",
+        "dash-detail-gono",
+        "dash-what-if",
+        "dash-mini-rt",
+        "dash-mini-stroop",
+        "dash-mini-flanker",
+        "dash-mini-gono",
+    ),
 }
 
-# Batch-2 games have an English UI too: their frames are checked in English as well.
+# Batch-2 and batch-3 games have an English UI too: their frames are checked in English.
 _POLISHED_GAME_SCREENS_EN = {
     game: slugs
     for game, slugs in _POLISHED_GAME_SCREENS.items()
-    if all(slug in _BATCH2_EN_SLUGS for slug in slugs)
+    if all(slug in (*_BATCH2_EN_SLUGS, *_BATCH3_EN_SLUGS) for slug in slugs)
 }
 
 
@@ -478,3 +563,15 @@ def test_polished_game_screens_have_no_text_issues_in_english(game: str, tmp_pat
         if _PRIMARY_BUTTON not in i.detail
     ]
     assert problems == []
+
+
+_BATCH3_SLUGS = (*_BATCH3_EN_SLUGS, *_BATCH3_PL_ONLY_SLUGS)
+
+
+@pytest.mark.parametrize("lang", ["pl", "en"])
+def test_batch3_gallery_entries_render(lang: str, tmp_path) -> None:
+    slugs = _BATCH3_SLUGS if lang == "pl" else _BATCH3_EN_SLUGS
+    issues = render(tmp_path, lang, only=list(slugs))
+    assert {k.split("/")[0] for k in issues} == set(slugs)
+    errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
+    assert errors == []

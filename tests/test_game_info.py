@@ -78,3 +78,12 @@ def test_big_data_map_game_info(strings) -> None:
     assert info.title
     assert len(info.description_lines) >= 2
     assert len(info.key_bindings) >= 3
+
+
+@pytest.mark.parametrize("strings", [PL, EN])
+def test_dashboard_game_info_names_the_dashboard_keys(strings) -> None:
+    from cognitive_data_arcade.games.cognitive_dashboard.info import get_game_info
+
+    keys = dict(get_game_info(strings).key_bindings)
+    assert {"←→↑↓", "Enter", "S", "Q", "Esc"} <= set(keys)
+    assert keys["Esc"] == ("pauza" if strings is PL else "pause")

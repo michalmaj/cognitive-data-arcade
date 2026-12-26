@@ -8,16 +8,23 @@ from pathlib import Path
 
 import pygame
 
-from cognitive_data_arcade.engine import audio
-from cognitive_data_arcade.engine.colors import DIM as _DIM
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import audio, colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.engine.storage import write_trial
 from cognitive_data_arcade.games.gono.config import GoNoGoConfig
 from cognitive_data_arcade.profile.manager import ProfileManager
+from cognitive_data_arcade.ui.widgets import draw_key_hints, draw_mark, draw_trial_progress
 
 _W, _H = 1024, 768
+_FOOTER_Y = _H - 28
+_MARK = 32
+
+# The circles and the fixation cross are the experiment's stimulus: their colour stays.
+_STIM_GO = (39, 174, 96)
+_STIM_NOGO = (231, 76, 60)
+_STIM_FIXATION = (240, 240, 240)
 
 
 class _Phase(enum.Enum):
@@ -68,8 +75,6 @@ def _probit(p: float) -> float:
 
 
 class GoNoGoGame(Scene):
-    _COLOR_GO = (39, 174, 96)
-    _COLOR_NOGO = (231, 76, 60)
     _CIRCLE_RADIUS = 120
 
     def __init__(
@@ -95,10 +100,13 @@ class GoNoGoGame(Scene):
         self._next: Scene | None = None
         self._iti_duration = float(random.randint(config.iti_min_ms, config.iti_max_ms))
         self._profile_before = profile_manager.load()
+        self._mark_rect = pygame.Rect(0, 0, 0, 0)
         pygame.font.init()
-        self._font_fix = get_font(80)
-        self._font_fb = get_font(60)
-        self._font_hint = get_font(28)
+        self._font_fix = get_font_px(60, "semibold")  # the stimulus cross, size unchanged
+        self._font_rt = get_font_px(48, "semibold")
+        self._font_warn = get_font_px(24, "semibold")
+        self._font_title = get_font_px(24, "semibold")
+        self._font_body = get_font_px(16)
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type != pygame.KEYDOWN:
@@ -234,47 +242,62 @@ class GoNoGoGame(Scene):
             analysis_factory=_analysis_factory,
         )
 
+    def _blit_centred(
+        self, surface: pygame.Surface, font: pygame.font.Font, text: str, color: colors.RGB, cy: int
+    ) -> None:
+        rendered = font.render(text, True, color)
+        surface.blit(rendered, rendered.get_rect(center=(surface.get_width() // 2, cy)))
+
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill((26, 26, 46))
+        surface.fill(colors.CANVAS)
         w, h = surface.get_width(), surface.get_height()
         cx, cy = w // 2, h // 2
 
-        if self._phase == _Phase.ITI:
-            pass  # blank
+        if self._phase == _Phase.BETWEEN_BLOCKS:
+            self._draw_break(surface)
+            return
+        if self._phase == _Phase.DONE:
+            return
 
-        elif self._phase == _Phase.FIXATION:
-            fix = self._font_fix.render("+", True, (240, 240, 240))
+        total = len(self._trials)
+        label = self._strings.rt_trial_fmt.format(n=min(self._trial_idx + 1, total), total=total)
+        draw_trial_progress(surface, self._trial_idx, total, label)
+
+        if self._phase == _Phase.FIXATION:
+            fix = self._font_fix.render("+", True, _STIM_FIXATION)
             surface.blit(fix, (cx - fix.get_width() // 2, cy - fix.get_height() // 2))
-
         elif self._phase == _Phase.STIMULUS:
             trial = self._trials[self._trial_idx]
-            color = self._COLOR_GO if trial["trial_type"] == "go" else self._COLOR_NOGO
+            color = _STIM_GO if trial["trial_type"] == "go" else _STIM_NOGO
             pygame.draw.circle(surface, color, (cx, cy), self._CIRCLE_RADIUS)
+        elif self._phase == _Phase.FEEDBACK and self._records:
+            self._draw_feedback(surface)
 
-        elif self._phase == _Phase.FEEDBACK:
-            last = self._records[-1] if self._records else None
-            if last is not None:
-                if last.correct:
-                    fb_text = "OK"
-                    fb_color = (39, 174, 96)
-                else:
-                    fb_text = "X"
-                    fb_color = (231, 76, 60)
-                fb = self._font_fb.render(fb_text, True, fb_color)
-                surface.blit(fb, (cx - fb.get_width() // 2, cy - fb.get_height() // 2))
+        draw_key_hints(surface, (cx, _FOOTER_Y), self._strings.gono_hint_keys)
 
-        elif self._phase == _Phase.BETWEEN_BLOCKS:
-            msg = self._font_hint.render(
-                "Block complete - Space to continue", True, (160, 160, 160)
-            )
-            surface.blit(msg, (cx - msg.get_width() // 2, cy - msg.get_height() // 2))
+    def _draw_feedback(self, surface: pygame.Surface) -> None:
+        """A drawn check or cross, with the RT after a key press and "Za wolno" after a miss."""
+        last = self._records[-1]
+        text: pygame.Surface | None = None
+        if last.response == "miss":
+            text = self._font_warn.render(self._strings.rt_too_slow, True, colors.ERROR)
+        elif last.reaction_time_ms > 0.0:
+            text = self._font_rt.render(f"{last.reaction_time_ms:.0f} ms", True, colors.TEXT)
+        group_w = _MARK + (16 + text.get_width() if text is not None else 0)
+        left = surface.get_width() // 2 - group_w // 2
+        cy = surface.get_height() // 2
+        self._mark_rect = pygame.Rect(left, cy - _MARK // 2, _MARK, _MARK)
+        draw_mark(surface, self._mark_rect, last.correct)
+        if text is not None:
+            surface.blit(text, (left + _MARK + 16, cy - text.get_height() // 2))
 
-        elif self._phase == _Phase.DONE:
-            pass
-
-        if self._phase in (_Phase.FIXATION, _Phase.STIMULUS, _Phase.FEEDBACK):
-            kh = self._font_hint.render(self._strings.gono_hint_keys, True, _DIM)
-            surface.blit(kh, (cx - kh.get_width() // 2, _H - 36))
+    def _draw_break(self, surface: pygame.Surface) -> None:
+        s = self._strings
+        cy = surface.get_height() // 2
+        self._blit_centred(surface, self._font_title, s.block_break_title, colors.TEXT, cy - 20)
+        progress = s.block_progress_fmt.format(done=self._trial_idx, total=len(self._trials))
+        self._blit_centred(surface, self._font_body, progress, colors.TEXT_2, cy + 16)
+        draw_key_hints(surface, (surface.get_width() // 2, _FOOTER_Y), s.block_break_hints)
 
     def is_done(self) -> bool:
         return self._phase == _Phase.DONE

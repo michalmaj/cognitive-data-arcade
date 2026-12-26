@@ -46,12 +46,12 @@ def cognitive_profile(session: DashboardSession) -> list[str]:
     if session.stroop is not None:
         stroop_eff = _stroop_effect(session)
         n_stroop = len(session.stroop.rt_ms)
-        lines.append(f"Efekt Stroopa: {stroop_eff:+.0f} ms (niekongr. − kongr., n={n_stroop}).")
+        lines.append(f"Efekt Stroopa: {stroop_eff:+.0f} ms (niezgodne − zgodne, n={n_stroop}).")
 
     if session.flanker is not None:
         flanker_eff = _flanker_effect(session)
         n_flanker = len(session.flanker.rt_ms)
-        lines.append(f"Efekt Flankera: {flanker_eff:+.0f} ms (niekongr. − kongr., n={n_flanker}).")
+        lines.append(f"Efekt flankera: {flanker_eff:+.0f} ms (niezgodne − zgodne, n={n_flanker}).")
 
     if session.gonogo is not None:
         fa = _gonogo_fa_count(session)

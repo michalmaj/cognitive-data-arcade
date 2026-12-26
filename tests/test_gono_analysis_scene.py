@@ -70,3 +70,41 @@ def test_gono_analysis_scene_mouse_click_sets_done(tmp_path: Path) -> None:
     scene = GoNoGoAnalysisScene(csv_path, PL, back_scene=_DummyScene())
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(400, 300)))
     assert scene.is_done()
+
+
+_GO_ONLY = """\
+participant_id,session_id,trial_id,task_name,trial_type,response,correct,reaction_time_ms,timestamp
+p1,s1,1,gono,go,hit,True,280.0,2026-01-01T10:00:00+00:00
+p1,s1,2,gono,go,miss,False,0.0,2026-01-01T10:00:01+00:00
+"""
+
+
+def test_analysis_tiles_are_polish(tmp_path: Path) -> None:
+    from cognitive_data_arcade.engine.i18n import PL
+
+    csv_path = tmp_path / "gono.csv"
+    csv_path.write_text(_CSV)
+    pygame.init()
+    tiles = GoNoGoAnalysisScene(csv_path, PL, back_scene=_DummyScene())._tiles()
+    assert [t.label for t in tiles] == [
+        "Odsetek trafień",
+        "Odsetek fałszywych alarmów",
+        "Pominięcia",
+        "Poprawne odrzucenia",
+        "d'",
+        "Śr. czas trafień",
+    ]
+    assert [t.key for t in tiles] == [False, False, False, False, True, False]
+
+
+def test_analysis_without_nogo_trials_shows_dashes(tmp_path: Path) -> None:
+    from cognitive_data_arcade.engine.i18n import PL
+
+    csv_path = tmp_path / "gono.csv"
+    csv_path.write_text(_GO_ONLY)
+    pygame.init()
+    scene = GoNoGoAnalysisScene(csv_path, PL, back_scene=_DummyScene())
+    values = [t.value for t in scene._tiles()]
+    assert values[1] == values[3] == values[4] == "—"
+    assert values[0] == "50%" and values[5] == "280 ms"
+    scene.draw(pygame.Surface((1024, 768)))

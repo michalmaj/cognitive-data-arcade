@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from pathlib import Path
 
 import pandas as pd
@@ -44,15 +45,20 @@ def session_stats(df: pd.DataFrame) -> dict[str, float]:
     false_alarms = int((nogo_trials["response"] == "false_alarm").sum())
     correct_rejections = int((nogo_trials["response"] == "correct_rejection").sum())
 
-    hit_rate = hits / n_go if n_go > 0 else 0.0
-    miss_rate = misses / n_go if n_go > 0 else 0.0
-    fa_rate = false_alarms / n_nogo if n_nogo > 0 else 0.0
-    cr_rate = correct_rejections / n_nogo if n_nogo > 0 else 0.0
+    # A rate over no trials is undefined (NaN), and so is d' without both trial types.
+    nan = float("nan")
+    hit_rate = hits / n_go if n_go > 0 else nan
+    miss_rate = misses / n_go if n_go > 0 else nan
+    fa_rate = false_alarms / n_nogo if n_nogo > 0 else nan
+    cr_rate = correct_rejections / n_nogo if n_nogo > 0 else nan
 
-    # Clamp to (0.01, 0.99) to avoid ±inf in probit
-    hit_rate_c = max(0.01, min(0.99, hit_rate))
-    fa_rate_c = max(0.01, min(0.99, fa_rate))
-    d_prime = _probit(hit_rate_c) - _probit(fa_rate_c)
+    if n_go > 0 and n_nogo > 0:
+        # Clamp to (0.01, 0.99) to avoid ±inf in probit
+        hit_rate_c = max(0.01, min(0.99, hit_rate))
+        fa_rate_c = max(0.01, min(0.99, fa_rate))
+        d_prime = _probit(hit_rate_c) - _probit(fa_rate_c)
+    else:
+        d_prime = nan
 
     hit_rows = df[df["response"] == "hit"]["reaction_time_ms"]
     mean_hit_rt = float(hit_rows.mean()) if not hit_rows.empty else float("nan")
@@ -67,17 +73,26 @@ def session_stats(df: pd.DataFrame) -> dict[str, float]:
     }
 
 
-def build_stats_chart(df: pd.DataFrame, figsize: tuple[float, float] = (7.0, 4.5)) -> Figure:
-    """Four-bar chart: Hit / Miss / False Alarm / Correct Rejection counts."""
-    labels = ["Hit", "Miss", "False Alarm", "Correct Rejection"]
+def build_stats_chart(
+    df: pd.DataFrame,
+    figsize: tuple[float, float] = (7.0, 4.5),
+    *,
+    labels: Sequence[str] = ("Hit", "Miss", "False Alarm", "Correct Rejection"),
+    title: str = "Go/No-Go Response Counts",
+    ylabel: str = "Count",
+    colors: Sequence[str] = ("#27ae60", "#e74c3c", "#e67e22", "#2980b9"),
+) -> Figure:
+    """Four-bar chart: Hit / Miss / False Alarm / Correct Rejection counts.
+
+    *labels*, *title*, *ylabel* and *colors* let a caller translate and recolour the
+    chart; the defaults are the original English labels and colours.
+    """
     counts = [
         int((df["response"] == "hit").sum()),
         int((df["response"] == "miss").sum()),
         int((df["response"] == "false_alarm").sum()),
         int((df["response"] == "correct_rejection").sum()),
     ]
-    colors = ["#27ae60", "#e74c3c", "#e67e22", "#2980b9"]
-
     fig = Figure(figsize=figsize)
     FigureCanvasAgg(fig)
     ax = fig.add_subplot(111)
@@ -85,9 +100,9 @@ def build_stats_chart(df: pd.DataFrame, figsize: tuple[float, float] = (7.0, 4.5
     fig.patch.set_facecolor("#0d0d1e")
     ax.set_facecolor("#0d0d1e")
 
-    bars = ax.bar(labels, counts, color=colors, width=0.5)
-    ax.set_ylabel("Count", color="#a0a0c0")
-    ax.set_title("Go/No-Go Response Counts", color="#f0f0f0")
+    bars = ax.bar(list(labels), counts, color=list(colors), width=0.5)
+    ax.set_ylabel(ylabel, color="#a0a0c0")
+    ax.set_title(title, color="#f0f0f0")
     ax.tick_params(colors="#a0a0c0")
     for spine in ax.spines.values():
         spine.set_edgecolor("#2a2a50")

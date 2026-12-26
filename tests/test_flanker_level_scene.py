@@ -138,3 +138,14 @@ def test_draw_without_crash():
     scene = _make_scene()
     surface = pygame.Surface((1024, 768))
     scene.draw(surface)
+
+
+def test_play_button_click_starts_the_game():
+    from cognitive_data_arcade.ui.level_picker import play_button_rect
+
+    scene = _make_scene()
+    scene.draw(pygame.Surface((1024, 768)))
+    pos = play_button_rect(_ROW2_Y, EN.level_play).center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+    assert scene.is_done()
+    assert isinstance(scene.next_scene(), HowToPlayScene)

@@ -4,44 +4,53 @@ from pathlib import Path
 
 import pygame
 
-from cognitive_data_arcade.engine.chart import figure_to_surface
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.data.lesson_catalogue import lesson_label
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.chart import mpl_color
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.ui.analysis_layout import (
+    StatTile,
+    draw_analysis_screen,
+    fmt_num,
+    fmt_pct,
+    render_chart,
+)
 
-_CHART_X = 20
-_CHART_Y = 20
-_STATS_X = 720
-_FOOTER_H = 30
+NBACK_LESSON = 10
 
 
 class NBackAnalysisScene(Scene):
+    """One N-Back session: accuracy and d' per stream, the N level and the trial count."""
+
     def __init__(self, csv_path: Path, strings: Strings, back_scene: Scene) -> None:
         from cognitive_data_arcade.analytics import nback_analysis
 
+        s = strings
         df = nback_analysis.load_session(csv_path)
         self._stats = nback_analysis.session_stats(df)
-        fig = nback_analysis.build_chart(df)
-        self._chart = figure_to_surface(fig, (680, 550))
+        self._first_n = int(df["n_level"].iloc[0]) if len(df) else 0
+        pos, let = s.nback_position, s.nback_letter
+        # Position bars ACCENT_LIGHT, letter bars LAB: accuracy first, then d'.
+        pos_c, let_c = mpl_color(colors.ACCENT_LIGHT), mpl_color(colors.LAB)
+        fig = nback_analysis.build_chart(
+            df,
+            labels=(
+                f"{s.col_accuracy}\n{pos}",
+                f"{s.col_accuracy}\n{let}",
+                f"d'\n{pos}",
+                f"d'\n{let}",
+            ),
+            title="",
+            colors=(pos_c, let_c, pos_c, let_c),
+            progression_labels=(s.chart_block, s.stat_n_level, s.chart_n_progression),
+            line_color=pos_c,
+            stacked=True,
+        )
+        self._chart = render_chart(fig)
         self._strings = strings
         self._back_scene = back_scene
         self._done = False
-        pygame.font.init()
-        self._font_title = get_font(34)
-        self._font_label = get_font(24)
-        self._font_value = get_font(32)
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if (
@@ -66,38 +75,33 @@ class NBackAnalysisScene(Scene):
     def next_scene(self) -> Scene | None:
         return self._back_scene if self._done else None
 
-    def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        _w, h = surface.get_size()
-        surface.blit(self._chart, (_CHART_X, _CHART_Y))
+    def _n_level(self) -> str:
+        """The N played; "first → last" when an adaptive session changed it."""
+        final = int(self._stats["final_n_level"])
+        return str(final) if final == self._first_n else f"{self._first_n} → {final}"
 
-        panel_y = _CHART_Y + 10
-        title_surf = self._font_title.render("N-Back Stats", True, _WHITE)
-        surface.blit(title_surf, (_STATS_X, panel_y))
-        panel_y += 44
-
-        stats = self._stats
-        n_varies = stats["mean_n_level"] != stats["final_n_level"]
-
-        stat_lines: list[tuple[str, str]] = [
-            ("Pos Accuracy", f"{stats['pos_accuracy']:.0%}"),
-            ("Let Accuracy", f"{stats['let_accuracy']:.0%}"),
-            ("Pos d-prime", f"{stats['pos_dprime']:.2f}"),
-            ("Let d-prime", f"{stats['let_dprime']:.2f}"),
+    def _tiles(self) -> list[StatTile]:
+        s, st = self._strings, self._stats
+        pos, let = s.nback_position, s.nback_letter
+        return [
+            StatTile(s.stat_accuracy_of.format(cond=pos), fmt_pct(st["pos_accuracy"])),
+            StatTile(s.stat_accuracy_of.format(cond=let), fmt_pct(st["let_accuracy"])),
+            StatTile(f"d' — {pos}", fmt_num(st["pos_dprime"]), key=True),
+            StatTile(f"d' — {let}", fmt_num(st["let_dprime"])),
+            StatTile(s.stat_n_level, self._n_level()),
+            StatTile(s.stat_trials, str(int(st["total_trials"]))),
         ]
-        if n_varies:
-            stat_lines.append(("Mean N", f"{stats['mean_n_level']:.1f}"))
-            stat_lines.append(("Final N", f"{stats['final_n_level']:.0f}"))
-        else:
-            stat_lines.append(("N Level", f"{stats['final_n_level']:.0f}"))
-        stat_lines.append(("Total Trials", f"{int(stats['total_trials'])}"))
 
-        for label, value in stat_lines:
-            lbl = self._font_label.render(label, True, _DIM)
-            surface.blit(lbl, (_STATS_X, panel_y))
-            val = self._font_value.render(value, True, _ORANGE)
-            surface.blit(val, (_STATS_X, panel_y + 20))
-            panel_y += 56
-
-        hint = self._font_label.render(self._strings.hint_space, True, _DIM)
-        surface.blit(hint, (14, h - _FOOTER_H))
+    def draw(self, surface: pygame.Surface) -> None:
+        s = self._strings
+        eyebrow = s.analysis_eyebrow_fmt.format(
+            num=lesson_label(NBACK_LESSON), game=s.nback_level_title
+        )
+        draw_analysis_screen(
+            surface,
+            eyebrow,
+            s.analysis_session_title,
+            self._chart,
+            self._tiles(),
+            s.analysis_key_hints,
+        )

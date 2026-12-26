@@ -397,6 +397,7 @@ def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         *_shared_entries(),
         *_batch1_entries(),
         *_batch2_entries(),
+        *_batch3_entries(),
     ]
     for lesson in LESSONS:
 
@@ -780,6 +781,527 @@ def _batch2_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("eda-legend", eda(), (None, k.K_l)),
         ("eda-help", eda(), (None, k.K_h)),
         ("eda-summary", eda(), (None, k.K_q)),
+    ]
+
+
+# ── Batch 3: module 2 ("Eksperymenty kognitywne") and the RT analysis screens ──
+
+_BATCH3_EN_SLUGS = (
+    "stroop-level",
+    "stroop-instructions",
+    "stroop-countdown",
+    "stroop-iti",
+    "stroop-stimulus",
+    "stroop-stimulus-hard",
+    "stroop-feedback",
+    "stroop-wrong",
+    "stroop-too-slow",
+    "stroop-break",
+    "stroop-picker",
+    "stroop-picker-many",
+    "stroop-picker-empty",
+    "stroop-analysis",
+    "flanker-level",
+    "flanker-fixation",
+    "flanker-stimulus",
+    "flanker-feedback",
+    "flanker-wrong",
+    "flanker-break",
+    "flanker-analysis",
+    "flanker-analysis-one-condition",
+    "gono-level",
+    "gono-fixation",
+    "gono-go",
+    "gono-nogo",
+    "gono-feedback",
+    "gono-wrong",
+    "gono-break",
+    "gono-analysis",
+    "gono-analysis-no-nogo",
+    "nback-level",
+    "nback-stimulus",
+    "nback-feedback",
+    "nback-wrong",
+    "nback-break",
+    "nback-analysis",
+    "nback-analysis-adaptive",
+    "nback-analysis-no-matches",
+    "rt-analysis",
+    "rt-picker",
+    "rt-picker-many",
+    "rt-picker-empty",
+)
+# Visual Search Lab and Cognitive Dashboard are Polish-only.
+_BATCH3_PL_ONLY_SLUGS = (
+    "vs-level",
+    "vs-fixation",
+    "vs-search-letters",
+    "vs-search-shapes",
+    "vs-feedback",
+    "vs-block-break",
+    "vs-summary",
+    "vs-analysis",
+    "vs-analysis-one-condition",
+    "dash-mode",
+    "dash-mode-data",
+    "dash-grid",
+    "dash-grid-done",
+    "dash-detail",
+    "dash-detail-gono",
+    "dash-what-if",
+    "dash-mini-rt",
+    "dash-mini-stroop",
+    "dash-mini-flanker",
+    "dash-mini-gono",
+)
+
+_HOLD = -1e9  # a phase timer this far below zero never reaches its threshold
+_STD_HEADER = (
+    "participant_id,session_id,trial_id,task_name,condition,stimulus,expected_response,"
+    "actual_response,correct,reaction_time_ms,timestamp"
+)
+
+
+def _write_rows(path: Path, header: str, rows: list[str], day: int = 1) -> Path:
+    """Write a CSV and give it a fixed modification date (2026-12-*day*), for stable lists."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(header + "\n" + "\n".join(rows) + "\n", encoding="utf-8")
+    stamp = 1795000000 + day * 86400  # late November 2026 onwards
+    os.utime(path, (stamp, stamp))
+    return path
+
+
+def _rt_rows(rng: random.Random, n: int = 40) -> list[str]:
+    rows = []
+    for i in range(n):
+        rt = round(rng.gauss(310, 45), 1)
+        ok = rng.random() > 0.05
+        rows.append(f"p1,s1,{i},reaction_time,simple,target,space,space,{ok},{rt},2026-12-01")
+    return rows
+
+
+def _stroop_rows(rng: random.Random, n: int = 36) -> list[str]:
+    base = {"congruent": 540, "neutral": 575, "incongruent": 650}
+    rows = []
+    for i in range(n):
+        cond = ("congruent", "neutral", "incongruent")[i % 3]
+        ok = rng.random() > 0.08
+        rt = round(rng.gauss(base[cond], 60), 1)
+        rows.append(
+            f"p1,s1,{i},stroop,{cond},CZERWONY,red,red,r,r,{ok},{rt},2026-12-01T10:00:00+00:00"
+        )
+    return rows
+
+
+_STROOP_HEADER = (
+    "participant_id,session_id,trial_id,task_name,condition,stimulus,ink_color,word_color,"
+    "expected_response,actual_response,correct,reaction_time_ms,timestamp"
+)
+
+
+def _flanker_csv(path: Path, rng: random.Random, conditions: tuple[str, ...]) -> Path:
+    header = (
+        "participant_id,session_id,trial_id,task_name,condition,target_direction,correct,"
+        "reaction_time_ms,timestamp"
+    )
+    rows = []
+    for i in range(40):
+        cond = conditions[i % len(conditions)]
+        ok = rng.random() > (0.05 if cond == "congruent" else 0.15)
+        rt = round(rng.gauss(430 if cond == "congruent" else 495, 55), 1)
+        rows.append(f"p1,s1,{i},flanker,{cond},left,{ok},{rt},2026-12-01T10:00:00+00:00")
+    return _write_rows(path, header, rows)
+
+
+def _gono_csv(path: Path, rng: random.Random, nogo: bool = True) -> Path:
+    header = (
+        "participant_id,session_id,trial_id,task_name,trial_type,response,correct,"
+        "reaction_time_ms,timestamp"
+    )
+    rows = []
+    for i in range(40):
+        go = not nogo or i % 4 != 0
+        if go:
+            hit = rng.random() > 0.08
+            resp, ok, rt = (
+                ("hit", True, round(rng.gauss(330, 40), 1)) if hit else ("miss", False, 0.0)
+            )
+        else:
+            fa = rng.random() < 0.3
+            resp, ok, rt = (
+                ("false_alarm", False, round(rng.gauss(290, 40), 1))
+                if fa
+                else ("correct_rejection", True, 0.0)
+            )
+        kind = "go" if go else "nogo"
+        rows.append(f"p1,s1,{i},gono,{kind},{resp},{ok},{rt},2026-12-01T10:00:00+00:00")
+    return _write_rows(path, header, rows)
+
+
+def _nback_csv(
+    path: Path, rng: random.Random, *, adaptive: bool = False, matches: bool = True
+) -> Path:
+    header = (
+        "task_name,participant_id,session_id,trial_id,block_id,n_level,position,letter,"
+        "pos_match,let_match,key_a_pressed,key_l_pressed,pos_correct,let_correct,rt_a_ms,rt_l_ms"
+    )
+    rows = []
+    for i in range(40):
+        pm, lm = rng.random() < 0.33, rng.random() < 0.33
+        if not matches:
+            pm = lm = False
+        ka = pm if rng.random() > 0.2 else not pm
+        kl = lm if rng.random() > 0.25 else not lm
+        block = 1 + i // 10 if adaptive else 1 + i // 20
+        n = min(3, block) if adaptive else 2
+        rows.append(
+            f"nback,p1,s1,{i},{block},{n},{i % 9},B,{pm},{lm},{ka},{kl},"
+            f"{pm == ka},{lm == kl},{350.0 if ka else 0.0},{410.0 if kl else 0.0}"
+        )
+    return _write_rows(path, header, rows)
+
+
+def _vs_csv(path: Path, rng: random.Random, conjunction: bool = True) -> Path:
+    header = (
+        "participant_id,session_id,trial_id,mode,condition,set_size,target_present,response,"
+        "correct,rt_ms,timestamp"
+    )
+    rows = []
+    for i in range(48 if conjunction else 24):
+        cond = "feature" if i < 24 else "conjunction"
+        present = rng.random() > 0.5
+        rt = round(rng.gauss(520 if cond == "feature" else 980, 90), 1)
+        ok = rng.random() > 0.06
+        answer = "present" if present == ok else "absent"
+        rows.append(f"p1,s1,{i},letters,{cond},16,{present},{answer},{ok},{rt},2026-12-01")
+    return _write_rows(path, header, rows)
+
+
+def _batch3_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
+    """Every screen of module 2 (batch 3) and the Reaction Time analysis screens."""
+
+    from cognitive_data_arcade.engine.scene import Scene
+    from cognitive_data_arcade.games.cognitive_dashboard import mini_tasks
+    from cognitive_data_arcade.games.cognitive_dashboard.config import generate_synthetic
+    from cognitive_data_arcade.games.cognitive_dashboard.dashboard_scene import (
+        CognitiveDashboardScene,
+    )
+    from cognitive_data_arcade.games.cognitive_dashboard.mode_scene import (
+        CognitiveDashboardModeScene,
+    )
+    from cognitive_data_arcade.games.cognitive_dashboard.session import DashboardSession
+    from cognitive_data_arcade.games.flanker import game as flanker_game
+    from cognitive_data_arcade.games.flanker.config import STANDARD as FLANKER_STANDARD
+    from cognitive_data_arcade.games.gono import game as gono_game
+    from cognitive_data_arcade.games.gono.config import STANDARD as GONO_STANDARD
+    from cognitive_data_arcade.games.nback import game as nback_game
+    from cognitive_data_arcade.games.nback.config import NBACK_2
+    from cognitive_data_arcade.games.stroop import game as stroop_game
+    from cognitive_data_arcade.games.stroop.config import HARD as STROOP_HARD
+    from cognitive_data_arcade.games.stroop.config import MEDIUM as STROOP_MEDIUM
+    from cognitive_data_arcade.games.visual_search import game as vs_game
+    from cognitive_data_arcade.games.visual_search.config import VSConfig
+    from cognitive_data_arcade.ui.flanker_analysis_scene import FlankerAnalysisScene
+    from cognitive_data_arcade.ui.flanker_level_scene import FlankerLevelScene
+    from cognitive_data_arcade.ui.gono_analysis_scene import GoNoGoAnalysisScene
+    from cognitive_data_arcade.ui.gono_level_scene import GoNoGoLevelScene
+    from cognitive_data_arcade.ui.nback_analysis_scene import NBackAnalysisScene
+    from cognitive_data_arcade.ui.nback_level_scene import NBackLevelScene
+    from cognitive_data_arcade.ui.session_picker import SessionPickerScene
+    from cognitive_data_arcade.ui.stroop_level_scene import StroopLevelScene
+    from cognitive_data_arcade.ui.stroop_session_picker import StroopSessionPickerScene
+    from cognitive_data_arcade.ui.visual_search_analysis_scene import VisualSearchAnalysisScene
+    from cognitive_data_arcade.ui.visual_search_level_scene import VisualSearchLevelScene
+
+    one = (None,)
+    k = pygame
+
+    class _Back(Scene):
+        """Where an analysis screen returns to; never shown in the gallery."""
+
+        def handle_event(self, event: pygame.event.Event) -> None:
+            pass
+
+        def update(self, dt_ms: float) -> None:
+            pass
+
+        def draw(self, surface: pygame.Surface) -> None:
+            pass
+
+        def is_done(self) -> bool:
+            return False
+
+        def next_scene(self) -> Scene | None:
+            return None
+
+    def tmp_dir(name: str) -> Path:
+        return Path(tempfile.mkdtemp(prefix=f"gallery-{name}-"))
+
+    def held(game: Any, phase: Any, hold: bool = True, **attrs: Any) -> Any:
+        game._phase = phase
+        game._phase_timer = _HOLD if hold else 0.0
+        for name, value in attrs.items():
+            setattr(game, name, value)
+        return game
+
+    # ── Stroop ──
+    def stroop(config: Any, phase: Any, hold: bool = True, **attrs: Any) -> SceneFactory:
+        def make(pm: Any, s: Any) -> object:
+            game = stroop_game.StroopGame(config, pm, s, "p1", "s1", tmp_dir("stroop") / "s.csv")
+            if phase == stroop_game._Phase.STIMULUS:
+                game._current_stimulus = next(
+                    st for st in game._build_block() if st.condition == "incongruent"
+                )
+            return held(game, phase, hold, **attrs)
+
+        return make
+
+    def stroop_picker(n: int) -> SceneFactory:
+        def make(pm: Any, s: Any) -> object:
+            folder = tmp_dir("stroop-sessions")
+            for day in range(n):
+                rng = random.Random(day)
+                _write_rows(
+                    folder / f"2026120{day % 10}_{day:02d}.csv",
+                    _STROOP_HEADER,
+                    _stroop_rows(rng),
+                    day + 1,
+                )
+            return StroopSessionPickerScene(folder, s, pm)
+
+        return make
+
+    def stroop_analysis(pm: Any, s: Any) -> object:
+        picker = stroop_picker(3)(pm, s)
+        picker.handle_event(_key_event(k.K_RETURN))  # type: ignore[attr-defined]
+        return picker.next_scene()  # type: ignore[attr-defined]
+
+    # ── Flanker, Go/No-Go, N-Back ──
+    def flanker(phase: Any, **attrs: Any) -> SceneFactory:
+        def make(pm: Any, s: Any) -> object:
+            game = flanker_game.FlankerGame(
+                FLANKER_STANDARD, pm, s, "p1", "s1", tmp_dir("flanker") / "f.csv"
+            )
+            return held(game, phase, **attrs)
+
+        return make
+
+    def gono(phase: Any, trial_type: str = "go", **attrs: Any) -> SceneFactory:
+        def make(pm: Any, s: Any) -> object:
+            game = gono_game.GoNoGoGame(GONO_STANDARD, pm, s, "p1", "s1", tmp_dir("gono") / "g.csv")
+            game._trial_idx = next(
+                i for i, t in enumerate(game._trials) if t["trial_type"] == trial_type
+            )
+            return held(game, phase, **attrs)
+
+        return make
+
+    def gono_feedback(correct: bool) -> SceneFactory:
+        def make(pm: Any, s: Any) -> object:
+            game = gono_game.GoNoGoGame(GONO_STANDARD, pm, s, "p1", "s1", tmp_dir("gono") / "g.csv")
+            game._phase = gono_game._Phase.STIMULUS
+            game._complete_trial("hit" if correct else "false_alarm", correct, 312.0)
+            game._phase_timer = _HOLD
+            return game
+
+        return make
+
+    def nback(phase: Any, **attrs: Any) -> SceneFactory:
+        def make(pm: Any, s: Any) -> object:
+            game = nback_game.NBackGame(NBACK_2, pm, s, "p1", "s1", tmp_dir("nback") / "n.csv")
+            return held(game, phase, **attrs)
+
+        return make
+
+    def analysis(scene_cls: Any, write: Callable[[Path], Path]) -> SceneFactory:
+        def make(pm: Any, s: Any) -> object:
+            return scene_cls(write(tmp_dir("analysis") / "session.csv"), s, _Back())
+
+        return make
+
+    # ── Visual Search ──
+    def vs(
+        phase: Any, mode: str = "letters", setup: Callable[[Any], None] | None = None
+    ) -> SceneFactory:
+        def make(pm: Any, s: Any) -> object:
+            config = VSConfig(mode=mode, difficulty="medium")  # type: ignore[arg-type]
+            game = vs_game.VisualSearchGame(config, pm, s, "p1", "s1", tmp_dir("vs") / "v.csv")
+            game._rng.seed(3)
+            game._load_trial()
+            if setup is not None:
+                setup(game)
+            return held(game, phase)
+
+        return make
+
+    def vs_wrong(game: Any) -> None:
+        game._last_correct = False
+        game._last_rt = 1342.0
+
+    def vs_block_break(game: Any) -> None:
+        game._trial_idx = game._config.trials_per_block
+
+    def vs_all_answered(game: Any) -> None:
+        rng = random.Random(5)
+        while game._trial_idx < len(game._trials):
+            game._respond("present" if rng.random() > 0.2 else "absent")
+
+    # ── Cognitive Dashboard ──
+    def dash_mode_with_data(pm: Any, s: Any) -> object:
+        rows = _rt_rows(random.Random(2))
+        _write_rows(pm.paths.generated_data_dir / "reaction_time" / "s1.csv", _STD_HEADER, rows)
+        return CognitiveDashboardModeScene(pm, s)
+
+    def dash(session: Callable[[], Any], **attrs: Any) -> SceneFactory:
+        def make(pm: Any, s: Any) -> object:
+            scene = CognitiveDashboardScene(session(), s, pm)
+            for name, value in attrs.items():
+                setattr(scene, name, value)
+            return scene
+
+        return make
+
+    def mini(cls: Any) -> SceneFactory:
+        def make(pm: Any, s: Any) -> object:
+            scene = cls(DashboardSession(), lambda: _Back())
+            scene._phase = mini_tasks._Phase.STIMULUS
+            scene._timer = _HOLD
+            return scene
+
+        return make
+
+    # ── Reaction Time ──
+    def rt_picker(n: int) -> SceneFactory:
+        def make(pm: Any, s: Any) -> object:
+            folder = tmp_dir("rt-sessions")
+            for day in range(n):
+                rows = _rt_rows(random.Random(day))
+                _write_rows(folder / f"rt_{day:02d}.csv", _STD_HEADER, rows, day + 1)
+            return SessionPickerScene(folder, s, pm)
+
+        return make
+
+    def rt_analysis(pm: Any, s: Any) -> object:
+        picker = rt_picker(3)(pm, s)
+        picker.handle_event(_key_event(k.K_RETURN))  # type: ignore[attr-defined]
+        return picker.next_scene()  # type: ignore[attr-defined]
+
+    sp, fp, gp, np_, vp = (
+        stroop_game._Phase,
+        flanker_game._Phase,
+        gono_game._Phase,
+        nback_game._Phase,
+        vs_game._Phase,
+    )
+    down12 = (None,) + (k.K_DOWN,) * 12
+    seeded = lambda seed: random.Random(seed)  # noqa: E731
+    return [
+        ("stroop-level", lambda pm, s: StroopLevelScene(pm, s), one),
+        ("stroop-instructions", stroop(STROOP_MEDIUM, sp.INSTRUCTIONS), one),
+        ("stroop-countdown", stroop(STROOP_MEDIUM, sp.COUNTDOWN, hold=False), one),
+        ("stroop-iti", stroop(STROOP_MEDIUM, sp.ITI, _trial_index=5), one),
+        ("stroop-stimulus", stroop(STROOP_MEDIUM, sp.STIMULUS, _trial_index=5), one),
+        ("stroop-stimulus-hard", stroop(STROOP_HARD, sp.STIMULUS, _trial_index=5), one),
+        (
+            "stroop-feedback",
+            stroop(STROOP_MEDIUM, sp.FEEDBACK, _last_rt=612.0, _last_correct=True),
+            one,
+        ),
+        (
+            "stroop-wrong",
+            stroop(STROOP_MEDIUM, sp.FEEDBACK, _last_rt=701.0, _last_correct=False),
+            one,
+        ),
+        (
+            "stroop-too-slow",
+            stroop(STROOP_MEDIUM, sp.FEEDBACK, _last_rt=None, _last_correct=False),
+            one,
+        ),
+        ("stroop-break", stroop(STROOP_MEDIUM, sp.BETWEEN_BLOCKS, _trial_index=18), one),
+        ("stroop-picker", stroop_picker(3), one),
+        ("stroop-picker-many", stroop_picker(13), down12),
+        ("stroop-picker-empty", stroop_picker(0), one),
+        ("stroop-analysis", stroop_analysis, one),
+        ("flanker-level", lambda pm, s: FlankerLevelScene(pm, s), one),
+        ("flanker-fixation", flanker(fp.FIXATION, _trial_idx=5), one),
+        ("flanker-stimulus", flanker(fp.STIMULUS, _trial_idx=5), one),
+        ("flanker-feedback", flanker(fp.FEEDBACK, _last_correct=True, _last_rt=432.0), one),
+        ("flanker-wrong", flanker(fp.FEEDBACK, _last_correct=False, _last_rt=2000.0), one),
+        ("flanker-break", flanker(fp.BETWEEN_BLOCKS, _trial_idx=24), one),
+        (
+            "flanker-analysis",
+            analysis(
+                FlankerAnalysisScene,
+                lambda p: _flanker_csv(p, seeded(1), ("congruent", "incongruent")),
+            ),
+            one,
+        ),
+        (
+            "flanker-analysis-one-condition",
+            analysis(FlankerAnalysisScene, lambda p: _flanker_csv(p, seeded(1), ("congruent",))),
+            one,
+        ),
+        ("gono-level", lambda pm, s: GoNoGoLevelScene(pm, s), one),
+        ("gono-fixation", gono(gp.FIXATION), one),
+        ("gono-go", gono(gp.STIMULUS, "go"), one),
+        ("gono-nogo", gono(gp.STIMULUS, "nogo"), one),
+        ("gono-feedback", gono_feedback(True), one),
+        ("gono-wrong", gono_feedback(False), one),
+        ("gono-break", gono(gp.BETWEEN_BLOCKS, _trial_idx=40), one),
+        ("gono-analysis", analysis(GoNoGoAnalysisScene, lambda p: _gono_csv(p, seeded(2))), one),
+        (
+            "gono-analysis-no-nogo",
+            analysis(GoNoGoAnalysisScene, lambda p: _gono_csv(p, seeded(2), nogo=False)),
+            one,
+        ),
+        ("nback-level", lambda pm, s: NBackLevelScene(pm, s), one),
+        ("nback-stimulus", nback(np_.STIMULUS, _trial_in_block=3), one),
+        (
+            "nback-feedback",
+            nback(np_.FEEDBACK, _last_pos_correct=True, _last_let_correct=True),
+            one,
+        ),
+        ("nback-wrong", nback(np_.FEEDBACK, _last_pos_correct=False), one),
+        ("nback-break", nback(np_.BETWEEN_BLOCKS, _block_idx=1), one),
+        ("nback-analysis", analysis(NBackAnalysisScene, lambda p: _nback_csv(p, seeded(3))), one),
+        (
+            "nback-analysis-adaptive",
+            analysis(NBackAnalysisScene, lambda p: _nback_csv(p, seeded(3), adaptive=True)),
+            one,
+        ),
+        (
+            "nback-analysis-no-matches",
+            analysis(NBackAnalysisScene, lambda p: _nback_csv(p, seeded(3), matches=False)),
+            one,
+        ),
+        ("rt-analysis", rt_analysis, one),
+        ("rt-picker", rt_picker(3), one),
+        ("rt-picker-many", rt_picker(13), down12),
+        ("rt-picker-empty", rt_picker(0), one),
+        ("vs-level", lambda pm, s: VisualSearchLevelScene(pm, s), one),
+        ("vs-fixation", vs(vp.FIXATION), one),
+        ("vs-search-letters", vs(vp.SEARCH), one),
+        ("vs-search-shapes", vs(vp.SEARCH, "shapes"), one),
+        ("vs-feedback", vs(vp.FEEDBACK, setup=vs_wrong), one),
+        ("vs-block-break", vs(vp.BLOCK_BREAK, setup=vs_block_break), one),
+        ("vs-summary", vs(vp.SUMMARY, setup=vs_all_answered), one),
+        ("vs-analysis", analysis(VisualSearchAnalysisScene, lambda p: _vs_csv(p, seeded(4))), one),
+        (
+            "vs-analysis-one-condition",
+            analysis(VisualSearchAnalysisScene, lambda p: _vs_csv(p, seeded(4), conjunction=False)),
+            one,
+        ),
+        ("dash-mode", lambda pm, s: CognitiveDashboardModeScene(pm, s), one),
+        ("dash-mode-data", dash_mode_with_data, one),
+        ("dash-grid", dash(DashboardSession), one),
+        ("dash-grid-done", dash(generate_synthetic), one),
+        ("dash-detail", dash(generate_synthetic, _detail_idx=1), one),
+        ("dash-detail-gono", dash(generate_synthetic, _detail_idx=3), one),
+        ("dash-what-if", dash(generate_synthetic, _show_what_if=True), one),
+        ("dash-mini-rt", mini(mini_tasks.MiniRTScene), one),
+        ("dash-mini-stroop", mini(mini_tasks.MiniStroopScene), one),
+        ("dash-mini-flanker", mini(mini_tasks.MiniFlankerScene), one),
+        ("dash-mini-gono", mini(mini_tasks.MiniGoNoGoScene), one),
     ]
 
 

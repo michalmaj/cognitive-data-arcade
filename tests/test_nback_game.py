@@ -243,3 +243,72 @@ def test_feedback_advances_to_iti(tmp_path) -> None:
     assert game._phase == _Phase.FEEDBACK
     _tick(game, 601)  # 600ms feedback -> ITI
     assert game._phase == _Phase.ITI
+
+
+def _at_stimulus(game: NBackGame, position: int = 4, letter: str = "K") -> None:
+    game._trials[0] = Trial(position=position, letter=letter, pos_match=False, let_match=False)
+    game._trial_in_block = 0
+    game._phase = _Phase.STIMULUS
+
+
+def test_stimulus_pixels_are_unchanged(tmp_path: Path) -> None:
+    """The grid, the lit cell and the letter keep their colours, sizes and places (P7)."""
+    from cognitive_data_arcade.engine.fonts import get_font_px
+    from tests.stimulus_pixels import BlackFill, black_canvas, region_bytes
+
+    game = _make(tmp_path)
+    _at_stimulus(game, position=5, letter="K")
+    shown = BlackFill((1024, 768))
+    game.draw(shown)
+
+    expected = black_canvas()
+    for cell in range(9):
+        row, col = divmod(cell, 3)
+        color = (243, 156, 18) if cell == 5 else (50, 50, 80)
+        rect = (312 + col * 140, 144 + row * 140, 120, 120)
+        pygame.draw.rect(expected, color, rect, border_radius=8)
+    letter = get_font_px(74, "semibold").render("K", True, (240, 240, 240))
+    expected.blit(letter, (512 - letter.get_width() // 2, 564))
+    region = pygame.Rect(296, 132, 432, 540)
+    assert region_bytes(shown, region) == region_bytes(expected, region)
+
+
+def test_background_is_canvas(tmp_path: Path) -> None:
+    from cognitive_data_arcade.engine import colors
+
+    game = _make(tmp_path)
+    surface = pygame.Surface((1024, 768))
+    game.draw(surface)
+    assert tuple(surface.get_at((1000, 400)))[:3] == colors.CANVAS
+
+
+def test_hint_is_polish(tmp_path: Path) -> None:
+    from cognitive_data_arcade.engine.i18n import PL
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    with _patched():
+        pm = ProfileManager(tmp_path / "profile.json")
+        game = NBackGame(_cfg(), pm, PL, "pid", "sid", tmp_path / "out.csv")
+        _at_stimulus(game)
+        canvas = TracingCanvas(CANVAS_SIZE)
+        game.draw(canvas)
+    texts = " ".join(b.text for b in canvas.blits)
+    assert "pozycja" in texts and "litera" in texts
+    assert "position" not in texts and "letter" not in texts
+
+
+def test_feedback_draws_a_mark(tmp_path: Path) -> None:
+    from cognitive_data_arcade.engine import colors
+
+    game = _make(tmp_path)
+    game._phase = _Phase.FEEDBACK
+    game._last_pos_correct, game._last_let_correct = True, False
+    surface = pygame.Surface((1024, 768))
+    game.draw(surface)
+    r = game._mark_rect
+    pixels = {
+        tuple(surface.get_at((x, y)))[:3]
+        for x in range(r.left, r.right)
+        for y in range(r.top, r.bottom)
+    }
+    assert colors.ERROR in pixels

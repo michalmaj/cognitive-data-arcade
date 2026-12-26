@@ -8,33 +8,30 @@ from pathlib import Path
 
 import pygame
 
-from cognitive_data_arcade.engine import audio
+from cognitive_data_arcade.engine import audio, colors
 from cognitive_data_arcade.engine.badges import BadgeEngine, SessionResult
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.engine.storage import write_trial
-from cognitive_data_arcade.games.stroop.config import COLORS, EASY, HARD, MEDIUM, StroopConfig
+from cognitive_data_arcade.games.stroop.config import COLORS, StroopConfig
 from cognitive_data_arcade.profile.manager import ProfileManager
+from cognitive_data_arcade.ui.widgets import (
+    KEYCAP_H,
+    draw_eyebrow,
+    draw_key_hints,
+    draw_keycap,
+    draw_mark,
+    draw_trial_progress,
+    eyebrow_size,
+    keycap_size,
+)
 
 _W, _H = 1024, 768
-_PROGRESS_H = 4
-_FOOTER_H = 40
+_BAND_H = 64  # the colour-key band at the bottom: a keycap and the colour word
+_FOOTER_Y = _H - 28
+_MARK = 32
+_KEY_GAP = 10
 
 _COLOR_TO_RESPONSE: dict[str, str] = {
     "red": "r",
@@ -45,7 +42,6 @@ _COLOR_TO_RESPONSE: dict[str, str] = {
 
 
 class _Phase(enum.Enum):
-    PRESET_SELECT = "preset_select"
     INSTRUCTIONS = "instructions"
     COUNTDOWN = "countdown"
     ITI = "iti"
@@ -102,10 +98,8 @@ class StroopGame(Scene):
             kc: name for _, name, _, kc in COLORS[: self._config.num_colors]
         }
 
-        self._presets = [EASY, MEDIUM, HARD]
-        self._preset_idx = 1  # middle (standard) default
-
-        self._phase = _Phase.PRESET_SELECT
+        # The level comes from the level picker; the game starts at its instructions.
+        self._phase = _Phase.INSTRUCTIONS
         self._phase_timer = 0.0
         self._iti_duration = float(config.iti_min_ms)
         self._countdown_val = 3
@@ -117,40 +111,29 @@ class StroopGame(Scene):
         self._records: list[_TrialRecord] = []
         self._next_cache: Scene | None = None
         self._color_rects: dict[str, pygame.Rect] = {}
-        self._preset_rects: list[pygame.Rect] = []
+        self._mark_rect = pygame.Rect(0, 0, 0, 0)
 
         pygame.font.init()
-        self._font_sm = get_font(26)
-        self._font_med = get_font(36)
-        self._font_lg = get_font(90)
-        self._font_hint = get_font(24)
-        self._font_key = get_font(28)
+        self._font_word = get_font_px(67, "semibold")  # the stimulus word, size unchanged
+        self._font_fix = get_font_px(28, "semibold")
+        self._font_body = get_font_px(20)
+        self._font_hint = get_font_px(16)
+        # 24 px: the blue ink on the band is 4.08:1, which passes only as large text.
+        self._font_key_word = get_font_px(24, "semibold")
+        self._font_rt = get_font_px(48, "semibold")
+        self._font_warn = get_font_px(24, "semibold")
+        self._font_count = get_font_px(64, "semibold")
 
     # ── Scene interface ───────────────────────────────────────────────────────
 
     def handle_event(self, event: pygame.event.Event) -> None:
-        if event.type == pygame.MOUSEMOTION:
-            from cognitive_data_arcade.engine.mouse import hit
-
-            if self._phase == _Phase.PRESET_SELECT:
-                for i, rect in enumerate(self._preset_rects):
-                    if hit(rect, event.pos):
-                        self._preset_idx = i
-                        break
-            return
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             from cognitive_data_arcade.engine.mouse import hit
 
-            if self._phase == _Phase.PRESET_SELECT:
-                for i, rect in enumerate(self._preset_rects):
-                    if hit(rect, event.pos):
-                        self._preset_idx = i
-                        self._config = self._presets[self._preset_idx]
-                        self._key_to_color = {
-                            kc: name for _, name, _, kc in COLORS[: self._config.num_colors]
-                        }
-                        self._phase = _Phase.INSTRUCTIONS
-                        break
+            if self._phase == _Phase.INSTRUCTIONS:
+                self._start_countdown()
+            elif self._phase == _Phase.BETWEEN_BLOCKS:
+                self._enter_iti()
             elif self._phase == _Phase.STIMULUS:
                 color_name_map = {"r": "red", "g": "green", "b": "blue", "y": "yellow"}
                 for key, rect in self._color_rects.items():
@@ -166,13 +149,9 @@ class StroopGame(Scene):
             return
         if event.type != pygame.KEYDOWN:
             return
-        if self._phase == _Phase.PRESET_SELECT:
-            self._handle_preset_select(event.key)
-        elif self._phase == _Phase.INSTRUCTIONS:
+        if self._phase == _Phase.INSTRUCTIONS:
             if event.key == pygame.K_SPACE:
-                self._phase = _Phase.COUNTDOWN
-                self._phase_timer = 0.0
-                self._countdown_val = 3
+                self._start_countdown()
         elif self._phase == _Phase.STIMULUS:
             if event.key in self._key_to_color:
                 color = self._key_to_color[event.key]
@@ -185,19 +164,13 @@ class StroopGame(Scene):
         elif self._phase == _Phase.BETWEEN_BLOCKS and event.key == pygame.K_SPACE:
             self._enter_iti()
 
-    def _handle_preset_select(self, key: int) -> None:
-        if key == pygame.K_UP:
-            self._preset_idx = max(0, self._preset_idx - 1)
-        elif key == pygame.K_DOWN:
-            self._preset_idx = min(len(self._presets) - 1, self._preset_idx + 1)
-        elif key in (pygame.K_SPACE, pygame.K_RETURN):
-            self._config = self._presets[self._preset_idx]
-            self._key_to_color = {kc: name for _, name, _, kc in COLORS[: self._config.num_colors]}
-            self._phase = _Phase.INSTRUCTIONS
+    def _start_countdown(self) -> None:
+        self._phase = _Phase.COUNTDOWN
+        self._phase_timer = 0.0
+        self._countdown_val = 3
 
     def update(self, dt_ms: float) -> None:
         if self._phase in (
-            _Phase.PRESET_SELECT,
             _Phase.INSTRUCTIONS,
             _Phase.DONE,
             _Phase.BETWEEN_BLOCKS,
@@ -344,14 +317,12 @@ class StroopGame(Scene):
     # ── draw ─────────────────────────────────────────────────────────────────
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
         w, h = surface.get_size()
-        if self._phase == _Phase.PRESET_SELECT:
-            self._draw_preset_select(surface, w, h)
-        elif self._phase == _Phase.INSTRUCTIONS:
+        if self._phase == _Phase.INSTRUCTIONS:
             self._draw_instructions(surface, w, h)
         elif self._phase == _Phase.COUNTDOWN:
-            self._draw_game_frame(surface, w, h)
+            self._draw_game_frame(surface, w, h, show_fixation=False)
             self._draw_countdown(surface, w, h)
         elif self._phase in (_Phase.ITI, _Phase.STIMULUS):
             self._draw_game_frame(surface, w, h, show_stimulus=(self._phase == _Phase.STIMULUS))
@@ -361,98 +332,99 @@ class StroopGame(Scene):
         elif self._phase == _Phase.BETWEEN_BLOCKS:
             self._draw_between_blocks(surface, w, h)
 
-    def _draw_preset_select(self, surface: pygame.Surface, w: int, h: int) -> None:
-        title = self._font_med.render(self._strings.stroop_pick_preset, True, _WHITE)
-        surface.blit(title, (w // 2 - title.get_width() // 2, 200))
-        labels = [
-            self._strings.stroop_difficulty_easy,
-            self._strings.stroop_difficulty_medium,
-            self._strings.stroop_difficulty_hard,
-        ]
-        self._preset_rects = []
-        for i, label in enumerate(labels):
-            color = _ORANGE if i == self._preset_idx else _DIM
-            surf = self._font_med.render(label, True, color)
-            x = w // 2 - surf.get_width() // 2
-            y = 280 + i * 56
-            surface.blit(surf, (x, y))
-            self._preset_rects.append(
-                pygame.Rect(x - 10, y - 4, surf.get_width() + 20, surf.get_height() + 8)
-            )
-        hint = self._font_hint.render("↑↓  navigate   Space/Enter  select", True, _DIM)
-        surface.blit(hint, (w // 2 - hint.get_width() // 2, h - _FOOTER_H))
+    def _blit_centred(
+        self,
+        surface: pygame.Surface,
+        font: pygame.font.Font,
+        text: str,
+        color: colors.RGB,
+        cy: int,
+    ) -> pygame.Rect:
+        rendered = font.render(text, True, color)
+        return surface.blit(rendered, rendered.get_rect(center=(surface.get_width() // 2, cy)))
 
     def _draw_instructions(self, surface: pygame.Surface, w: int, h: int) -> None:
         lines = self._strings.stroop_instructions.split("\n")
-        y = h // 2 - len(lines) * 22
-        for line in lines:
+        step = self._font_body.get_linesize() + 12
+        y = h // 2 - (len(lines) * step) // 2
+        title = self._strings.stroop_title
+        draw_eyebrow(surface, (w // 2 - eyebrow_size(title)[0] // 2, y - 40), title)
+        for i, line in enumerate(lines):
             if line:
-                surf = self._font_med.render(line, True, _WHITE)
-                surface.blit(surf, (w // 2 - surf.get_width() // 2, y))
-            y += 44
-        hint = self._font_hint.render(self._strings.hint_space, True, _DIM)
-        surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 28))
+                color = colors.TEXT if i == 0 else colors.TEXT_2
+                self._blit_centred(surface, self._font_body, line, color, y + step // 2)
+            y += step
+        hints = [self._strings.start_key_hint, ((), self._strings.or_click)]
+        draw_key_hints(surface, (w // 2, _FOOTER_Y), hints)
 
     def _draw_countdown(self, surface: pygame.Surface, w: int, h: int) -> None:
-        surf = self._font_lg.render(str(self._countdown_val), True, _ORANGE)
-        surface.blit(surf, (w // 2 - surf.get_width() // 2, h // 2 - surf.get_height() // 2))
+        self._blit_centred(surface, self._font_count, str(self._countdown_val), colors.TEXT, h // 2)
 
     def _draw_game_frame(
-        self, surface: pygame.Surface, w: int, h: int, show_stimulus: bool = False
+        self,
+        surface: pygame.Surface,
+        w: int,
+        h: int,
+        show_stimulus: bool = False,
+        show_fixation: bool = True,
     ) -> None:
-        pygame.draw.rect(surface, (42, 42, 80), (0, 0, w, _PROGRESS_H))
-        if self._config.num_trials > 0:
-            fill = int(w * self._trial_index / self._config.num_trials)
-            pygame.draw.rect(surface, _ORANGE, (0, 0, fill, _PROGRESS_H))
-        label = self._font_sm.render(
-            f"trial {self._trial_index + 1} / {self._config.num_trials}", True, _DIM
-        )
-        surface.blit(label, (14, _PROGRESS_H + 6))
+        total = self._config.num_trials
+        label = self._strings.rt_trial_fmt.format(n=min(self._trial_index + 1, total), total=total)
+        draw_trial_progress(surface, self._trial_index, total, label)
 
         if show_stimulus and self._current_stimulus is not None:
             stim = self._current_stimulus
-            word_surf = self._font_lg.render(stim.word, True, stim.ink_rgb)
-            surface.blit(
-                word_surf,
-                (w // 2 - word_surf.get_width() // 2, h // 2 - 60),
+            word_surf = self._font_word.render(stim.word, True, stim.ink_rgb)
+            surface.blit(word_surf, (w // 2 - word_surf.get_width() // 2, h // 2 - 60))
+            self._blit_centred(
+                surface, self._font_hint, self._strings.stroop_hint_ink, colors.TEXT_3, h // 2 + 72
             )
-            hint = self._font_hint.render(self._strings.stroop_hint_ink, True, _DIM)
-            surface.blit(hint, (w // 2 - hint.get_width() // 2, h // 2 + 60))
-        else:
-            fix = self._font_med.render("+", True, (60, 60, 100))
-            surface.blit(
-                fix,
-                (w // 2 - fix.get_width() // 2, h // 2 - fix.get_height() // 2),
-            )
+        elif show_fixation:
+            self._blit_centred(surface, self._font_fix, "+", colors.TEXT_3, h // 2)
 
-        self._draw_key_bar(surface, w, h)
+        self._draw_key_band(surface, w, h)
 
-    def _draw_key_bar(self, surface: pygame.Surface, w: int, h: int) -> None:
-        bar_y = h - _FOOTER_H
-        pygame.draw.line(surface, (42, 42, 80), (0, bar_y), (w, bar_y))
+    def _draw_key_band(self, surface: pygame.Surface, w: int, h: int) -> None:
+        """The colour keys: a band of columns, each a keycap and the word in its ink."""
+        band = pygame.Rect(0, h - _BAND_H, w, _BAND_H)
+        pygame.draw.rect(surface, colors.SURFACE, band)
+        pygame.draw.line(surface, colors.LINE, band.topleft, band.topright)
         active = COLORS[: self._config.num_colors]
-        col_w = w // self._config.num_colors
+        col_w = w // len(active)
         self._color_rects = {}
         for i, (word, name, rgb, key_const) in enumerate(active):
+            x = i * col_w
+            column = pygame.Rect(x, band.y, (w - x) if i == len(active) - 1 else col_w, band.h)
+            self._color_rects[_COLOR_TO_RESPONSE[name]] = column
+            if i > 0:
+                pygame.draw.line(surface, colors.LINE, (x, band.y + 12), (x, band.bottom - 12))
             letter = chr(key_const).upper()
-            key = _COLOR_TO_RESPONSE[name]
-            cx = i * col_w + col_w // 2
-            self._color_rects[key] = pygame.Rect(i * col_w, bar_y, col_w, _FOOTER_H)
-            k = self._font_key.render(letter, True, rgb)
-            surface.blit(k, (cx - k.get_width() // 2, bar_y + 4))
-            n = self._font_sm.render(word, True, rgb)
-            surface.blit(n, (cx - n.get_width() // 2, bar_y + 22))
+            word_surf = self._font_key_word.render(word, True, rgb)
+            cap_w = keycap_size(letter)[0]
+            group_w = cap_w + _KEY_GAP + word_surf.get_width()
+            left = column.centerx - group_w // 2
+            draw_keycap(surface, (left, column.centery - KEYCAP_H // 2), letter)
+            surface.blit(
+                word_surf,
+                (left + cap_w + _KEY_GAP, column.centery - word_surf.get_height() // 2),
+            )
 
     def _draw_feedback(self, surface: pygame.Surface, w: int, h: int) -> None:
-        if self._last_rt is not None and self._last_correct:
-            text, color = f"{self._last_rt:.0f} ms", _ORANGE
-        elif self._last_rt is not None:
-            text, color = f"{self._last_rt:.0f} ms", _RED
+        """A drawn check or cross beside the reaction time ("Za wolno" after a timeout)."""
+        if self._last_rt is not None:
+            text = self._font_rt.render(f"{self._last_rt:.0f} ms", True, colors.TEXT)
         else:
-            text, color = self._strings.stroop_too_slow, _RED
-        surf = self._font_lg.render(text, True, color)
-        surface.blit(surf, (w // 2 - surf.get_width() // 2, h // 2 + 80))
+            text = self._font_warn.render(self._strings.stroop_too_slow, True, colors.ERROR)
+        cy = h // 2 + 100
+        group_w = _MARK + 16 + text.get_width()
+        left = w // 2 - group_w // 2
+        self._mark_rect = pygame.Rect(left, cy - _MARK // 2, _MARK, _MARK)
+        draw_mark(surface, self._mark_rect, bool(self._last_correct))
+        surface.blit(text, (left + _MARK + 16, cy - text.get_height() // 2))
 
     def _draw_between_blocks(self, surface: pygame.Surface, w: int, h: int) -> None:
-        surf = self._font_med.render(self._strings.rt_between_blocks, True, _WHITE)
-        surface.blit(surf, (w // 2 - surf.get_width() // 2, h // 2 - surf.get_height() // 2))
+        self._blit_centred(
+            surface, self._font_body, self._strings.rt_between_blocks, colors.TEXT_2, h // 2
+        )
+        hints = [*self._strings.block_break_hints, ((), self._strings.or_click)]
+        draw_key_hints(surface, (w // 2, _FOOTER_Y), hints)

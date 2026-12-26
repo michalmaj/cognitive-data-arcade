@@ -9,34 +9,23 @@ from pathlib import Path
 
 import pygame
 
-from cognitive_data_arcade.engine import audio
+from cognitive_data_arcade.engine import audio, colors
 from cognitive_data_arcade.engine.badges import BadgeEngine, SessionResult
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.engine.storage import write_trial
 from cognitive_data_arcade.games.flanker.config import FlankerConfig
 from cognitive_data_arcade.profile.manager import ProfileManager
+from cognitive_data_arcade.ui.widgets import draw_key_hints, draw_mark, draw_trial_progress
 
 _W, _H = 1024, 768
+_FOOTER_Y = _H - 28
+_MARK = 32
+
+# The arrows and the fixation cross are the experiment's stimulus: their colour stays.
+_STIM_ARROWS = (240, 240, 240)
+_STIM_FIXATION = (240, 240, 240)
 
 
 class _Phase(enum.Enum):
@@ -100,12 +89,16 @@ class FlankerGame(Scene):
         self._rt_start = 0
         self._last_correct = False
         self._last_rt = 0.0
+        self._last_timed_out = False
         self._next_cache: Scene | None = None
+        self._mark_rect = pygame.Rect(0, 0, 0, 0)
         pygame.font.init()
-        self._font_arrow = get_font(110)
-        self._font_fix = get_font(80)
-        self._font_fb = get_font(60)
-        self._font_info = get_font(28)
+        self._font_arrow = get_font_px(81, "semibold")  # stimulus sizes unchanged
+        self._font_fix = get_font_px(60, "semibold")
+        self._font_rt = get_font_px(48, "semibold")
+        self._font_warn = get_font_px(24, "semibold")
+        self._font_title = get_font_px(24, "semibold")
+        self._font_body = get_font_px(16)
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type != pygame.KEYDOWN:
@@ -139,7 +132,7 @@ class FlankerGame(Scene):
             self._phase == _Phase.STIMULUS
             and self._phase_timer >= self._config.stimulus_duration_ms
         ):
-            self._complete_trial(False, float(self._config.stimulus_duration_ms))
+            self._complete_trial(False, float(self._config.stimulus_duration_ms), timed_out=True)
         elif (
             self._phase == _Phase.FEEDBACK
             and self._phase_timer >= self._config.feedback_duration_ms
@@ -161,7 +154,7 @@ class FlankerGame(Scene):
         self._phase_timer = 0.0
         self._iti_duration = float(random.randint(self._config.iti_min_ms, self._config.iti_max_ms))
 
-    def _complete_trial(self, correct: bool, rt_ms: float) -> None:
+    def _complete_trial(self, correct: bool, rt_ms: float, *, timed_out: bool = False) -> None:
         t = self._trials[self._trial_idx]
         record = _TrialRecord(
             participant_id=self._participant_id,
@@ -178,6 +171,7 @@ class FlankerGame(Scene):
         write_trial(self._csv_path, record)
         self._last_correct = correct
         self._last_rt = rt_ms
+        self._last_timed_out = timed_out
         audio.play_sfx("correct" if correct else "wrong")
         self._trial_idx += 1
         self._phase = _Phase.FEEDBACK
@@ -275,34 +269,52 @@ class FlankerGame(Scene):
             analysis_factory=_analysis_factory,
         )
 
+    def _blit_centred(
+        self, surface: pygame.Surface, font: pygame.font.Font, text: str, color: colors.RGB, cy: int
+    ) -> None:
+        rendered = font.render(text, True, color)
+        surface.blit(rendered, rendered.get_rect(center=(_W // 2, cy)))
+
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
         cx, cy = _W // 2, _H // 2
+        if self._phase == _Phase.BETWEEN_BLOCKS:
+            self._draw_break(surface)
+            return
+        total = len(self._trials)
+        label = self._strings.rt_trial_fmt.format(n=min(self._trial_idx + 1, total), total=total)
+        draw_trial_progress(surface, self._trial_idx, total, label)
         if self._phase == _Phase.FIXATION:
-            fix = self._font_fix.render("+", True, _WHITE)
+            fix = self._font_fix.render("+", True, _STIM_FIXATION)
             surface.blit(fix, (cx - fix.get_width() // 2, cy - fix.get_height() // 2))
         elif self._phase == _Phase.STIMULUS:
-            text = self._stimulus_text()
-            rendered = self._font_arrow.render(text, True, _WHITE)
+            rendered = self._font_arrow.render(self._stimulus_text(), True, _STIM_ARROWS)
             surface.blit(
                 rendered,
                 (cx - rendered.get_width() // 2, cy - rendered.get_height() // 2),
             )
         elif self._phase == _Phase.FEEDBACK:
-            symbol = "OK" if self._last_correct else "X"
-            color = _GREEN if self._last_correct else _RED
-            fb = self._font_fb.render(f"{symbol}  {self._last_rt:.0f} ms", True, color)
-            surface.blit(fb, (cx - fb.get_width() // 2, cy - fb.get_height() // 2))
-        elif self._phase == _Phase.BETWEEN_BLOCKS:
-            done = self._trial_idx
-            total = len(self._trials)
-            msg = self._font_fb.render(f"Przerwa  {done}/{total}", True, _WHITE)
-            surface.blit(msg, (cx - msg.get_width() // 2, cy - 40))
-            hint = self._font_info.render("Spacja - kontynuuj", True, _DIM)
-            surface.blit(hint, (cx - hint.get_width() // 2, cy + 40))
-        if self._phase in (_Phase.FIXATION, _Phase.STIMULUS, _Phase.FEEDBACK):
-            kh = self._font_info.render(self._strings.flanker_hint_keys, True, _DIM)
-            surface.blit(kh, (cx - kh.get_width() // 2, _H - 36))
-        prog = self._trial_idx / max(len(self._trials), 1)
-        pygame.draw.rect(surface, _DIM, (0, _H - 4, _W, 4))
-        pygame.draw.rect(surface, _ORANGE, (0, _H - 4, int(_W * prog), 4))
+            self._draw_feedback(surface)
+        if self._phase != _Phase.DONE:
+            draw_key_hints(surface, (cx, _FOOTER_Y), self._strings.flanker_hint_keys)
+
+    def _draw_feedback(self, surface: pygame.Surface) -> None:
+        """A drawn check or cross beside the reaction time ("Za wolno" after a timeout)."""
+        if self._last_timed_out:
+            text = self._font_warn.render(self._strings.rt_too_slow, True, colors.ERROR)
+        else:
+            text = self._font_rt.render(f"{self._last_rt:.0f} ms", True, colors.TEXT)
+        group_w = _MARK + 16 + text.get_width()
+        left = _W // 2 - group_w // 2
+        cy = _H // 2
+        self._mark_rect = pygame.Rect(left, cy - _MARK // 2, _MARK, _MARK)
+        draw_mark(surface, self._mark_rect, self._last_correct)
+        surface.blit(text, (left + _MARK + 16, cy - text.get_height() // 2))
+
+    def _draw_break(self, surface: pygame.Surface) -> None:
+        s = self._strings
+        cy = _H // 2
+        self._blit_centred(surface, self._font_title, s.block_break_title, colors.TEXT, cy - 20)
+        progress = s.block_progress_fmt.format(done=self._trial_idx, total=len(self._trials))
+        self._blit_centred(surface, self._font_body, progress, colors.TEXT_2, cy + 16)
+        draw_key_hints(surface, (_W // 2, _FOOTER_Y), s.block_break_hints)

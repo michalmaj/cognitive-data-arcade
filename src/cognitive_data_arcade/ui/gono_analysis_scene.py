@@ -1,38 +1,29 @@
 from __future__ import annotations
 
-import math
 from pathlib import Path
 
 import pygame
 
-from cognitive_data_arcade.engine.chart import figure_to_surface
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.data.lesson_catalogue import lesson_label
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.chart import mpl_color
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.ui.analysis_layout import (
+    StatTile,
+    draw_analysis_screen,
+    fmt_ms,
+    fmt_num,
+    fmt_pct,
+    render_chart,
+)
 
-_CHART_X = 20
-_CHART_Y = 20
-_STATS_X = 720
-_FOOTER_H = 30
-
-
-def _fmt_rt(value: float) -> str:
-    return "— ms" if math.isnan(value) else f"{value:.0f} ms"
+GONO_LESSON = 9
 
 
 class GoNoGoAnalysisScene(Scene):
+    """One Go/No-Go session: the four response kinds, their rates, d' and hit RT."""
+
     def __init__(
         self,
         csv_path: Path,
@@ -41,19 +32,23 @@ class GoNoGoAnalysisScene(Scene):
     ) -> None:
         from cognitive_data_arcade.analytics import gono_analysis
 
+        s = strings
         df = gono_analysis.load_session(csv_path)
         self._stats = gono_analysis.session_stats(df)
-        fig = gono_analysis.build_stats_chart(df)
-        self._chart = figure_to_surface(fig, (680, 550))
+        # Correct responses (hits, correct rejections) in DONE, wrong ones in ERROR.
+        right, wrong = mpl_color(colors.DONE), mpl_color(colors.ERROR)
+        fig = gono_analysis.build_stats_chart(
+            df,
+            labels=(s.gono_hits, s.gono_misses, s.gono_false_alarms, s.gono_correct_rejections),
+            title="",
+            ylabel=s.stat_count_axis,
+            colors=(right, wrong, wrong, right),
+        )
+        self._chart = render_chart(fig)
 
         self._strings = strings
         self._back_scene = back_scene
         self._done = False
-
-        pygame.font.init()
-        self._font_title = get_font(34)
-        self._font_label = get_font(24)
-        self._font_value = get_font(32)
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if (
@@ -78,33 +73,27 @@ class GoNoGoAnalysisScene(Scene):
     def next_scene(self) -> Scene | None:
         return self._back_scene if self._done else None
 
-    def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        _w, h = surface.get_size()
-
-        surface.blit(self._chart, (_CHART_X, _CHART_Y))
-
-        panel_y = _CHART_Y + 10
-        title_surf = self._font_title.render("Go/No-Go Stats", True, _WHITE)
-        surface.blit(title_surf, (_STATS_X, panel_y))
-        panel_y += 44
-
-        stats = self._stats
-        stat_lines = [
-            ("Hit Rate", f"{stats['hit_rate']:.0%}"),
-            ("False Alarm Rate", f"{stats['false_alarm_rate']:.0%}"),
-            ("Miss Rate", f"{stats['miss_rate']:.0%}"),
-            ("CR Rate", f"{stats['correct_rejection_rate']:.0%}"),
-            ("d-prime", f"{stats['d_prime']:.2f}"),
-            ("Mean Hit RT", _fmt_rt(stats["mean_hit_rt_ms"])),
+    def _tiles(self) -> list[StatTile]:
+        s, st = self._strings, self._stats
+        return [
+            StatTile(s.stat_hit_rate, fmt_pct(st["hit_rate"])),
+            StatTile(s.stat_fa_rate, fmt_pct(st["false_alarm_rate"])),
+            StatTile(s.gono_misses, fmt_pct(st["miss_rate"])),
+            StatTile(s.gono_correct_rejections, fmt_pct(st["correct_rejection_rate"])),
+            StatTile("d'", fmt_num(st["d_prime"]), key=True),
+            StatTile(s.stat_hit_rt, fmt_ms(st["mean_hit_rt_ms"])),
         ]
 
-        for label, value in stat_lines:
-            lbl = self._font_label.render(label, True, _DIM)
-            surface.blit(lbl, (_STATS_X, panel_y))
-            val = self._font_value.render(value, True, _ORANGE)
-            surface.blit(val, (_STATS_X, panel_y + 20))
-            panel_y += 56
-
-        hint = self._font_label.render(self._strings.hint_space, True, _DIM)
-        surface.blit(hint, (14, h - _FOOTER_H))
+    def draw(self, surface: pygame.Surface) -> None:
+        s = self._strings
+        eyebrow = s.analysis_eyebrow_fmt.format(
+            num=lesson_label(GONO_LESSON), game="Go/No-Go Guard"
+        )
+        draw_analysis_screen(
+            surface,
+            eyebrow,
+            s.analysis_session_title,
+            self._chart,
+            self._tiles(),
+            s.analysis_key_hints,
+        )

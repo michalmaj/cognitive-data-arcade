@@ -6,22 +6,8 @@ from collections.abc import Callable
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.cognitive_dashboard.config import (
     FEEDBACK_MS,
@@ -30,8 +16,52 @@ from cognitive_data_arcade.games.cognitive_dashboard.config import (
     TIMEOUT_MS,
 )
 from cognitive_data_arcade.games.cognitive_dashboard.session import DashboardSession, TaskResult
+from cognitive_data_arcade.ui.widgets import KeyItem, draw_key_hints, draw_mark, draw_trial_progress
 
 _W, _H = 1024, 768
+_FOOTER_Y = _H - 28
+_MARK = 40
+
+# Stimulus colours keep their exact look (they are the experiment, not the interface).
+_STIM_WHITE = (240, 240, 240)
+_STIM_RED = (231, 76, 60)
+_STIM_GREEN = (39, 174, 96)
+_STIM_BLUE = (52, 152, 219)
+
+
+def _draw_frame(surface: pygame.Surface, trial_idx: int, hints: tuple[KeyItem, ...]) -> None:
+    """CANVAS, the "Próba n / 8" progress bar on top and the task's keys at the bottom."""
+    surface.fill(colors.CANVAS)
+    label = f"Próba {min(trial_idx + 1, MINI_TRIALS)} / {MINI_TRIALS}"
+    draw_trial_progress(surface, trial_idx, MINI_TRIALS, label)
+    draw_key_hints(surface, (_W // 2, _FOOTER_Y), hints)
+
+
+def _draw_fixation(surface: pygame.Surface) -> None:
+    fix = get_font_px(45, "semibold").render("+", True, colors.TEXT_3)
+    surface.blit(fix, (_W // 2 - fix.get_width() // 2, _H // 2 - fix.get_height() // 2))
+
+
+def _draw_feedback(surface: pygame.Surface, correct: bool, rt_ms: float) -> pygame.Rect:
+    """A drawn check or cross, then the RT in TEXT, or "Za wolno" in ERROR after a timeout.
+
+    A correct trial without a key press (a withheld no-go) shows the mark alone.
+    Returns the mark's rect.
+    """
+    if rt_ms > 0:
+        text = get_font_px(36, "semibold").render(f"{rt_ms:.0f} ms", True, colors.TEXT)
+    elif not correct:
+        text = get_font_px(36, "semibold").render("Za wolno", True, colors.ERROR)
+    else:
+        text = None
+    group_w = _MARK + (16 + text.get_width() if text else 0)
+    left = _W // 2 - group_w // 2
+    cy = _H // 2
+    mark = pygame.Rect(left, cy - _MARK // 2, _MARK, _MARK)
+    draw_mark(surface, mark, correct)
+    if text:
+        surface.blit(text, (left + _MARK + 16, cy - text.get_height() // 2))
+    return mark
 
 
 class _Phase(enum.Enum):
@@ -58,6 +88,7 @@ class MiniRTScene(Scene):
         self._rt_start = 0
         self._done = False
         self._next: Scene | None = None
+        self._mark_rect = pygame.Rect(0, 0, 0, 0)
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type != pygame.KEYDOWN:
@@ -105,36 +136,22 @@ class MiniRTScene(Scene):
         return self._next
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        w, h = surface.get_size()
-        cx, cy = w // 2, h // 2
-        font = get_font(36)
-
-        progress = font.render(f"{self._trial_idx + 1} / {MINI_TRIALS}", True, _DIM)
-        surface.blit(progress, (w - progress.get_width() - 20, 20))
-
+        _draw_frame(surface, self._trial_idx, (("Spacja", "gdy pojawi się koło"),))
         if self._phase == _Phase.FIXATION:
-            f = get_font(60)
-            fix = f.render("+", True, _DIM)
-            surface.blit(fix, (cx - fix.get_width() // 2, cy - fix.get_height() // 2))
+            _draw_fixation(surface)
         elif self._phase == _Phase.STIMULUS:
-            pygame.draw.circle(surface, _WHITE, (cx, cy), self._CIRCLE_R)
-            hint = font.render("Spacja", True, _DIM)
-            surface.blit(hint, (cx - hint.get_width() // 2, cy + self._CIRCLE_R + 20))
+            pygame.draw.circle(surface, _STIM_WHITE, (_W // 2, _H // 2), self._CIRCLE_R)
         elif self._phase == _Phase.FEEDBACK:
-            color = _GREEN if self._last_correct else _RED
-            label = "OK" if self._last_correct else "ZA WOLNO"
-            fb = get_font(48).render(label, True, color)
-            surface.blit(fb, (cx - fb.get_width() // 2, cy - fb.get_height() // 2))
+            self._mark_rect = _draw_feedback(surface, self._last_correct, self._rt_ms[-1])
 
 
 # ── MiniStroopScene ───────────────────────────────────────────────────────────
 
 _STROOP_WORDS = ["CZERWONY", "ZIELONY", "NIEBIESKI"]
 _STROOP_RGB = {
-    "CZERWONY": (231, 76, 60),
-    "ZIELONY": (39, 174, 96),
-    "NIEBIESKI": (52, 152, 219),
+    "CZERWONY": _STIM_RED,
+    "ZIELONY": _STIM_GREEN,
+    "NIEBIESKI": _STIM_BLUE,
 }
 _STROOP_KEY = {
     "CZERWONY": pygame.K_r,
@@ -179,6 +196,7 @@ class MiniStroopScene(Scene):
         self._rt_start = 0
         self._done = False
         self._next: Scene | None = None
+        self._mark_rect = pygame.Rect(0, 0, 0, 0)
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type != pygame.KEYDOWN:
@@ -232,30 +250,16 @@ class MiniStroopScene(Scene):
         return self._next
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        w, h = surface.get_size()
-        cx, cy = w // 2, h // 2
-        font_sm = get_font(28)
-
-        progress = font_sm.render(f"{self._trial_idx + 1} / {MINI_TRIALS}", True, _DIM)
-        surface.blit(progress, (w - progress.get_width() - 20, 20))
-
-        hint = font_sm.render("R = czerwony   G = zielony   B = niebieski", True, _DIM)
-        surface.blit(hint, (cx - hint.get_width() // 2, h - 50))
-
+        hints = (("R", "czerwony"), ("G", "zielony"), ("B", "niebieski"))
+        _draw_frame(surface, self._trial_idx, hints)
         if self._phase == _Phase.FIXATION:
-            fix = get_font(60).render("+", True, _DIM)
-            surface.blit(fix, (cx - fix.get_width() // 2, cy - fix.get_height() // 2))
+            _draw_fixation(surface)
         elif self._phase == _Phase.STIMULUS:
             t = self._trials[self._trial_idx]
-            color = _STROOP_RGB[t["ink"]]
-            word = get_font(80).render(t["word"], True, color)
-            surface.blit(word, (cx - word.get_width() // 2, cy - word.get_height() // 2))
+            word = get_font_px(60, "semibold").render(t["word"], True, _STROOP_RGB[t["ink"]])
+            surface.blit(word, (_W // 2 - word.get_width() // 2, _H // 2 - word.get_height() // 2))
         elif self._phase == _Phase.FEEDBACK:
-            color = _GREEN if self._last_correct else _RED
-            label = "OK" if self._last_correct else "BŁĄD"
-            fb = get_font(48).render(label, True, color)
-            surface.blit(fb, (cx - fb.get_width() // 2, cy - fb.get_height() // 2))
+            self._mark_rect = _draw_feedback(surface, self._last_correct, self._rt_ms[-1])
 
 
 # ── MiniFlankerScene ──────────────────────────────────────────────────────────
@@ -294,6 +298,7 @@ class MiniFlankerScene(Scene):
         self._rt_start = 0
         self._done = False
         self._next: Scene | None = None
+        self._mark_rect = pygame.Rect(0, 0, 0, 0)
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type != pygame.KEYDOWN:
@@ -348,28 +353,17 @@ class MiniFlankerScene(Scene):
         return self._next
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        w, h = surface.get_size()
-        cx, cy = w // 2, h // 2
-
-        progress = get_font(28).render(f"{self._trial_idx + 1} / {MINI_TRIALS}", True, _DIM)
-        surface.blit(progress, (w - progress.get_width() - 20, 20))
-
-        hint = get_font(28).render("strzałka ← / → = kierunek środkowej strzałki", True, _DIM)
-        surface.blit(hint, (cx - hint.get_width() // 2, h - 50))
-
+        hints = (("←", "środkowa w lewo"), ("→", "środkowa w prawo"))
+        _draw_frame(surface, self._trial_idx, hints)
         if self._phase == _Phase.FIXATION:
-            fix = get_font(60).render("+", True, _DIM)
-            surface.blit(fix, (cx - fix.get_width() // 2, cy - fix.get_height() // 2))
+            _draw_fixation(surface)
         elif self._phase == _Phase.STIMULUS:
             t = self._trials[self._trial_idx]
-            arrows = get_font(80).render(t["arrows"], True, _WHITE)
-            surface.blit(arrows, (cx - arrows.get_width() // 2, cy - arrows.get_height() // 2))
+            arrows = get_font_px(60, "semibold").render(t["arrows"], True, _STIM_WHITE)
+            x = _W // 2 - arrows.get_width() // 2
+            surface.blit(arrows, (x, _H // 2 - arrows.get_height() // 2))
         elif self._phase == _Phase.FEEDBACK:
-            color = _GREEN if self._last_correct else _RED
-            label = "OK" if self._last_correct else "BŁĄD"
-            fb = get_font(48).render(label, True, color)
-            surface.blit(fb, (cx - fb.get_width() // 2, cy - fb.get_height() // 2))
+            self._mark_rect = _draw_feedback(surface, self._last_correct, self._rt_ms[-1])
 
 
 # ── MiniGoNoGoScene ───────────────────────────────────────────────────────────
@@ -400,6 +394,7 @@ class MiniGoNoGoScene(Scene):
         self._rt_start = 0
         self._done = False
         self._next: Scene | None = None
+        self._mark_rect = pygame.Rect(0, 0, 0, 0)
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type != pygame.KEYDOWN:
@@ -455,25 +450,17 @@ class MiniGoNoGoScene(Scene):
         return self._next
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        w, h = surface.get_size()
-        cx, cy = w // 2, h // 2
-
-        progress = get_font(28).render(f"{self._trial_idx + 1} / {MINI_TRIALS}", True, _DIM)
-        surface.blit(progress, (w - progress.get_width() - 20, 20))
-
+        _draw_frame(surface, self._trial_idx, (("Spacja", "tylko przy zielonym kole"),))
+        cx, cy = _W // 2, _H // 2
         if self._phase == _Phase.FIXATION:
-            fix = get_font(60).render("+", True, _DIM)
-            surface.blit(fix, (cx - fix.get_width() // 2, cy - fix.get_height() // 2))
+            _draw_fixation(surface)
         elif self._phase == _Phase.STIMULUS:
+            # The circle and the label under it are the stimulus: their look is unchanged.
             t = self._trials[self._trial_idx]
-            color = _GREEN if t["trial_type"] == "go" else _RED
-            pygame.draw.circle(surface, color, (cx, cy), self._CIRCLE_R)
-            label = "Spacja" if t["trial_type"] == "go" else "NIE NACISKAJ"
-            lbl = get_font(30).render(label, True, _WHITE)
+            go = t["trial_type"] == "go"
+            pygame.draw.circle(surface, _STIM_GREEN if go else _STIM_RED, (cx, cy), self._CIRCLE_R)
+            label = "Spacja" if go else "NIE NACISKAJ"
+            lbl = get_font_px(24, "semibold").render(label, True, _STIM_WHITE)
             surface.blit(lbl, (cx - lbl.get_width() // 2, cy + self._CIRCLE_R + 16))
         elif self._phase == _Phase.FEEDBACK:
-            color = _GREEN if self._last_correct else _RED
-            label = "OK" if self._last_correct else "BŁĄD"
-            fb = get_font(48).render(label, True, color)
-            surface.blit(fb, (cx - fb.get_width() // 2, cy - fb.get_height() // 2))
+            self._mark_rect = _draw_feedback(surface, self._last_correct, self._rt_ms[-1])

@@ -116,7 +116,6 @@ def test_en_and_pl_rt_strings_differ() -> None:
 
 def test_en_has_analysis_strings() -> None:
     assert len(EN.analysis_title) > 5
-    assert len(EN.analysis_hint_esc) > 2
     assert EN.summary_key_analysis[0] == PL.summary_key_analysis[0] == "S"
     assert len(EN.label_median_rt) > 2
     assert len(EN.picker_title) > 2
@@ -131,20 +130,16 @@ def test_pl_has_analysis_strings() -> None:
 def test_en_and_pl_analysis_strings_differ() -> None:
     assert EN.analysis_title != PL.analysis_title
     assert EN.picker_no_sessions != PL.picker_no_sessions
-    assert EN.analysis_hint_esc != PL.analysis_hint_esc
+    assert EN.chart_rt_axis != PL.chart_rt_axis
+    assert EN.stat_min_rt != PL.stat_min_rt
 
 
 def test_en_has_stroop_strings() -> None:
     assert len(EN.stroop_title) > 3
     assert len(EN.stroop_instructions) > 20
     assert "\n" in EN.stroop_instructions
-    assert len(EN.stroop_pick_preset) > 3
-    assert len(EN.stroop_difficulty_easy) > 0
-    assert len(EN.stroop_difficulty_medium) > 0
-    assert len(EN.stroop_difficulty_hard) > 0
     assert len(EN.stroop_hint_ink) > 5
     assert len(EN.stroop_too_slow) > 2
-    assert len(EN.stroop_analysis_title) > 5
     assert len(EN.label_facilitation) > 3
     assert len(EN.label_interference) > 3
     assert len(EN.label_stroop_effect) > 3
