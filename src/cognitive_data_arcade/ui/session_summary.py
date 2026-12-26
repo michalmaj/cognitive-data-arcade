@@ -150,19 +150,9 @@ class SessionSummaryScene(Scene):
             if self._analysis_factory is not None:
                 self._next = self._analysis_factory(self._csv_path, self._strings, self)
             else:
-                from cognitive_data_arcade.analytics.rt_analysis import (
-                    build_histogram,
-                    load_session,
-                    session_stats,
-                )
-                from cognitive_data_arcade.engine.chart import figure_to_surface
                 from cognitive_data_arcade.ui.analysis_scene import AnalysisScene
 
-                df = load_session(self._csv_path)
-                stats = session_stats(df)
-                fig = build_histogram(df)
-                chart = figure_to_surface(fig, (680, 550))
-                self._next = AnalysisScene(chart, stats, self._strings, back_scene=self)
+                self._next = AnalysisScene.from_csv(self._csv_path, self._strings, self)
         elif self._go_to_profile:
             from cognitive_data_arcade.ui.profile_screen import ProfileScene
 

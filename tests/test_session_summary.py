@@ -258,3 +258,40 @@ def test_subtitle_and_empty_badges_are_sentences() -> None:
     assert EN.session_subtitle == "Here's what your brain did today"
     assert PL.label_no_new_badges == "Brak nowych odznak w tej sesji"
     assert EN.label_no_new_badges == "No new badges this session"
+
+
+def test_chart_uses_polish_axis_labels(tmp_path: Path, monkeypatch) -> None:
+    from cognitive_data_arcade.ui import analysis_layout
+    from cognitive_data_arcade.ui.analysis_scene import AnalysisScene
+
+    figures = []
+    real = analysis_layout.figure_to_surface
+
+    def spy(fig, size):
+        figures.append(fig)
+        return real(fig, size)
+
+    monkeypatch.setattr(analysis_layout, "figure_to_surface", spy)
+    csv_path = tmp_path / "rt.csv"
+    csv_path.write_text(
+        "participant_id,session_id,trial_id,task_name,condition,stimulus,expected_response,"
+        "actual_response,correct,reaction_time_ms,timestamp\n"
+        "p1,s1,1,reaction_time,simple,circle,space,space,True,250.0,2026-01-01\n"
+        "p1,s1,2,reaction_time,simple,circle,space,space,True,310.0,2026-01-01\n",
+        encoding="utf-8",
+    )
+    pygame.init()
+    pm = ProfileManager(tmp_path / "profile.json")
+    scene = SessionSummaryScene(
+        session=_make_session(),
+        new_badge_ids=[],
+        profile_before=_make_profile(ap=200),
+        profile_after=_make_profile(ap=270),
+        strings=PL,
+        profile_manager=pm,
+        csv_path=csv_path,
+    )
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_s, mod=0, unicode="s"))
+    assert isinstance(scene.next_scene(), AnalysisScene)
+    assert figures and figures[0].axes[0].get_xlabel() == PL.chart_rt_axis
+    assert figures[0].axes[0].get_ylabel() == PL.stat_count_axis

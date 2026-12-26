@@ -150,8 +150,9 @@ def test_session_picker_mousemotion_sets_selected():
             p = pathlib.Path(d) / f"session_{i:02d}.csv"
             p.write_text(header + "250,True\n300,False\n")
         sp = SessionPickerScene(pathlib.Path(d), strings, pm)
-        # row 2 at y = 44 + 2*64 = 172
-        event = pygame.event.Event(pygame.MOUSEMOTION, pos=(200, 175))
+        from cognitive_data_arcade.ui.session_list import row_rect
+
+        event = pygame.event.Event(pygame.MOUSEMOTION, pos=row_rect(2).center)
         sp.handle_event(event)
         assert sp._selected == 2
 

@@ -488,6 +488,12 @@ _POLISHED_GAME_SCREENS = {
         "vs-analysis",
         "vs-analysis-one-condition",
     ),
+    "reaction_time_analysis": (
+        "rt-analysis",
+        "rt-picker",
+        "rt-picker-many",
+        "rt-picker-empty",
+    ),
     "cognitive_dashboard": (
         "dash-mode",
         "dash-mode-data",

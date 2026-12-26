@@ -77,8 +77,10 @@ class Strings:
     rt_too_slow: str
     # Analysis
     analysis_title: str
-    analysis_hint_esc: str
     label_median_rt: str
+    stat_min_rt: str
+    stat_correct_trials: str
+    chart_rt_axis: str
     picker_title: str
     picker_no_sessions: str
     # Stroop Challenge
@@ -322,11 +324,13 @@ EN = Strings(
     rt_key_react=("Space", "react"),
     rt_trial_fmt="Trial {n} / {total}",
     rt_too_slow="Too slow",
-    analysis_title="Reaction Time Analysis",
-    analysis_hint_esc="Esc  back",
-    label_median_rt="Median RT",
-    picker_title="Select Session",
-    picker_no_sessions="No sessions yet - play RT Lab first",
+    analysis_title="Reaction time analysis",
+    label_median_rt="Median",
+    stat_min_rt="Fastest RT",
+    stat_correct_trials="Correct trials",
+    chart_rt_axis="Reaction time (ms)",
+    picker_title="Choose a session",
+    picker_no_sessions="No sessions yet — play Reaction Time Lab first",
     stroop_title="Stroop Challenge",
     stroop_instructions=(
         "A word will appear in coloured ink.\n"
@@ -579,11 +583,13 @@ PL = Strings(
     rt_key_react=("Spacja", "reaguj"),
     rt_trial_fmt="Próba {n} / {total}",
     rt_too_slow="Za wolno",
-    analysis_title="Analiza Czasu Reakcji",
-    analysis_hint_esc="Esc  wróć",
-    label_median_rt="Mediana RT",
-    picker_title="Wybierz Sesję",
-    picker_no_sessions="Brak sesji - najpierw zagraj w RT Lab",
+    analysis_title="Analiza czasu reakcji",
+    label_median_rt="Mediana",
+    stat_min_rt="Najkrótszy czas",
+    stat_correct_trials="Poprawne próby",
+    chart_rt_axis="Czas reakcji (ms)",
+    picker_title="Wybierz sesję",
+    picker_no_sessions="Brak sesji — najpierw zagraj w Reaction Time Lab",
     stroop_title="Wyzwanie Stroopa",
     stroop_instructions=(
         "Słowo pojawi się w kolorowym tuszu.\n"
