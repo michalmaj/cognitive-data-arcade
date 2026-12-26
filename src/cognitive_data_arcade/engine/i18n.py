@@ -140,6 +140,8 @@ class Strings:
     gono_hard_desc: str
     level_hint: str
     level_key_hints: tuple[tuple[str, str], ...]
+    level_key_hints_single: tuple[tuple[str, str], ...]
+    level_play: str
     # Options scene
     pause_options: str
     options_title: str
@@ -348,7 +350,9 @@ EN = Strings(
     gono_medium_desc="1s / 75% Go",
     gono_hard_desc="0.7s / 60% Go",
     level_hint="Enter play   Esc menu",
-    level_key_hints=(("↑↓", "row"), ("←→", "change"), ("Enter", "play"), ("Esc", "menu")),
+    level_key_hints=(("↑↓", "row"), ("←→", "change"), ("Esc", "menu")),
+    level_key_hints_single=(("←→", "change"), ("Esc", "menu")),
+    level_play="Play",
     pause_options="Options",
     options_title="Options",
     options_music="Music",
@@ -569,7 +573,9 @@ PL = Strings(
     gono_medium_desc="1s / 75% Go",
     gono_hard_desc="0.7s / 60% Go",
     level_hint="Enter graj   Esc menu",
-    level_key_hints=(("↑↓", "wiersz"), ("←→", "zmień"), ("Enter", "graj"), ("Esc", "menu")),
+    level_key_hints=(("↑↓", "wiersz"), ("←→", "zmień"), ("Esc", "menu")),
+    level_key_hints_single=(("←→", "zmień"), ("Esc", "menu")),
+    level_play="Graj",
     pause_options="Opcje",
     options_title="Opcje",
     options_music="Muzyka",

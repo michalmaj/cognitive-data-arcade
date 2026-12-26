@@ -173,3 +173,25 @@ def test_fourth_experiment_tile_is_reachable():
     rect = _tile_rect(3, _ROW1_Y)
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center))
     assert scene._exp_idx == 3
+
+
+def test_play_button_click_starts_the_game() -> None:
+    from cognitive_data_arcade.ui.how_to_play_scene import HowToPlayScene
+    from cognitive_data_arcade.ui.level_picker import play_button_rect
+
+    scene = _make_scene()
+    rect = play_button_rect(_ROW2_Y, EN.level_play)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center))
+    assert scene.is_done()
+    assert isinstance(scene.next_scene(), HowToPlayScene)
+
+
+def test_click_beside_the_play_button_does_nothing() -> None:
+    from cognitive_data_arcade.ui.level_picker import play_button_rect
+
+    scene = _make_scene()
+    rect = play_button_rect(_ROW2_Y, EN.level_play)
+    scene.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(rect.right + 5, rect.centery))
+    )
+    assert not scene.is_done()

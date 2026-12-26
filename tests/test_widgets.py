@@ -227,3 +227,22 @@ def test_eyebrow_size_matches_the_drawn_eyebrow() -> None:
     surface = pygame.Surface((400, 40))
     drawn = draw_eyebrow(surface, (0, 0), "Lekcja 02 · Reaction Time Lab")
     assert eyebrow_size("Lekcja 02 · Reaction Time Lab") == drawn.size
+
+
+def test_trial_progress_fills_the_done_fraction() -> None:
+    from cognitive_data_arcade.ui.widgets import draw_trial_progress
+
+    pygame.init()
+    surf = pygame.Surface((1024, 768))
+    draw_trial_progress(surf, 6, 24, "Próba 7 / 24")
+    assert tuple(surf.get_at((250, 1)))[:3] == colors.ACCENT
+    assert tuple(surf.get_at((260, 1)))[:3] == colors.SURFACE_2
+
+
+def test_trial_progress_without_trials_draws_only_the_track() -> None:
+    from cognitive_data_arcade.ui.widgets import draw_trial_progress
+
+    pygame.init()
+    surf = pygame.Surface((1024, 768))
+    draw_trial_progress(surf, 0, 0, "")
+    assert tuple(surf.get_at((0, 1)))[:3] == colors.SURFACE_2

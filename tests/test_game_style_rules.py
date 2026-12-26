@@ -27,6 +27,7 @@ _POLISHED = (
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (
     "event_log_level_scene.py",
+    "level_picker.py",
     "session_summary.py",
     "act_intro_scene.py",
     "module_runner_scene.py",
