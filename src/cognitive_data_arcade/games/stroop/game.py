@@ -418,4 +418,4 @@ class StroopGame(Scene):
         self._blit_centred(
             surface, self._font_body, self._strings.rt_between_blocks, colors.TEXT_2, h // 2
         )
-        draw_key_hints(surface, (w // 2, _FOOTER_Y), [self._strings.continue_key_hint])
+        draw_key_hints(surface, (w // 2, _FOOTER_Y), self._strings.block_break_hints)

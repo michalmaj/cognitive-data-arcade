@@ -85,7 +85,7 @@ class Strings:
     stroop_title: str
     stroop_instructions: str
     stroop_hint_ink: str
-    flanker_hint_keys: str
+    flanker_hint_keys: tuple[tuple[str | tuple[str, ...], str], ...]
     gono_hint_keys: str
     stroop_too_slow: str
     label_facilitation: str
@@ -95,7 +95,9 @@ class Strings:
     stroop_picker_no_sessions: str
     # Shared by the module-2 games: start / continue key hints, break screens
     start_key_hint: tuple[str, str]
-    continue_key_hint: tuple[str, str]
+    block_break_title: str
+    block_progress_fmt: str
+    block_break_hints: tuple[tuple[str, str], ...]
     # Session lists (Reaction Time and Stroop pickers)
     session_list_key_hints: tuple[tuple[str, str], ...]
     col_date: str
@@ -112,6 +114,8 @@ class Strings:
     stat_mean_rt_of: str
     stat_accuracy_of: str
     chart_mean_rt_axis: str
+    stat_accuracy_overall: str
+    stat_flanker_effect: str
     # Pause menu
     pause_title: str
     pause_restart: str
@@ -314,7 +318,7 @@ EN = Strings(
         "Press Space to start."
     ),
     stroop_hint_ink="Name the INK colour — ignore the word",
-    flanker_hint_keys="← / → — respond",
+    flanker_hint_keys=((("←", "→"), "direction of the middle arrow"),),
     gono_hint_keys="Space — GO  /  no key — NO-GO",
     stroop_too_slow="Too slow",
     label_facilitation="Facilitation",
@@ -323,7 +327,9 @@ EN = Strings(
     stroop_picker_title="Choose a Stroop session",
     stroop_picker_no_sessions="No sessions yet — play Stroop first",
     start_key_hint=("Space", "start"),
-    continue_key_hint=("Space", "continue"),
+    block_break_title="Break",
+    block_progress_fmt="{done} / {total} trials done",
+    block_break_hints=(("Space", "continue"),),
     session_list_key_hints=(("↑↓", "select"), ("Enter", "analysis"), ("Esc", "menu")),
     col_date="Date",
     col_mean_rt="Mean RT",
@@ -338,6 +344,8 @@ EN = Strings(
     stat_mean_rt_of="Mean RT — {cond}",
     stat_accuracy_of="Accuracy — {cond}",
     chart_mean_rt_axis="Mean RT (ms)",
+    stat_accuracy_overall="Overall accuracy",
+    stat_flanker_effect="Flanker effect",
     pause_title="PAUSED",
     pause_restart="Restart",
     pause_how_to_play="How to play",
@@ -548,7 +556,7 @@ PL = Strings(
         "Naciśnij Spację, aby zacząć."
     ),
     stroop_hint_ink="Nazwij kolor TUSZU — ignoruj słowo",
-    flanker_hint_keys="← / → — odpowiedź",
+    flanker_hint_keys=((("←", "→"), "kierunek środkowej strzałki"),),
     gono_hint_keys="Spacja — GO  /  brak reakcji — NO-GO",
     stroop_too_slow="Za wolno",
     label_facilitation="Facylitacja",
@@ -557,7 +565,9 @@ PL = Strings(
     stroop_picker_title="Wybierz sesję Stroopa",
     stroop_picker_no_sessions="Brak sesji — najpierw zagraj w Stroopa",
     start_key_hint=("Spacja", "zacznij"),
-    continue_key_hint=("Spacja", "kontynuuj"),
+    block_break_title="Przerwa",
+    block_progress_fmt="{done} / {total} prób za Tobą",
+    block_break_hints=(("Spacja", "dalej"),),
     session_list_key_hints=(("↑↓", "wybierz"), ("Enter", "analiza"), ("Esc", "menu")),
     col_date="Data",
     col_mean_rt="Śr. czas",
@@ -572,6 +582,8 @@ PL = Strings(
     stat_mean_rt_of="Śr. czas — {cond}",
     stat_accuracy_of="Dokładność — {cond}",
     chart_mean_rt_axis="Średni czas reakcji (ms)",
+    stat_accuracy_overall="Dokładność ogółem",
+    stat_flanker_effect="Efekt flankera",
     pause_title="PAUZA",
     pause_restart="Restart",
     pause_how_to_play="Jak grać",

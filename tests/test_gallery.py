@@ -446,6 +446,16 @@ _POLISHED_GAME_SCREENS = {
         "stroop-picker-empty",
         "stroop-analysis",
     ),
+    "flanker": (
+        "flanker-level",
+        "flanker-fixation",
+        "flanker-stimulus",
+        "flanker-feedback",
+        "flanker-wrong",
+        "flanker-break",
+        "flanker-analysis",
+        "flanker-analysis-one-condition",
+    ),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.

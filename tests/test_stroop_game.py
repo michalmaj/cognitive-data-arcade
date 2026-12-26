@@ -8,6 +8,7 @@ from cognitive_data_arcade.engine.i18n import PL
 from cognitive_data_arcade.games.stroop.config import COLORS, EASY, HARD, MEDIUM, StroopConfig
 from cognitive_data_arcade.games.stroop.game import StroopGame
 from cognitive_data_arcade.profile.manager import ProfileManager
+from tests.stimulus_pixels import BlackFill, black_canvas, region_bytes
 
 _FAST_CONFIG = StroopConfig(
     num_trials=12,
@@ -193,17 +194,6 @@ def test_key_to_color_filtered_for_num_colors(tmp_path: Path) -> None:
     assert pygame.K_y not in game._key_to_color
 
 
-class _BlackFill(pygame.Surface):
-    """A canvas whose full-screen fill is always black.
-
-    The background colour changes with the restyle and anti-aliased word edges blend
-    with it, so the stimulus is compared on a fixed black background.
-    """
-
-    def fill(self, color, rect=None, special_flags=0):  # type: ignore[no-untyped-def, override]
-        return super().fill((0, 0, 0) if rect is None else color, rect, special_flags)
-
-
 def test_stimulus_pixels_are_unchanged(tmp_path: Path) -> None:
     """The word stimulus keeps its font, size, ink colour and position (rule P7)."""
     from cognitive_data_arcade.engine.fonts import get_font_px
@@ -215,18 +205,15 @@ def test_stimulus_pixels_are_unchanged(tmp_path: Path) -> None:
     _advance_to_stimulus(game)
     _, _, red_rgb, red_key = next(c for c in COLORS if c[1] == "red")
     game._current_stimulus = _Stimulus("NIEBIESKI", "red", red_rgb, red_key, "incongruent", "blue")
-    shown = _BlackFill((1024, 768))
+    shown = BlackFill((1024, 768))
     game.draw(shown)
 
-    expected = pygame.Surface((1024, 768))
-    expected.fill((0, 0, 0))
+    expected = black_canvas()
     word = get_font_px(67, "semibold").render("NIEBIESKI", True, (231, 76, 60))
     expected.blit(word, (512 - word.get_width() // 2, 768 // 2 - 60))
     rect = pygame.Rect(0, 0, 600, 110)
     rect.center = (512, 768 // 2 - 60 + 40)
-    assert pygame.image.tobytes(shown.subsurface(rect), "RGB") == pygame.image.tobytes(
-        expected.subsurface(rect), "RGB"
-    )
+    assert region_bytes(shown, rect) == region_bytes(expected, rect)
 
 
 def _game_at_stimulus(tmp_path: Path, config: StroopConfig) -> StroopGame:

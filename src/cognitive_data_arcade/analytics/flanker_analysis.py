@@ -34,7 +34,8 @@ def session_stats(df: pd.DataFrame) -> dict[str, float]:
     def _accuracy(cond: str) -> float:
         subset = df.loc[df["condition"] == cond]
         n = len(subset)
-        return float(subset["correct"].sum()) / n if n > 0 else 0.0
+        # A condition without trials has no accuracy (NaN), not 0 %.
+        return float(subset["correct"].sum()) / n if n > 0 else float("nan")
 
     cong_rt = _mean_rt("congruent")
     incong_rt = _mean_rt("incongruent")
@@ -45,7 +46,9 @@ def session_stats(df: pd.DataFrame) -> dict[str, float]:
         "flanker_effect_ms": incong_rt - cong_rt,
         "congruent_accuracy": _accuracy("congruent"),
         "incongruent_accuracy": _accuracy("incongruent"),
-        "overall_accuracy": float(df["correct"].sum()) / n_trials if n_trials > 0 else 0.0,
+        "overall_accuracy": (
+            float(df["correct"].sum()) / n_trials if n_trials > 0 else float("nan")
+        ),
     }
 
 

@@ -85,3 +85,17 @@ def test_build_comparison_chart_returns_figure(tmp_path: Path) -> None:
     df = load_session(csv_path)
     fig = build_comparison_chart(df)
     assert isinstance(fig, Figure)
+
+
+def test_accuracy_of_a_condition_without_trials_is_nan(tmp_path: Path) -> None:
+    import math
+
+    path = tmp_path / "only_congruent.csv"
+    path.write_text(
+        "participant_id,session_id,trial_id,task_name,condition,target_direction,correct,"
+        "reaction_time_ms,timestamp\n"
+        "p1,s1,1,flanker,congruent,left,True,320.0,2026-01-01T10:00:00\n"
+    )
+    stats = session_stats(load_session(path))
+    assert math.isnan(stats["incongruent_accuracy"])
+    assert stats["congruent_accuracy"] == 1.0

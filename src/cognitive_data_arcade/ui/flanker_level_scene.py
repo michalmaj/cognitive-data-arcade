@@ -5,16 +5,7 @@ import datetime
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.pause import PausableGame
 from cognitive_data_arcade.engine.scene import Scene
@@ -28,19 +19,21 @@ from cognitive_data_arcade.games.flanker.config import (
 )
 from cognitive_data_arcade.profile.manager import ProfileManager
 from cognitive_data_arcade.ui.how_to_play_scene import make_how_to_play
+from cognitive_data_arcade.ui.level_picker import (
+    DIFF_COLORS,
+    draw_active_row,
+    draw_choice_tile,
+    draw_footer,
+    draw_play_button,
+    draw_row_label,
+    draw_title,
+    play_button_rect,
+)
+from cognitive_data_arcade.ui.level_picker import tile_rect as _tile_rect
 from cognitive_data_arcade.ui.menu import LessonMenuScene
 
-_TILE_W, _TILE_H = 200, 90
-_TILE_GAP = 24
-_SELECTED_COLOR = (243, 156, 18)
-_HOVER_COLOR = (60, 60, 100)
-_TILES_X = 188
 _ROW1_Y = 180  # session row y
 _ROW2_Y = 360  # difficulty row y
-
-
-def _tile_rect(col: int, row_y: int) -> pygame.Rect:
-    return pygame.Rect(_TILES_X + col * (_TILE_W + _TILE_GAP), row_y, _TILE_W, _TILE_H)
 
 
 class FlankerLevelScene(Scene):
@@ -54,12 +47,6 @@ class FlankerLevelScene(Scene):
         self._hover_diff: int = -1
         self._done = False
         self._next: Scene | None = None
-        pygame.font.init()
-        self._font_title = get_font(52)
-        self._font_row = get_font(36)
-        self._font_tile = get_font(32)
-        self._font_desc = get_font(26)
-        self._font_hint = get_font(28)
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEMOTION:
@@ -74,6 +61,9 @@ class FlankerLevelScene(Scene):
             return
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             pos = event.pos
+            if play_button_rect(_ROW2_Y, self._strings.level_play).collidepoint(pos):
+                self._launch()
+                return
             for i in range(3):
                 if _tile_rect(i, _ROW1_Y).collidepoint(pos):
                     self._session_idx = i
@@ -143,82 +133,37 @@ class FlankerLevelScene(Scene):
         return self._next if self._done else None
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        w, h = surface.get_size()
+        surface.fill(colors.CANVAS)
+        s = self._strings
+        draw_title(surface, "Flanker Arena")
 
-        # Title
-        title = self._font_title.render("Flanker", True, _WHITE)
-        surface.blit(title, (60, 50))
+        draw_row_label(surface, s.picker_session, _ROW1_Y)
+        session_names = [s.level_quick, s.level_standard, s.level_full]
+        session_descs = [f"{c.num_trials} {s.level_trials_suffix}" for c in (QUICK, STANDARD, FULL)]
+        for i, (name, desc) in enumerate(zip(session_names, session_descs, strict=True)):
+            draw_choice_tile(
+                surface,
+                _tile_rect(i, _ROW1_Y),
+                name,
+                desc,
+                selected=i == self._session_idx,
+                hovered=i == self._hover_session,
+            )
 
-        # Session row
-        session_label = self._font_row.render(self._strings.picker_session, True, _DIM)
-        surface.blit(session_label, (60, _ROW1_Y + (_TILE_H - self._font_row.get_height()) // 2))
+        draw_row_label(surface, s.picker_difficulty, _ROW2_Y)
+        diff_names = [s.level_easy, s.level_medium, s.level_hard]
+        diff_descs = [s.flanker_easy_desc, s.flanker_medium_desc, s.flanker_hard_desc]
+        for i, (name, desc) in enumerate(zip(diff_names, diff_descs, strict=True)):
+            draw_choice_tile(
+                surface,
+                _tile_rect(i, _ROW2_Y),
+                name,
+                desc,
+                selected=i == self._diff_idx,
+                hovered=i == self._hover_diff,
+                name_color=DIFF_COLORS[i],
+            )
 
-        session_names = [
-            self._strings.level_quick,
-            self._strings.level_standard,
-            self._strings.level_full,
-        ]
-        session_descs = [
-            f"24 {self._strings.level_trials_suffix}",
-            f"48 {self._strings.level_trials_suffix}",
-            f"96 {self._strings.level_trials_suffix}",
-        ]
-        for i, (name, desc) in enumerate(zip(session_names, session_descs)):
-            rect = _tile_rect(i, _ROW1_Y)
-            selected = i == self._session_idx
-            hovered = i == self._hover_session
-            if selected:
-                pygame.draw.rect(surface, _SELECTED_COLOR, rect, border_radius=8)
-                text_color = _BG
-            elif hovered:
-                pygame.draw.rect(surface, _HOVER_COLOR, rect, border_radius=8)
-                text_color = _WHITE
-            else:
-                pygame.draw.rect(surface, _DIM, rect, 2, border_radius=8)
-                text_color = _DIM
-            name_surf = self._font_tile.render(name, True, text_color)
-            desc_surf = self._font_desc.render(desc, True, text_color)
-            surface.blit(name_surf, (rect.centerx - name_surf.get_width() // 2, rect.y + 18))
-            surface.blit(desc_surf, (rect.centerx - desc_surf.get_width() // 2, rect.y + 52))
-
-        # Difficulty row
-        diff_label = self._font_row.render(self._strings.picker_difficulty, True, _DIM)
-        surface.blit(diff_label, (60, _ROW2_Y + (_TILE_H - self._font_row.get_height()) // 2))
-
-        diff_names = [
-            self._strings.level_easy,
-            self._strings.level_medium,
-            self._strings.level_hard,
-        ]
-        diff_descs = [
-            self._strings.flanker_easy_desc,
-            self._strings.flanker_medium_desc,
-            self._strings.flanker_hard_desc,
-        ]
-        for i, (name, desc) in enumerate(zip(diff_names, diff_descs)):
-            rect = _tile_rect(i, _ROW2_Y)
-            selected = i == self._diff_idx
-            hovered = i == self._hover_diff
-            if selected:
-                pygame.draw.rect(surface, _SELECTED_COLOR, rect, border_radius=8)
-                text_color = _BG
-            elif hovered:
-                pygame.draw.rect(surface, _HOVER_COLOR, rect, border_radius=8)
-                text_color = _WHITE
-            else:
-                pygame.draw.rect(surface, _DIM, rect, 2, border_radius=8)
-                text_color = _DIM
-            name_surf = self._font_tile.render(name, True, text_color)
-            desc_surf = self._font_desc.render(desc, True, text_color)
-            surface.blit(name_surf, (rect.centerx - name_surf.get_width() // 2, rect.y + 18))
-            surface.blit(desc_surf, (rect.centerx - desc_surf.get_width() // 2, rect.y + 52))
-
-        # Active-row indicator: small orange filled rect to the left of the active row
-        active_row_y = _ROW1_Y if self._active_row == 0 else _ROW2_Y
-        indicator_rect = pygame.Rect(_TILES_X - 12, active_row_y + 35, 4, 20)
-        pygame.draw.rect(surface, _SELECTED_COLOR, indicator_rect)
-
-        # Hint at bottom center
-        hint = self._font_hint.render(self._strings.level_hint, True, _DIM)
-        surface.blit(hint, (w // 2 - hint.get_width() // 2, h - 50))
+        draw_active_row(surface, _ROW1_Y if self._active_row == 0 else _ROW2_Y)
+        draw_play_button(surface, _ROW2_Y, s.level_play)
+        draw_footer(surface, s.level_key_hints)
