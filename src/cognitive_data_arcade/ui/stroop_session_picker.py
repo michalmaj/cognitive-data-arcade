@@ -177,7 +177,10 @@ class StroopSessionPickerScene(Scene):
         if not self._done:
             return None
         if self._next is not None:
-            return self._next
+            # The analysis comes back to this picker, so the hand-off is one-shot: a picker
+            # left done would send the game loop straight back to the analysis.
+            nxt, self._next, self._done = self._next, None, False
+            return nxt
         from cognitive_data_arcade.ui.menu import LessonMenuScene
 
         return LessonMenuScene(self._pm, self._strings)

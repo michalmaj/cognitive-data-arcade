@@ -147,13 +147,16 @@ class SessionSummaryScene(Scene):
         from cognitive_data_arcade.ui.menu import LessonMenuScene
 
         if self._go_to_analysis and self._csv_path is not None:
+            # The analysis comes back to this summary, so the hand-off is one-shot: a summary
+            # left done would send the game loop straight back to the analysis.
+            self._done = False
+            self._go_to_analysis = False
             if self._analysis_factory is not None:
-                self._next = self._analysis_factory(self._csv_path, self._strings, self)
-            else:
-                from cognitive_data_arcade.ui.analysis_scene import AnalysisScene
+                return self._analysis_factory(self._csv_path, self._strings, self)
+            from cognitive_data_arcade.ui.analysis_scene import AnalysisScene
 
-                self._next = AnalysisScene.from_csv(self._csv_path, self._strings, self)
-        elif self._go_to_profile:
+            return AnalysisScene.from_csv(self._csv_path, self._strings, self)
+        if self._go_to_profile:
             from cognitive_data_arcade.ui.profile_screen import ProfileScene
 
             back = LessonMenuScene(self._pm, self._strings)

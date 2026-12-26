@@ -137,3 +137,21 @@ def test_picker_columns_and_title_are_polish(tmp_path: Path) -> None:
         picker.draw(canvas)
     texts = {b.text for b in canvas.blits}
     assert {"Wybierz sesję", "DATA", "ŚR. CZAS", "DOKŁADNOŚĆ", "ROZKŁAD", "250 ms"} <= texts
+
+
+_ESC = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0, unicode="\x1b")
+
+
+def test_closing_the_analysis_returns_to_a_live_picker(tmp_path: Path) -> None:
+    sessions_dir = tmp_path / "rt"
+    _write_session_csv(sessions_dir / "s1.csv")
+    picker = _make_picker(sessions_dir, tmp_path)
+    enter = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=0, unicode="\r")
+    picker.handle_event(enter)
+    analysis = picker.next_scene()
+    analysis.handle_event(_ESC)
+    assert analysis.next_scene() is picker
+    # The game loop would bounce straight back to the analysis if the picker stayed done.
+    assert not picker.is_done()
+    picker.handle_event(enter)
+    assert isinstance(picker.next_scene(), AnalysisScene)

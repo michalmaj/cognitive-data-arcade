@@ -169,3 +169,23 @@ def test_click_hits_the_drawn_row_after_scrolling(tmp_path: Path) -> None:
     )
     assert picker._selected == 13 - capacity()
     assert isinstance(picker.next_scene(), StroopAnalysisScene)
+
+
+def test_closing_the_analysis_returns_to_a_live_picker(tmp_path: Path) -> None:
+    from cognitive_data_arcade.ui.stroop_analysis_scene import StroopAnalysisScene
+
+    pygame.init()
+    sd = tmp_path / "stroop"
+    sd.mkdir()
+    _make_stroop_csv(sd / "s1.csv")
+    picker = _make_picker(tmp_path, sd)
+    enter = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=0, unicode="\r")
+    picker.handle_event(enter)
+    analysis = picker.next_scene()
+    analysis.handle_event(
+        pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0, unicode="\x1b")
+    )
+    assert analysis.next_scene() is picker
+    assert not picker.is_done()
+    picker.handle_event(enter)
+    assert isinstance(picker.next_scene(), StroopAnalysisScene)

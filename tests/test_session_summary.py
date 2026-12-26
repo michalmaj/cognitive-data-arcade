@@ -295,3 +295,34 @@ def test_chart_uses_polish_axis_labels(tmp_path: Path, monkeypatch) -> None:
     assert isinstance(scene.next_scene(), AnalysisScene)
     assert figures and figures[0].axes[0].get_xlabel() == PL.chart_rt_axis
     assert figures[0].axes[0].get_ylabel() == PL.stat_count_axis
+
+
+def test_closing_the_analysis_returns_to_a_live_summary(tmp_path: Path) -> None:
+    from cognitive_data_arcade.ui.menu import LessonMenuScene
+
+    csv_path = tmp_path / "rt.csv"
+    csv_path.write_text(
+        "participant_id,session_id,trial_id,task_name,condition,stimulus,expected_response,"
+        "actual_response,correct,reaction_time_ms,timestamp\n"
+        "p1,s1,1,reaction_time,simple,circle,space,space,True,250.0,2026-01-01\n",
+        encoding="utf-8",
+    )
+    pygame.init()
+    scene = SessionSummaryScene(
+        session=_make_session(),
+        new_badge_ids=[],
+        profile_before=_make_profile(ap=200),
+        profile_after=_make_profile(ap=270),
+        strings=PL,
+        profile_manager=ProfileManager(tmp_path / "profile.json"),
+        csv_path=csv_path,
+    )
+    esc = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0, unicode="\x1b")
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_s, mod=0, unicode="s"))
+    analysis = scene.next_scene()
+    analysis.handle_event(esc)
+    assert analysis.next_scene() is scene
+    # The game loop would bounce straight back to the analysis if the summary stayed done.
+    assert not scene.is_done()
+    scene.handle_event(esc)
+    assert isinstance(scene.next_scene(), LessonMenuScene)
