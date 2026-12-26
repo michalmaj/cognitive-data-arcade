@@ -86,7 +86,7 @@ class Strings:
     stroop_instructions: str
     stroop_hint_ink: str
     flanker_hint_keys: tuple[tuple[str | tuple[str, ...], str], ...]
-    gono_hint_keys: str
+    gono_hint_keys: tuple[tuple[str | tuple[str, ...], str], ...]
     stroop_too_slow: str
     label_facilitation: str
     label_interference: str
@@ -116,6 +116,14 @@ class Strings:
     chart_mean_rt_axis: str
     stat_accuracy_overall: str
     stat_flanker_effect: str
+    gono_hits: str
+    gono_misses: str
+    gono_false_alarms: str
+    gono_correct_rejections: str
+    stat_count_axis: str
+    stat_hit_rate: str
+    stat_fa_rate: str
+    stat_hit_rt: str
     # Pause menu
     pause_title: str
     pause_restart: str
@@ -319,7 +327,7 @@ EN = Strings(
     ),
     stroop_hint_ink="Name the INK colour — ignore the word",
     flanker_hint_keys=((("←", "→"), "direction of the middle arrow"),),
-    gono_hint_keys="Space — GO  /  no key — NO-GO",
+    gono_hint_keys=(("Space", "green circle"), ((), "do nothing on red")),
     stroop_too_slow="Too slow",
     label_facilitation="Facilitation",
     label_interference="Interference",
@@ -346,6 +354,14 @@ EN = Strings(
     chart_mean_rt_axis="Mean RT (ms)",
     stat_accuracy_overall="Overall accuracy",
     stat_flanker_effect="Flanker effect",
+    gono_hits="Hits",
+    gono_misses="Misses",
+    gono_false_alarms="False alarms",
+    gono_correct_rejections="Correct rejections",
+    stat_count_axis="Trials",
+    stat_hit_rate="Hit rate",
+    stat_fa_rate="False-alarm rate",
+    stat_hit_rt="Mean hit RT",
     pause_title="PAUSED",
     pause_restart="Restart",
     pause_how_to_play="How to play",
@@ -557,7 +573,7 @@ PL = Strings(
     ),
     stroop_hint_ink="Nazwij kolor TUSZU — ignoruj słowo",
     flanker_hint_keys=((("←", "→"), "kierunek środkowej strzałki"),),
-    gono_hint_keys="Spacja — GO  /  brak reakcji — NO-GO",
+    gono_hint_keys=(("Spacja", "zielone koło"), ((), "przy czerwonym nic nie naciskaj")),
     stroop_too_slow="Za wolno",
     label_facilitation="Facylitacja",
     label_interference="Interferencja",
@@ -584,6 +600,14 @@ PL = Strings(
     chart_mean_rt_axis="Średni czas reakcji (ms)",
     stat_accuracy_overall="Dokładność ogółem",
     stat_flanker_effect="Efekt flankera",
+    gono_hits="Trafienia",
+    gono_misses="Pominięcia",
+    gono_false_alarms="Fałszywe alarmy",
+    gono_correct_rejections="Poprawne odrzucenia",
+    stat_count_axis="Liczba prób",
+    stat_hit_rate="Odsetek trafień",
+    stat_fa_rate="Odsetek fałszywych alarmów",
+    stat_hit_rt="Śr. czas trafień",
     pause_title="PAUZA",
     pause_restart="Restart",
     pause_how_to_play="Jak grać",

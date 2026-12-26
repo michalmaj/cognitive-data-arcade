@@ -45,15 +45,20 @@ def session_stats(df: pd.DataFrame) -> dict[str, float]:
     false_alarms = int((nogo_trials["response"] == "false_alarm").sum())
     correct_rejections = int((nogo_trials["response"] == "correct_rejection").sum())
 
-    hit_rate = hits / n_go if n_go > 0 else 0.0
-    miss_rate = misses / n_go if n_go > 0 else 0.0
-    fa_rate = false_alarms / n_nogo if n_nogo > 0 else 0.0
-    cr_rate = correct_rejections / n_nogo if n_nogo > 0 else 0.0
+    # A rate over no trials is undefined (NaN), and so is d' without both trial types.
+    nan = float("nan")
+    hit_rate = hits / n_go if n_go > 0 else nan
+    miss_rate = misses / n_go if n_go > 0 else nan
+    fa_rate = false_alarms / n_nogo if n_nogo > 0 else nan
+    cr_rate = correct_rejections / n_nogo if n_nogo > 0 else nan
 
-    # Clamp to (0.01, 0.99) to avoid ±inf in probit
-    hit_rate_c = max(0.01, min(0.99, hit_rate))
-    fa_rate_c = max(0.01, min(0.99, fa_rate))
-    d_prime = _probit(hit_rate_c) - _probit(fa_rate_c)
+    if n_go > 0 and n_nogo > 0:
+        # Clamp to (0.01, 0.99) to avoid ±inf in probit
+        hit_rate_c = max(0.01, min(0.99, hit_rate))
+        fa_rate_c = max(0.01, min(0.99, fa_rate))
+        d_prime = _probit(hit_rate_c) - _probit(fa_rate_c)
+    else:
+        d_prime = nan
 
     hit_rows = df[df["response"] == "hit"]["reaction_time_ms"]
     mean_hit_rt = float(hit_rows.mean()) if not hit_rows.empty else float("nan")

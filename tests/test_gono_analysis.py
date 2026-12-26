@@ -90,3 +90,19 @@ def test_build_stats_chart_returns_figure(tmp_path: Path) -> None:
     df = load_session(csv_path)
     fig = build_stats_chart(df)
     assert isinstance(fig, Figure)
+
+
+def test_rates_without_trials_of_a_kind_are_nan(tmp_path: Path) -> None:
+    import math
+
+    path = tmp_path / "go_only.csv"
+    path.write_text(
+        "participant_id,session_id,trial_id,task_name,trial_type,response,correct,"
+        "reaction_time_ms,timestamp\n"
+        "p1,s1,1,gono,go,hit,True,280.0,2026-01-01T10:00:00+00:00\n"
+    )
+    stats = session_stats(load_session(path))
+    assert stats["hit_rate"] == 1.0
+    assert math.isnan(stats["false_alarm_rate"])
+    assert math.isnan(stats["correct_rejection_rate"])
+    assert math.isnan(stats["d_prime"])

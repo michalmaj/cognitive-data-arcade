@@ -25,6 +25,7 @@ _POLISHED = (
     "eda",
     "stroop",
     "flanker",
+    "gono",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (
@@ -32,6 +33,8 @@ _POLISHED_UI: tuple[str, ...] = (
     "event_log_level_scene.py",
     "flanker_analysis_scene.py",
     "flanker_level_scene.py",
+    "gono_analysis_scene.py",
+    "gono_level_scene.py",
     "level_picker.py",
     "session_summary.py",
     "act_intro_scene.py",

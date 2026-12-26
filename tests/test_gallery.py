@@ -456,6 +456,17 @@ _POLISHED_GAME_SCREENS = {
         "flanker-analysis",
         "flanker-analysis-one-condition",
     ),
+    "gono": (
+        "gono-level",
+        "gono-fixation",
+        "gono-go",
+        "gono-nogo",
+        "gono-feedback",
+        "gono-wrong",
+        "gono-break",
+        "gono-analysis",
+        "gono-analysis-no-nogo",
+    ),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.

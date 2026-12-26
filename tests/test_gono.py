@@ -174,3 +174,96 @@ def test_next_scene_is_session_summary_after_all_trials(tmp_path: Path) -> None:
         # Fast-forward feedback
         game.update(game._config.feedback_duration_ms + 1)
     assert isinstance(game.next_scene(), SessionSummaryScene)
+
+
+def _game(tmp_path: Path):
+    import pygame
+
+    from cognitive_data_arcade.engine.i18n import PL
+    from cognitive_data_arcade.games.gono.config import QUICK
+    from cognitive_data_arcade.games.gono.game import GoNoGoGame
+    from cognitive_data_arcade.profile.manager import ProfileManager
+
+    pygame.init()
+    pm = ProfileManager(tmp_path / "profile.json")
+    return GoNoGoGame(QUICK, pm, PL, "pid", "sid", tmp_path / "gono.csv")
+
+
+def _at(game, phase_name: str, trial_type: str = "go") -> None:
+    from cognitive_data_arcade.games.gono.game import _Phase
+
+    game._trials = [{"trial_type": trial_type}] * len(game._trials)
+    game._phase = _Phase[phase_name]
+    game._phase_timer = 0.0
+
+
+def test_stimulus_pixels_are_unchanged(tmp_path: Path) -> None:
+    """The go and no-go circles keep their colour, size and position (rule P7)."""
+    import pygame
+
+    from tests.stimulus_pixels import BlackFill, black_canvas, region_bytes
+
+    rect = pygame.Rect(0, 0, 260, 260)
+    rect.center = (512, 384)
+    for trial_type, rgb in (("go", (39, 174, 96)), ("nogo", (231, 76, 60))):
+        game = _game(tmp_path)
+        _at(game, "STIMULUS", trial_type)
+        shown = BlackFill((1024, 768))
+        game.draw(shown)
+        expected = black_canvas()
+        pygame.draw.circle(expected, rgb, (512, 384), 120)
+        assert region_bytes(shown, rect) == region_bytes(expected, rect), trial_type
+
+
+def test_background_is_canvas(tmp_path: Path) -> None:
+    import pygame
+
+    from cognitive_data_arcade.engine import colors
+
+    game = _game(tmp_path)
+    _at(game, "FIXATION")
+    surface = pygame.Surface((1024, 768))
+    game.draw(surface)
+    assert tuple(surface.get_at((1000, 400)))[:3] == colors.CANVAS
+
+
+def test_feedback_draws_a_mark(tmp_path: Path) -> None:
+    import pygame
+
+    from cognitive_data_arcade.engine import colors
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    with _patched():
+        game = _game(tmp_path)
+        _at(game, "STIMULUS", "nogo")
+        game._phase_timer = 250.0
+        game.handle_event(
+            pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE, mod=0, unicode=" ")
+        )
+        canvas = TracingCanvas(CANVAS_SIZE)
+        game.draw(canvas)
+    r = game._mark_rect
+    pixels = {
+        tuple(canvas.get_at((x, y)))[:3]
+        for x in range(r.left, r.right)
+        for y in range(r.top, r.bottom)
+    }
+    assert colors.ERROR in pixels
+    rt = [b for b in canvas.blits if b.text.endswith(" ms")]
+    assert [b.text for b in rt] == ["250 ms"]
+    assert all(tuple(b.color)[:3] == colors.TEXT for b in rt)
+
+
+def test_break_screen_is_polish(tmp_path: Path) -> None:
+    from cognitive_data_arcade.engine.i18n import PL
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    with _patched():
+        game = _game(tmp_path)
+        game._trial_idx = 20
+        _at(game, "BETWEEN_BLOCKS")
+        canvas = TracingCanvas(CANVAS_SIZE)
+        game.draw(canvas)
+    texts = [b.text for b in canvas.blits]
+    assert PL.block_break_title in texts
+    assert not any("Block complete" in t or " - " in t for t in texts)
