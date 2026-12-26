@@ -27,6 +27,7 @@ _POLISHED = (
     "flanker",
     "gono",
     "nback",
+    "visual_search",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (
@@ -49,6 +50,8 @@ _POLISHED_UI: tuple[str, ...] = (
     "stroop_analysis_scene.py",
     "stroop_level_scene.py",
     "stroop_session_picker.py",
+    "visual_search_analysis_scene.py",
+    "visual_search_level_scene.py",
 )
 _TARGETS = tuple(f"games/{pkg}" for pkg in _POLISHED) + tuple(f"ui/{f}" for f in _POLISHED_UI)
 _LEGACY = {"BG", "WHITE", "DIM", "ORANGE", "GREEN", "RED", "BLUE", "YELLOW", "CYAN", "PURPLE"}

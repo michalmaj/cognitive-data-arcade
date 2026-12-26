@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
+from typing import NamedTuple
 
 import pygame
 
@@ -9,16 +10,25 @@ _LETTER_SIZE = 38
 _SHAPE_RADIUS = 18
 _JITTER = 8
 
-# (cols, rows, spacing_px)
-GRID_PARAMS: dict[int, tuple[int, int, int]] = {
-    8: (4, 2, 90),
-    16: (4, 4, 80),
-    24: (6, 4, 75),
+
+class GridSpec(NamedTuple):
+    """How a set of items is laid out: columns, rows and the spacing in pixels."""
+
+    cols: int
+    rows: int
+    spacing: int
+
+
+GRID_PARAMS: dict[int, GridSpec] = {
+    8: GridSpec(cols=4, rows=2, spacing=90),
+    16: GridSpec(cols=4, rows=4, spacing=80),
+    24: GridSpec(cols=6, rows=4, spacing=75),
 }
 
-_COLOR_ORANGE = (230, 126, 34)
-_COLOR_BLUE = (52, 152, 219)
-_COLOR_LETTER = (230, 230, 230)
+# Stimulus colours keep their exact look (they are the experiment, not the interface).
+_STIM_ORANGE = (230, 126, 34)
+_STIM_BLUE = (52, 152, 219)
+_STIM_LETTER = (230, 230, 230)
 
 _TARGET_KIND: dict[tuple[str, str], str] = {
     ("letters", "feature"): "X",
@@ -105,14 +115,14 @@ def draw_item(
 ) -> None:
     cx, cy = int(item.x), int(item.y)
     if item.kind in ("X", "O", "T", "L"):
-        text = font.render(item.kind, True, _COLOR_LETTER)
+        text = font.render(item.kind, True, _STIM_LETTER)
         surface.blit(text, (cx - text.get_width() // 2, cy - text.get_height() // 2))
     elif item.kind == "circle_orange":
-        pygame.draw.circle(surface, _COLOR_ORANGE, (cx, cy), _SHAPE_RADIUS)
+        pygame.draw.circle(surface, _STIM_ORANGE, (cx, cy), _SHAPE_RADIUS)
     elif item.kind == "circle_blue":
-        pygame.draw.circle(surface, _COLOR_BLUE, (cx, cy), _SHAPE_RADIUS)
+        pygame.draw.circle(surface, _STIM_BLUE, (cx, cy), _SHAPE_RADIUS)
     elif item.kind == "square_orange":
         half = _SHAPE_RADIUS
-        pygame.draw.rect(surface, _COLOR_ORANGE, (cx - half, cy - half, half * 2, half * 2))
+        pygame.draw.rect(surface, _STIM_ORANGE, (cx - half, cy - half, half * 2, half * 2))
     else:
         raise ValueError(f"Unknown item kind: {item.kind!r}")

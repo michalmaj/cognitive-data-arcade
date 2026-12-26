@@ -102,3 +102,29 @@ def test_empty_condition_yields_nan(tmp_path: Path) -> None:
     df = load_session(csv_path)
     stats = session_stats(df)
     assert math.isnan(stats["conjunction_mean_rt"])
+
+
+def test_accuracy_without_trials_is_nan(tmp_path: Path) -> None:
+    """A condition with no trials has no accuracy, not 0 %."""
+    only_feature_csv = textwrap.dedent(
+        """\
+        participant_id,session_id,trial_id,mode,condition,set_size,target_present,response,correct,rt_ms,timestamp
+        p1,s1,1,letters,feature,8,True,present,True,300.0,2026-01-01T10:00:00
+        """
+    )
+    stats = session_stats(load_session(_write_csv(tmp_path, only_feature_csv)))
+    assert math.isnan(stats["conjunction_accuracy"])
+    assert stats["feature_accuracy"] == 1.0
+
+
+def test_chart_keeps_both_conditions_in_view(tmp_path: Path) -> None:
+    """With no conjunction data the chart still shows the empty conjunction slot."""
+    only_feature_csv = textwrap.dedent(
+        """\
+        participant_id,session_id,trial_id,mode,condition,set_size,target_present,response,correct,rt_ms,timestamp
+        p1,s1,1,letters,feature,8,True,present,True,300.0,2026-01-01T10:00:00
+        """
+    )
+    fig = build_comparison_chart(load_session(_write_csv(tmp_path, only_feature_csv)))
+    lo, hi = fig.axes[0].get_xlim()
+    assert lo <= -0.25 and hi >= 1.25

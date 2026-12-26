@@ -1,38 +1,28 @@
 from __future__ import annotations
 
-import math
 from pathlib import Path
 
 import pygame
 
-from cognitive_data_arcade.engine.chart import figure_to_surface
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.data.lesson_catalogue import lesson_label
 from cognitive_data_arcade.engine.i18n import Strings
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.ui.analysis_layout import (
+    StatTile,
+    chart_colors,
+    draw_analysis_screen,
+    fmt_ms,
+    fmt_pct,
+    fmt_signed_ms,
+    render_chart,
+)
 
-_CHART_X = 20
-_CHART_Y = 20
-_STATS_X = 720
-_FOOTER_H = 30
-
-
-def _fmt_rt(value: float) -> str:
-    return "- ms" if math.isnan(value) else f"{value:.0f} ms"
+VISUAL_SEARCH_LESSON = 11
 
 
 class VisualSearchAnalysisScene(Scene):
+    """One Visual Search session: RT and accuracy per condition, and the conjunction cost."""
+
     def __init__(
         self,
         csv_path: Path,
@@ -41,19 +31,21 @@ class VisualSearchAnalysisScene(Scene):
     ) -> None:
         from cognitive_data_arcade.analytics import visual_search_analysis
 
+        s = strings
         df = visual_search_analysis.load_session(csv_path)
         self._stats = visual_search_analysis.session_stats(df)
-        fig = visual_search_analysis.build_comparison_chart(df)
-        self._chart = figure_to_surface(fig, (680, 550))
+        fig = visual_search_analysis.build_comparison_chart(
+            df,
+            labels=(s.vs_feature, s.vs_conjunction),
+            title="",
+            ylabel=s.chart_mean_rt_axis,
+            colors=chart_colors(2),
+        )
+        self._chart = render_chart(fig)
 
         self._strings = strings
         self._back_scene = back_scene
         self._done = False
-
-        pygame.font.init()
-        self._font_title = get_font(34)
-        self._font_label = get_font(24)
-        self._font_value = get_font(32)
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if (
@@ -78,33 +70,29 @@ class VisualSearchAnalysisScene(Scene):
     def next_scene(self) -> Scene | None:
         return self._back_scene if self._done else None
 
-    def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        _w, h = surface.get_size()
-
-        surface.blit(self._chart, (_CHART_X, _CHART_Y))
-
-        panel_y = _CHART_Y + 10
-        title_surf = self._font_title.render("Visual Search Effect", True, _WHITE)
-        surface.blit(title_surf, (_STATS_X, panel_y))
-        panel_y += 44
-
-        stats = self._stats
-        stat_lines = [
-            ("Feature RT", _fmt_rt(stats["feature_mean_rt"])),
-            ("Conjunction RT", _fmt_rt(stats["conjunction_mean_rt"])),
-            ("Search Cost", _fmt_rt(stats["search_cost_ms"])),
-            ("Feature Acc", f"{stats['feature_accuracy']:.0%}"),
-            ("Conjunction Acc", f"{stats['conjunction_accuracy']:.0%}"),
-            ("Overall Acc", f"{stats['overall_accuracy']:.0%}"),
+    def _tiles(self) -> list[StatTile]:
+        s, st = self._strings, self._stats
+        mean_of, acc_of = s.stat_mean_rt_of, s.stat_accuracy_of
+        feat, conj = s.vs_feature, s.vs_conjunction
+        return [
+            StatTile(mean_of.format(cond=feat), fmt_ms(st["feature_mean_rt"])),
+            StatTile(mean_of.format(cond=conj), fmt_ms(st["conjunction_mean_rt"])),
+            StatTile(s.stat_search_cost, fmt_signed_ms(st["search_cost_ms"]), key=True),
+            StatTile(acc_of.format(cond=feat), fmt_pct(st["feature_accuracy"])),
+            StatTile(acc_of.format(cond=conj), fmt_pct(st["conjunction_accuracy"])),
+            StatTile(s.stat_accuracy_overall, fmt_pct(st["overall_accuracy"])),
         ]
 
-        for label, value in stat_lines:
-            lbl = self._font_label.render(label, True, _DIM)
-            surface.blit(lbl, (_STATS_X, panel_y))
-            val = self._font_value.render(value, True, _ORANGE)
-            surface.blit(val, (_STATS_X, panel_y + 20))
-            panel_y += 56
-
-        hint = self._font_label.render(self._strings.hint_space, True, _DIM)
-        surface.blit(hint, (14, h - _FOOTER_H))
+    def draw(self, surface: pygame.Surface) -> None:
+        s = self._strings
+        eyebrow = s.analysis_eyebrow_fmt.format(
+            num=lesson_label(VISUAL_SEARCH_LESSON), game="Visual Search Lab"
+        )
+        draw_analysis_screen(
+            surface,
+            eyebrow,
+            s.analysis_session_title,
+            self._chart,
+            self._tiles(),
+            s.analysis_key_hints,
+        )

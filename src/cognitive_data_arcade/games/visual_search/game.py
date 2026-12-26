@@ -9,27 +9,9 @@ from pathlib import Path
 
 import pygame
 
-from cognitive_data_arcade.engine import audio
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
-from cognitive_data_arcade.engine.i18n import Strings
+from cognitive_data_arcade.engine import audio, colors
+from cognitive_data_arcade.engine.fonts import get_font_px
+from cognitive_data_arcade.engine.i18n import PL, Strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.engine.storage import write_trial
 from cognitive_data_arcade.games.visual_search.config import (
@@ -45,9 +27,27 @@ from cognitive_data_arcade.games.visual_search.stimuli import (
     generate_items,
 )
 from cognitive_data_arcade.profile.manager import ProfileManager
+from cognitive_data_arcade.ui.analysis_layout import fmt_ms, fmt_pct
+from cognitive_data_arcade.ui.widgets import (
+    draw_eyebrow,
+    draw_key_hints,
+    draw_mark,
+    draw_trial_progress,
+)
 
 _W, _H = 1024, 768
-_LETTER_SIZE_PT = 38
+_FOOTER_Y = _H - 28
+_MARK = 32
+_STIM_FIXATION = (240, 240, 240)
+
+# The game is Polish-only (as before the restyle), so its copy lives here.
+_SEARCH_HINTS = (("F", "brak celu"), ("J", "cel jest"))
+_BREAK_HINTS = (("Enter", "dalej"),)
+_SUMMARY_HINTS = (("Enter", "dalej"), ("Esc", "wyjdź"))
+_CONDITIONS = (("feature", "Cecha (proste)"), ("conjunction", "Koniunkcja (złożone)"))
+_TABLE_X, _TABLE_W = 232, 560  # the results table, centred
+_COL_RT, _COL_ACC = 300, 440  # column offsets inside the table
+_ROW_H, _ROW_GAP = 56, 8
 
 
 class _Phase(enum.Enum):
@@ -116,11 +116,14 @@ class VisualSearchGame(Scene):
         self._last_rt: float = 0.0
         self._next_scene_cache: Scene | None = None
 
-        self._font_fix = get_font(60)
-        self._font_fb = get_font(48)
-        self._font_info = get_font(24)
-        self._font_stim = get_font(_LETTER_SIZE_PT)
-        self._font_sum = get_font(28)
+        self._mark_rect = pygame.Rect(0, 0, 0, 0)
+
+        self._font_fix = get_font_px(45, "semibold")  # stimulus sizes unchanged
+        self._font_stim = get_font_px(29, "semibold")
+        self._font_rt = get_font_px(48, "semibold")
+        self._font_title = get_font_px(24, "semibold")
+        self._font_body = get_font_px(16)
+        self._font_value = get_font_px(20, "semibold")
 
         self._load_trial()
 
@@ -283,79 +286,82 @@ class VisualSearchGame(Scene):
             analysis_factory=_analysis_factory,
         )
 
+    def _blit_centred(
+        self, surface: pygame.Surface, font: pygame.font.Font, text: str, color: colors.RGB, cy: int
+    ) -> None:
+        rendered = font.render(text, True, color)
+        surface.blit(rendered, rendered.get_rect(center=(_W // 2, cy)))
+
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
+        if self._phase == _Phase.BLOCK_BREAK:
+            self._draw_break(surface)
+            return
+        if self._phase in (_Phase.SUMMARY, _Phase.DONE):
+            self._draw_summary(surface)
+            return
         cx, cy = _W // 2, _H // 2
-
+        total = len(self._trials)
+        label = PL.rt_trial_fmt.format(n=min(self._trial_idx + 1, total), total=total)
+        draw_trial_progress(surface, self._trial_idx, total, label)
         if self._phase == _Phase.FIXATION:
-            fix = self._font_fix.render("+", True, _WHITE)
+            fix = self._font_fix.render("+", True, _STIM_FIXATION)
             surface.blit(fix, (cx - fix.get_width() // 2, cy - fix.get_height() // 2))
-
         elif self._phase == _Phase.SEARCH:
             for item in self._current_items:
                 draw_item(surface, item, self._font_stim)
-            hint = self._font_info.render("F = brak   J = jest", True, _DIM)
-            surface.blit(hint, (cx - hint.get_width() // 2, _H - 40))
-
         elif self._phase == _Phase.FEEDBACK:
-            symbol = "OK" if self._last_correct else "X"
-            color = _GREEN if self._last_correct else _RED
-            rt_text = f"{self._last_rt:.0f} ms" if not math.isnan(self._last_rt) else "limit czasu"
-            fb = self._font_fb.render(f"{symbol}  {rt_text}", True, color)
-            surface.blit(fb, (cx - fb.get_width() // 2, cy - fb.get_height() // 2))
+            self._draw_feedback(surface)
+        draw_key_hints(surface, (cx, _FOOTER_Y), _SEARCH_HINTS)
 
-        elif self._phase == _Phase.BLOCK_BREAK:
-            done = self._trial_idx
-            total = len(self._trials)
-            block_num = self._trial_idx // self._config.trials_per_block
-            msg = self._font_fb.render(f"Koniec bloku {block_num} — {done}/{total}", True, _WHITE)
-            hint = self._font_info.render(
-                "Teraz szukanie złożone. Naciśnij Enter, aby kontynuować.", True, _DIM
-            )
-            surface.blit(msg, (cx - msg.get_width() // 2, cy - 40))
-            surface.blit(hint, (cx - hint.get_width() // 2, cy + 40))
+    def _draw_feedback(self, surface: pygame.Surface) -> None:
+        """A drawn check or cross beside the reaction time, or the time-limit note."""
+        if math.isnan(self._last_rt):
+            text = self._font_rt.render("limit czasu", True, colors.ERROR)
+        else:
+            text = self._font_rt.render(f"{self._last_rt:.0f} ms", True, colors.TEXT)
+        group_w = _MARK + 16 + text.get_width()
+        left = _W // 2 - group_w // 2
+        cy = _H // 2
+        self._mark_rect = pygame.Rect(left, cy - _MARK // 2, _MARK, _MARK)
+        draw_mark(surface, self._mark_rect, self._last_correct)
+        surface.blit(text, (left + _MARK + 16, cy - text.get_height() // 2))
 
-        elif self._phase == _Phase.SUMMARY:
-            self._draw_summary(surface)
+    def _draw_break(self, surface: pygame.Surface) -> None:
+        cy = _H // 2
+        done, total = self._trial_idx, len(self._trials)
+        block = self._trial_idx // self._config.trials_per_block
+        title = f"Koniec bloku {block} — {done}/{total}"
+        self._blit_centred(surface, self._font_title, title, colors.TEXT, cy - 20)
+        self._blit_centred(
+            surface, self._font_body, "Teraz szukanie złożone.", colors.TEXT_2, cy + 16
+        )
+        draw_key_hints(surface, (_W // 2, _FOOTER_Y), _BREAK_HINTS)
 
-        if self._phase not in (_Phase.SUMMARY, _Phase.DONE):
-            prog = self._trial_idx / max(len(self._trials), 1)
-            pygame.draw.rect(surface, _DIM, (0, _H - 4, _W, 4))
-            pygame.draw.rect(surface, _ORANGE, (0, _H - 4, int(_W * prog), 4))
+    def _condition_cells(self, condition: str) -> tuple[str, str]:
+        """Mean RT of correct answers and accuracy for *condition*; "—" with no data."""
+        trials = [r for r in self._records if r.condition == condition]
+        rts = [r.rt_ms for r in trials if r.correct and not math.isnan(r.rt_ms)]
+        mean_rt = sum(rts) / len(rts) if rts else float("nan")
+        accuracy = sum(1 for r in trials if r.correct) / len(trials) if trials else float("nan")
+        return fmt_ms(mean_rt), fmt_pct(accuracy)
 
     def _draw_summary(self, surface: pygame.Surface) -> None:
-        cx = _W // 2
-        y = 100
-        title = self._font_fb.render("Wyniki sesji", True, _WHITE)
-        surface.blit(title, (cx - title.get_width() // 2, y))
-        y += 70
-
-        col_rt = cx - 60
-        col_acc = cx + 120
-        surface.blit(self._font_info.render("Warunek", True, _DIM), (cx - 260, y))
-        surface.blit(self._font_info.render("Średni RT", True, _DIM), (col_rt, y))
-        surface.blit(self._font_info.render("Trafność", True, _DIM), (col_acc, y))
-        y += 40
-
-        for condition, label in (("feature", "Feature (proste)"), ("conjunction", "Złożone")):
-            rts = [
-                r.rt_ms
-                for r in self._records
-                if r.condition == condition and r.correct and not math.isnan(r.rt_ms)
-            ]
-            trials_cond = [r for r in self._records if r.condition == condition]
-            n_correct = sum(1 for r in trials_cond if r.correct)
-            n_total = len(trials_cond)
-            mean_rt = sum(rts) / len(rts) if rts else 0.0
-            acc_pct = 100.0 * n_correct / n_total if n_total else 0.0
-
-            lbl = self._font_sum.render(label, True, _WHITE)
-            rt_s = self._font_sum.render(f"{mean_rt:.0f} ms", True, _ORANGE)
-            acc_s = self._font_sum.render(f"{acc_pct:.0f} %", True, _ORANGE)
-            surface.blit(lbl, (cx - 260, y))
-            surface.blit(rt_s, (col_rt, y))
-            surface.blit(acc_s, (col_acc, y))
-            y += 50
-
-        hint = self._font_info.render("Enter / Esc — wyjdź", True, _DIM)
-        surface.blit(hint, (cx - hint.get_width() // 2, y + 40))
+        """The in-game results table: one row per condition."""
+        x = _TABLE_X
+        y = 200
+        self._blit_centred(surface, self._font_title, "Wyniki sesji", colors.TEXT, y)
+        y += 60
+        for text, dx in (("Warunek", 20), ("Średni czas", _COL_RT), ("Dokładność", _COL_ACC)):
+            draw_eyebrow(surface, (x + dx, y), text)
+        y += 24
+        for condition, label in _CONDITIONS:
+            row = pygame.Rect(x, y, _TABLE_W, _ROW_H)
+            pygame.draw.rect(surface, colors.SURFACE, row, border_radius=8)
+            name = self._font_body.render(label, True, colors.TEXT_2)
+            surface.blit(name, (x + 20, row.centery - name.get_height() // 2))
+            for value, dx in zip(self._condition_cells(condition), (_COL_RT, _COL_ACC)):
+                rendered = self._font_value.render(value, True, colors.TEXT)
+                surface.blit(rendered, (x + dx, row.centery - rendered.get_height() // 2))
+            y += _ROW_H + _ROW_GAP
+        draw_key_hints(surface, (_W // 2, _FOOTER_Y), _SUMMARY_HINTS)

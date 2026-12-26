@@ -116,6 +116,9 @@ class Strings:
     chart_mean_rt_axis: str
     stat_accuracy_overall: str
     stat_flanker_effect: str
+    vs_feature: str
+    vs_conjunction: str
+    stat_search_cost: str
     gono_hits: str
     gono_misses: str
     gono_false_alarms: str
@@ -362,6 +365,9 @@ EN = Strings(
     chart_mean_rt_axis="Mean RT (ms)",
     stat_accuracy_overall="Overall accuracy",
     stat_flanker_effect="Flanker effect",
+    vs_feature="feature",
+    vs_conjunction="conjunction",
+    stat_search_cost="Conjunction cost",
     gono_hits="Hits",
     gono_misses="Misses",
     gono_false_alarms="False alarms",
@@ -616,6 +622,9 @@ PL = Strings(
     chart_mean_rt_axis="Średni czas reakcji (ms)",
     stat_accuracy_overall="Dokładność ogółem",
     stat_flanker_effect="Efekt flankera",
+    vs_feature="cecha",
+    vs_conjunction="koniunkcja",
+    stat_search_cost="Koszt koniunkcji",
     gono_hits="Trafienia",
     gono_misses="Pominięcia",
     gono_false_alarms="Fałszywe alarmy",

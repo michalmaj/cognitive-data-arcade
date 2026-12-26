@@ -72,16 +72,35 @@ def test_enter_launches_game(tmp_path) -> None:
 
 def test_mouse_click_mode_tile(tmp_path) -> None:
     scene = _make_scene(tmp_path)
-    # Click on mode tile 1 (Shapes) — tile rect starts at _TILES_X + 1*(_TILE_W+_TILE_GAP)
-    from cognitive_data_arcade.ui.visual_search_level_scene import (
-        _ROW1_Y,
-        _TILE_GAP,
-        _TILE_W,
-        _TILES_X,
-    )
+    # Click on mode tile 1 (Shapes).
+    from cognitive_data_arcade.ui.visual_search_level_scene import _ROW1_Y, _tile_rect
 
-    tile_x = _TILES_X + 1 * (_TILE_W + _TILE_GAP) + _TILE_W // 2
-    tile_y = _ROW1_Y + 45
-    click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, {"button": 1, "pos": (tile_x, tile_y)})
+    pos = _tile_rect(1, _ROW1_Y).center
+    click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, {"button": 1, "pos": pos})
     scene.handle_event(click)
     assert scene._mode_idx == 1
+
+
+def test_play_button_click_starts_the_game(tmp_path) -> None:
+    from cognitive_data_arcade.ui.how_to_play_scene import HowToPlayScene
+    from cognitive_data_arcade.ui.level_picker import play_button_rect
+    from cognitive_data_arcade.ui.visual_search_level_scene import _ROW2_Y
+
+    scene = _make_scene(tmp_path)
+    scene.draw(pygame.Surface((1024, 768)))
+    pos = play_button_rect(_ROW2_Y, PL.level_play).center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+    assert scene.is_done()
+    assert isinstance(scene.next_scene(), HowToPlayScene)
+
+
+def test_picker_is_polish_in_english_mode(tmp_path) -> None:
+    from cognitive_data_arcade.engine.i18n import EN
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    with _patched():
+        scene = VisualSearchLevelScene(ProfileManager(tmp_path / "profile.json"), EN)
+        canvas = TracingCanvas(CANVAS_SIZE)
+        scene.draw(canvas)
+    texts = {b.text for b in canvas.blits}
+    assert {"Visual Search Lab", "TRYB BODŹCÓW", "Litery", "Graj"} <= texts

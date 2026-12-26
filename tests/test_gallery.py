@@ -477,6 +477,17 @@ _POLISHED_GAME_SCREENS = {
         "nback-analysis-adaptive",
         "nback-analysis-no-matches",
     ),
+    "visual_search": (
+        "vs-level",
+        "vs-fixation",
+        "vs-search-letters",
+        "vs-search-shapes",
+        "vs-feedback",
+        "vs-block-break",
+        "vs-summary",
+        "vs-analysis",
+        "vs-analysis-one-condition",
+    ),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.

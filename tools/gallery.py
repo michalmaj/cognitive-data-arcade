@@ -841,6 +841,7 @@ _BATCH3_PL_ONLY_SLUGS = (
     "vs-block-break",
     "vs-summary",
     "vs-analysis",
+    "vs-analysis-one-condition",
     "dash-mode",
     "dash-mode-data",
     "dash-grid",
@@ -959,13 +960,13 @@ def _nback_csv(
     return _write_rows(path, header, rows)
 
 
-def _vs_csv(path: Path, rng: random.Random) -> Path:
+def _vs_csv(path: Path, rng: random.Random, conjunction: bool = True) -> Path:
     header = (
         "participant_id,session_id,trial_id,mode,condition,set_size,target_present,response,"
         "correct,rt_ms,timestamp"
     )
     rows = []
-    for i in range(48):
+    for i in range(48 if conjunction else 24):
         cond = "feature" if i < 24 else "conjunction"
         present = rng.random() > 0.5
         rt = round(rng.gauss(520 if cond == "feature" else 980, 90), 1)
@@ -1284,6 +1285,11 @@ def _batch3_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("vs-block-break", vs(vp.BLOCK_BREAK, setup=vs_block_break), one),
         ("vs-summary", vs(vp.SUMMARY, setup=vs_all_answered), one),
         ("vs-analysis", analysis(VisualSearchAnalysisScene, lambda p: _vs_csv(p, seeded(4))), one),
+        (
+            "vs-analysis-one-condition",
+            analysis(VisualSearchAnalysisScene, lambda p: _vs_csv(p, seeded(4), conjunction=False)),
+            one,
+        ),
         ("dash-mode", lambda pm, s: CognitiveDashboardModeScene(pm, s), one),
         ("dash-mode-data", dash_mode_with_data, one),
         ("dash-grid", dash(DashboardSession), one),
