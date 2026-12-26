@@ -97,6 +97,7 @@ class Strings:
     stroop_picker_no_sessions: str
     # Shared by the module-2 games: start / continue key hints, break screens
     start_key_hint: tuple[str, str]
+    or_click: str
     block_break_title: str
     block_progress_fmt: str
     block_break_hints: tuple[tuple[str, str], ...]
@@ -350,6 +351,7 @@ EN = Strings(
     stroop_picker_title="Choose a Stroop session",
     stroop_picker_no_sessions="No sessions yet — play Stroop first",
     start_key_hint=("Space", "start"),
+    or_click="or click",
     block_break_title="Break",
     block_progress_fmt="{done} / {total} trials done",
     block_break_hints=(("Space", "continue"),),
@@ -609,6 +611,7 @@ PL = Strings(
     stroop_picker_title="Wybierz sesję Stroopa",
     stroop_picker_no_sessions="Brak sesji — najpierw zagraj w Stroopa",
     start_key_hint=("Spacja", "zacznij"),
+    or_click="lub kliknij",
     block_break_title="Przerwa",
     block_progress_fmt="{done} / {total} prób za Tobą",
     block_break_hints=(("Spacja", "dalej"),),

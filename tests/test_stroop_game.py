@@ -293,3 +293,37 @@ def test_feedback_draws_a_mark(tmp_path: Path) -> None:
     assert colors.ERROR in pixels
     rt = [b for b in canvas.blits if b.text.endswith(" ms")]
     assert rt and all(tuple(b.color)[:3] == colors.TEXT for b in rt)
+
+
+_CLICK = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(512, 384))
+
+
+def test_click_on_the_instructions_starts_the_countdown(tmp_path: Path) -> None:
+    from cognitive_data_arcade.games.stroop.game import _Phase
+
+    game = _make_game(tmp_path)
+    game.handle_event(_CLICK)
+    assert game._phase == _Phase.COUNTDOWN
+
+
+def test_click_on_the_break_continues_the_session(tmp_path: Path) -> None:
+    from cognitive_data_arcade.games.stroop.game import _Phase
+
+    game = _make_game(tmp_path)
+    game._phase = _Phase.BETWEEN_BLOCKS
+    game.handle_event(_CLICK)
+    assert game._phase == _Phase.ITI
+
+
+@pytest.mark.parametrize("phase", ["instructions", "between_blocks"])
+def test_footer_says_a_click_also_works(tmp_path: Path, phase: str) -> None:
+    from cognitive_data_arcade.games.stroop.game import _Phase
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    pygame.init()
+    with _patched():
+        game = _make_game(tmp_path)
+        game._phase = _Phase(phase)
+        canvas = TracingCanvas(CANVAS_SIZE)
+        game.draw(canvas)
+    assert any(b.text == PL.or_click for b in canvas.blits)

@@ -130,7 +130,11 @@ class StroopGame(Scene):
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             from cognitive_data_arcade.engine.mouse import hit
 
-            if self._phase == _Phase.STIMULUS:
+            if self._phase == _Phase.INSTRUCTIONS:
+                self._start_countdown()
+            elif self._phase == _Phase.BETWEEN_BLOCKS:
+                self._enter_iti()
+            elif self._phase == _Phase.STIMULUS:
                 color_name_map = {"r": "red", "g": "green", "b": "blue", "y": "yellow"}
                 for key, rect in self._color_rects.items():
                     if hit(rect, event.pos):
@@ -147,9 +151,7 @@ class StroopGame(Scene):
             return
         if self._phase == _Phase.INSTRUCTIONS:
             if event.key == pygame.K_SPACE:
-                self._phase = _Phase.COUNTDOWN
-                self._phase_timer = 0.0
-                self._countdown_val = 3
+                self._start_countdown()
         elif self._phase == _Phase.STIMULUS:
             if event.key in self._key_to_color:
                 color = self._key_to_color[event.key]
@@ -161,6 +163,11 @@ class StroopGame(Scene):
                 )
         elif self._phase == _Phase.BETWEEN_BLOCKS and event.key == pygame.K_SPACE:
             self._enter_iti()
+
+    def _start_countdown(self) -> None:
+        self._phase = _Phase.COUNTDOWN
+        self._phase_timer = 0.0
+        self._countdown_val = 3
 
     def update(self, dt_ms: float) -> None:
         if self._phase in (
@@ -347,7 +354,8 @@ class StroopGame(Scene):
                 color = colors.TEXT if i == 0 else colors.TEXT_2
                 self._blit_centred(surface, self._font_body, line, color, y + step // 2)
             y += step
-        draw_key_hints(surface, (w // 2, _FOOTER_Y), [self._strings.start_key_hint])
+        hints = [self._strings.start_key_hint, ((), self._strings.or_click)]
+        draw_key_hints(surface, (w // 2, _FOOTER_Y), hints)
 
     def _draw_countdown(self, surface: pygame.Surface, w: int, h: int) -> None:
         self._blit_centred(surface, self._font_count, str(self._countdown_val), colors.TEXT, h // 2)
@@ -418,4 +426,5 @@ class StroopGame(Scene):
         self._blit_centred(
             surface, self._font_body, self._strings.rt_between_blocks, colors.TEXT_2, h // 2
         )
-        draw_key_hints(surface, (w // 2, _FOOTER_Y), self._strings.block_break_hints)
+        hints = [*self._strings.block_break_hints, ((), self._strings.or_click)]
+        draw_key_hints(surface, (w // 2, _FOOTER_Y), hints)
