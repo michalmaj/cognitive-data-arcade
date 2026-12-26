@@ -104,3 +104,28 @@ def test_picker_is_polish_in_english_mode(tmp_path) -> None:
         scene.draw(canvas)
     texts = {b.text for b in canvas.blits}
     assert {"Visual Search Lab", "TRYB BODŹCÓW", "Litery", "Graj"} <= texts
+
+
+def test_difficulty_descriptions_use_the_polish_plural() -> None:
+    from cognitive_data_arcade.ui.visual_search_level_scene import _DIFF_DESCS
+
+    assert _DIFF_DESCS == ("8 elementów", "16 elementów", "24 elementy")
+
+
+@pytest.mark.parametrize(
+    ("n", "text"),
+    [
+        (1, "1 element"),
+        (2, "2 elementy"),
+        (4, "4 elementy"),
+        (5, "5 elementów"),
+        (12, "12 elementów"),
+        (14, "14 elementów"),
+        (22, "22 elementy"),
+        (25, "25 elementów"),
+    ],
+)
+def test_element_count_follows_polish_plural_rules(n: int, text: str) -> None:
+    from cognitive_data_arcade.ui.visual_search_level_scene import _elements
+
+    assert _elements(n) == text

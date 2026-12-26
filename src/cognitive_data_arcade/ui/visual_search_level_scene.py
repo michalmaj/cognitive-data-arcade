@@ -33,7 +33,18 @@ _MODE_DESCS = ("X / O  i  T / L", "koła i kwadraty")
 
 _DIFFS = ("easy", "medium", "hard")
 _DIFF_LABELS = (PL.level_easy, PL.level_medium, PL.level_hard)
-_DIFF_DESCS = tuple(f"{SET_SIZES[d]} elementów" for d in _DIFFS)
+
+
+def _elements(n: int) -> str:
+    """'n elementów' with the Polish plural: 1 element, 2-4 elementy (not 12-14), else elementów."""
+    if n == 1:
+        return "1 element"
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return f"{n} elementy"
+    return f"{n} elementów"
+
+
+_DIFF_DESCS = tuple(_elements(SET_SIZES[d]) for d in _DIFFS)
 
 
 class VisualSearchLevelScene(Scene):
