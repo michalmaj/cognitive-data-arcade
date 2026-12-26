@@ -1,9 +1,11 @@
 from pathlib import Path
 
 import pygame
+import pytest
 
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.i18n import PL
-from cognitive_data_arcade.games.stroop.config import StroopConfig
+from cognitive_data_arcade.games.stroop.config import COLORS, EASY, HARD, MEDIUM, StroopConfig
 from cognitive_data_arcade.games.stroop.game import StroopGame
 from cognitive_data_arcade.profile.manager import ProfileManager
 
@@ -19,9 +21,6 @@ _FAST_CONFIG = StroopConfig(
 )
 
 _SPACE = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE, mod=0, unicode=" ")
-_ENTER = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=0, unicode="\r")
-_UP = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_UP, mod=0, unicode="")
-_DOWN = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN, mod=0, unicode="")
 
 
 def _make_game(tmp_path: Path) -> StroopGame:
@@ -35,46 +34,14 @@ def _make_game(tmp_path: Path) -> StroopGame:
         session_id="test-session",
         csv_path=tmp_path / "stroop.csv",
     )
-    # Override presets to use _FAST_CONFIG as the default (at index 1)
-    game._presets = [_FAST_CONFIG, _FAST_CONFIG, _FAST_CONFIG]
     return game
 
 
 def _advance_to_stimulus(game: StroopGame) -> None:
-    """Bring game from PRESET_SELECT all the way to STIMULUS."""
-    game.handle_event(_ENTER)  # PRESET_SELECT → INSTRUCTIONS
+    """Bring game from INSTRUCTIONS (its first screen) all the way to STIMULUS."""
     game.handle_event(_SPACE)  # INSTRUCTIONS → COUNTDOWN
     game.update(3100.0)  # COUNTDOWN → ITI
     game.update(25.0)  # ITI → STIMULUS (max iti=20 ms)
-
-
-def test_preset_select_phase_is_initial(tmp_path: Path) -> None:
-    from cognitive_data_arcade.games.stroop.game import _Phase
-
-    game = _make_game(tmp_path)
-    assert game._phase == _Phase.PRESET_SELECT
-    assert not game.is_done()
-
-
-def test_arrow_keys_change_preset(tmp_path: Path) -> None:
-    game = _make_game(tmp_path)
-    assert game._preset_idx == 1  # MEDIUM default
-    game.handle_event(_UP)
-    assert game._preset_idx == 0  # EASY
-    game.handle_event(_DOWN)
-    assert game._preset_idx == 1  # MEDIUM
-    game.handle_event(_DOWN)
-    assert game._preset_idx == 2  # HARD
-    game.handle_event(_DOWN)
-    assert game._preset_idx == 2  # clamps at max
-
-
-def test_space_advances_to_instructions(tmp_path: Path) -> None:
-    from cognitive_data_arcade.games.stroop.game import _Phase
-
-    game = _make_game(tmp_path)
-    game.handle_event(_SPACE)
-    assert game._phase == _Phase.INSTRUCTIONS
 
 
 def test_correct_trial_increments_count(tmp_path: Path) -> None:
@@ -226,22 +193,116 @@ def test_key_to_color_filtered_for_num_colors(tmp_path: Path) -> None:
     assert pygame.K_y not in game._key_to_color
 
 
-def test_key_to_color_updates_after_preset_change(tmp_path: Path) -> None:
-    """_key_to_color must reflect the confirmed preset, not the initial config."""
-    from cognitive_data_arcade.games.stroop.config import HARD
+class _BlackFill(pygame.Surface):
+    """A canvas whose full-screen fill is always black.
+
+    The background colour changes with the restyle and anti-aliased word edges blend
+    with it, so the stimulus is compared on a fixed black background.
+    """
+
+    def fill(self, color, rect=None, special_flags=0):  # type: ignore[no-untyped-def, override]
+        return super().fill((0, 0, 0) if rect is None else color, rect, special_flags)
+
+
+def test_stimulus_pixels_are_unchanged(tmp_path: Path) -> None:
+    """The word stimulus keeps its font, size, ink colour and position (rule P7)."""
+    from cognitive_data_arcade.engine.fonts import get_font_px
+    from cognitive_data_arcade.games.stroop.config import COLORS
+    from cognitive_data_arcade.games.stroop.game import _Stimulus
+
+    pygame.init()
+    game = _make_game(tmp_path)
+    _advance_to_stimulus(game)
+    _, _, red_rgb, red_key = next(c for c in COLORS if c[1] == "red")
+    game._current_stimulus = _Stimulus("NIEBIESKI", "red", red_rgb, red_key, "incongruent", "blue")
+    shown = _BlackFill((1024, 768))
+    game.draw(shown)
+
+    expected = pygame.Surface((1024, 768))
+    expected.fill((0, 0, 0))
+    word = get_font_px(67, "semibold").render("NIEBIESKI", True, (231, 76, 60))
+    expected.blit(word, (512 - word.get_width() // 2, 768 // 2 - 60))
+    rect = pygame.Rect(0, 0, 600, 110)
+    rect.center = (512, 768 // 2 - 60 + 40)
+    assert pygame.image.tobytes(shown.subsurface(rect), "RGB") == pygame.image.tobytes(
+        expected.subsurface(rect), "RGB"
+    )
+
+
+def _game_at_stimulus(tmp_path: Path, config: StroopConfig) -> StroopGame:
+    """A game showing the neutral "XXXXX" stimulus in the first colour, at *config*'s level."""
+    from cognitive_data_arcade.games.stroop.game import _Phase, _Stimulus
 
     pm = ProfileManager(tmp_path / "profile.json")
     pm.load()
-    # Start with HARD as the initial config (4 colors → all 4 keys)
-    game = StroopGame(HARD, pm, PL, "p1", "s1", tmp_path / "s.csv")
-    assert pygame.K_b in game._key_to_color  # HARD has 4 colors initially
+    game = StroopGame(config, pm, PL, "p", "s", tmp_path / "s.csv")
+    _, name, rgb, key = COLORS[0]
+    game._current_stimulus = _Stimulus("XXXXX", name, rgb, key, "neutral", "none")
+    game._phase = _Phase.STIMULUS
+    return game
 
-    # Navigate to EASY (index 0) and confirm — presets are [EASY, MEDIUM, HARD]
-    game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_UP, mod=0, unicode=""))
-    game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_UP, mod=0, unicode=""))
-    game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=0, unicode="\r"))
-    # _config is now EASY (num_colors=2) → only R and G
-    assert pygame.K_r in game._key_to_color
-    assert pygame.K_g in game._key_to_color
-    assert pygame.K_b not in game._key_to_color
-    assert pygame.K_y not in game._key_to_color
+
+def test_game_starts_at_instructions_with_the_chosen_level(tmp_path: Path) -> None:
+    from cognitive_data_arcade.games.stroop.game import _Phase
+
+    pm = ProfileManager(tmp_path / "profile.json")
+    pm.load()
+    game = StroopGame(EASY, pm, PL, "p", "s", tmp_path / "s.csv")
+    assert game._phase == _Phase.INSTRUCTIONS and game._config.num_colors == 2
+    game.handle_event(_SPACE)
+    assert game._phase == _Phase.COUNTDOWN and game._config.num_colors == 2
+
+
+@pytest.mark.parametrize("config", [EASY, MEDIUM, HARD], ids=["2", "3", "4"])
+def test_key_band_lies_inside_the_canvas(tmp_path: Path, config: StroopConfig) -> None:
+    from cognitive_data_arcade.games.stroop.game import _COLOR_TO_RESPONSE
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    pygame.init()
+    with _patched():
+        game = _game_at_stimulus(tmp_path, config)
+        canvas = TracingCanvas(CANVAS_SIZE)
+        game.draw(canvas)
+    screen = pygame.Rect(0, 0, *CANVAS_SIZE)
+    active = COLORS[: config.num_colors]
+    assert set(game._color_rects) == {_COLOR_TO_RESPONSE[name] for _, name, _, _ in active}
+    for word, name, _, _ in active:
+        rect = game._color_rects[_COLOR_TO_RESPONSE[name]]
+        assert screen.contains(rect) and rect.h >= 56
+        drawn = [b for b in canvas.blits if b.text == word]
+        assert drawn and all(rect.contains(pygame.Rect(b.rect)) for b in drawn)
+
+
+def test_click_on_the_drawn_key_band_answers_that_colour(tmp_path: Path) -> None:
+    from cognitive_data_arcade.games.stroop.game import _COLOR_TO_RESPONSE
+
+    pygame.init()
+    game = _make_game(tmp_path)
+    _advance_to_stimulus(game)
+    game.draw(pygame.Surface((1024, 768)))
+    rect = game._color_rects[_COLOR_TO_RESPONSE[game._current_stimulus.ink_name]]
+    game.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center))
+    assert game._records[0].correct is True
+
+
+def test_feedback_draws_a_mark(tmp_path: Path) -> None:
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    pygame.init()
+    with _patched():
+        game = _make_game(tmp_path)
+        _advance_to_stimulus(game)
+        keys = [pygame.K_r, pygame.K_g, pygame.K_b, pygame.K_y]
+        wrong = next(k for k in keys if k != game._current_stimulus.expected_key)
+        game.handle_event(pygame.event.Event(pygame.KEYDOWN, key=wrong, mod=0, unicode=""))
+        canvas = TracingCanvas(CANVAS_SIZE)
+        game.draw(canvas)
+    r = game._mark_rect
+    pixels = {
+        tuple(canvas.get_at((x, y)))[:3]
+        for x in range(r.left, r.right)
+        for y in range(r.top, r.bottom)
+    }
+    assert colors.ERROR in pixels
+    rt = [b for b in canvas.blits if b.text.endswith(" ms")]
+    assert rt and all(tuple(b.color)[:3] == colors.TEXT for b in rt)

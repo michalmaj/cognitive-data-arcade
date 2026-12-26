@@ -129,3 +129,43 @@ def test_enter_on_session_sets_done(tmp_path: Path) -> None:
     )
     assert picker.is_done()
     assert isinstance(picker.next_scene(), StroopAnalysisScene)
+
+
+_DOWN = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN, mod=0, unicode="")
+
+
+def _many_sessions(tmp_path: Path, n: int = 13) -> StroopSessionPickerScene:
+    sd = tmp_path / "stroop"
+    sd.mkdir()
+    for i in range(n):
+        _make_stroop_csv(sd / f"s{i:02d}.csv")
+    return _make_picker(tmp_path, sd)
+
+
+def test_selected_row_stays_visible_with_many_sessions(tmp_path: Path) -> None:
+    from cognitive_data_arcade.ui.session_list import LIST_BOTTOM, LIST_TOP, row_rect
+
+    pygame.init()
+    picker = _many_sessions(tmp_path)
+    for _ in range(12):
+        picker.handle_event(_DOWN)
+    picker.draw(pygame.Surface((1024, 768)))
+    assert picker._selected == 12
+    r = row_rect(picker._selected - picker._first)
+    assert r.top >= LIST_TOP and r.bottom <= LIST_BOTTOM
+
+
+def test_click_hits_the_drawn_row_after_scrolling(tmp_path: Path) -> None:
+    from cognitive_data_arcade.ui.session_list import capacity, row_rect
+    from cognitive_data_arcade.ui.stroop_analysis_scene import StroopAnalysisScene
+
+    pygame.init()
+    picker = _many_sessions(tmp_path)
+    for _ in range(12):
+        picker.handle_event(_DOWN)
+    picker.draw(pygame.Surface((1024, 768)))
+    picker.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=row_rect(0).center)
+    )
+    assert picker._selected == 13 - capacity()
+    assert isinstance(picker.next_scene(), StroopAnalysisScene)

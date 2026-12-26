@@ -23,6 +23,7 @@ _POLISHED = (
     "event_log_detective",
     "data_cleaning",
     "eda",
+    "stroop",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (
@@ -35,6 +36,10 @@ _POLISHED_UI: tuple[str, ...] = (
     "module_complete_scene.py",
     "quiz_scene.py",
     "reflection_scene.py",
+    "session_list.py",
+    "stroop_analysis_scene.py",
+    "stroop_level_scene.py",
+    "stroop_session_picker.py",
 )
 _TARGETS = tuple(f"games/{pkg}" for pkg in _POLISHED) + tuple(f"ui/{f}" for f in _POLISHED_UI)
 _LEGACY = {"BG", "WHITE", "DIM", "ORANGE", "GREEN", "RED", "BLUE", "YELLOW", "CYAN", "PURPLE"}

@@ -430,13 +430,29 @@ _POLISHED_GAME_SCREENS = {
         "eda-help",
         "eda-summary",
     ),
+    "stroop": (
+        "stroop-level",
+        "stroop-instructions",
+        "stroop-countdown",
+        "stroop-iti",
+        "stroop-stimulus",
+        "stroop-stimulus-hard",
+        "stroop-feedback",
+        "stroop-wrong",
+        "stroop-too-slow",
+        "stroop-break",
+        "stroop-picker",
+        "stroop-picker-many",
+        "stroop-picker-empty",
+        "stroop-analysis",
+    ),
 }
 
-# Batch-2 games have an English UI too: their frames are checked in English as well.
+# Batch-2 and batch-3 games have an English UI too: their frames are checked in English.
 _POLISHED_GAME_SCREENS_EN = {
     game: slugs
     for game, slugs in _POLISHED_GAME_SCREENS.items()
-    if all(slug in _BATCH2_EN_SLUGS for slug in slugs)
+    if all(slug in (*_BATCH2_EN_SLUGS, *_BATCH3_EN_SLUGS) for slug in slugs)
 }
 
 

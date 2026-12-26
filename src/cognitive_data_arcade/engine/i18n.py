@@ -84,20 +84,34 @@ class Strings:
     # Stroop Challenge
     stroop_title: str
     stroop_instructions: str
-    stroop_pick_preset: str
-    stroop_difficulty_easy: str
-    stroop_difficulty_medium: str
-    stroop_difficulty_hard: str
     stroop_hint_ink: str
     flanker_hint_keys: str
     gono_hint_keys: str
     stroop_too_slow: str
-    stroop_analysis_title: str
     label_facilitation: str
     label_interference: str
     label_stroop_effect: str
     stroop_picker_title: str
     stroop_picker_no_sessions: str
+    # Shared by the module-2 games: start / continue key hints, break screens
+    start_key_hint: tuple[str, str]
+    continue_key_hint: tuple[str, str]
+    # Session lists (Reaction Time and Stroop pickers)
+    session_list_key_hints: tuple[tuple[str, str], ...]
+    col_date: str
+    col_mean_rt: str
+    col_accuracy: str
+    col_distribution: str
+    # Analysis screens (shared layout)
+    analysis_eyebrow_fmt: str
+    analysis_session_title: str
+    analysis_key_hints: tuple[tuple[str | tuple[str, ...], str], ...]
+    cond_congruent: str
+    cond_neutral: str
+    cond_incongruent: str
+    stat_mean_rt_of: str
+    stat_accuracy_of: str
+    chart_mean_rt_axis: str
     # Pause menu
     pause_title: str
     pause_restart: str
@@ -293,26 +307,37 @@ EN = Strings(
     stroop_title="Stroop Challenge",
     stroop_instructions=(
         "A word will appear in coloured ink.\n"
-        "Press the key matching the INK COLOUR - ignore what the word says.\n"
+        "Press the key matching the INK COLOUR — ignore what the word says.\n"
         "\n"
         "Active colour keys are shown at the bottom of the screen.\n"
         "\n"
         "Press Space to start."
     ),
-    stroop_pick_preset="Choose difficulty",
-    stroop_difficulty_easy="2 colors",
-    stroop_difficulty_medium="3 colors",
-    stroop_difficulty_hard="4 colors",
-    stroop_hint_ink="Name the INK colour - ignore the word",
+    stroop_hint_ink="Name the INK colour — ignore the word",
     flanker_hint_keys="← / → — respond",
     gono_hint_keys="Space — GO  /  no key — NO-GO",
     stroop_too_slow="Too slow",
-    stroop_analysis_title="Stroop Effect Analysis",
     label_facilitation="Facilitation",
     label_interference="Interference",
-    label_stroop_effect="Stroop Effect",
-    stroop_picker_title="Select Stroop Session",
-    stroop_picker_no_sessions="No sessions yet - play Stroop first",
+    label_stroop_effect="Stroop effect",
+    stroop_picker_title="Choose a Stroop session",
+    stroop_picker_no_sessions="No sessions yet — play Stroop first",
+    start_key_hint=("Space", "start"),
+    continue_key_hint=("Space", "continue"),
+    session_list_key_hints=(("↑↓", "select"), ("Enter", "analysis"), ("Esc", "menu")),
+    col_date="Date",
+    col_mean_rt="Mean RT",
+    col_accuracy="Accuracy",
+    col_distribution="Distribution",
+    analysis_eyebrow_fmt="Lesson {num} · {game}",
+    analysis_session_title="Session analysis",
+    analysis_key_hints=(("Esc", "back"), ((), "or click")),
+    cond_congruent="congruent",
+    cond_neutral="neutral",
+    cond_incongruent="incongruent",
+    stat_mean_rt_of="Mean RT — {cond}",
+    stat_accuracy_of="Accuracy — {cond}",
+    chart_mean_rt_axis="Mean RT (ms)",
     pause_title="PAUSED",
     pause_restart="Restart",
     pause_how_to_play="How to play",
@@ -516,26 +541,37 @@ PL = Strings(
     stroop_title="Wyzwanie Stroopa",
     stroop_instructions=(
         "Słowo pojawi się w kolorowym tuszu.\n"
-        "Naciśnij klawisz koloru TUSZU - ignoruj znaczenie słowa.\n"
+        "Naciśnij klawisz koloru TUSZU — ignoruj znaczenie słowa.\n"
         "\n"
         "Aktywne klawisze kolorów widoczne są na dole ekranu.\n"
         "\n"
         "Naciśnij Spację, aby zacząć."
     ),
-    stroop_pick_preset="Wybierz poziom",
-    stroop_difficulty_easy="2 kolory",
-    stroop_difficulty_medium="3 kolory",
-    stroop_difficulty_hard="4 kolory",
-    stroop_hint_ink="Nazwij kolor TUSZU - ignoruj słowo",
+    stroop_hint_ink="Nazwij kolor TUSZU — ignoruj słowo",
     flanker_hint_keys="← / → — odpowiedź",
     gono_hint_keys="Spacja — GO  /  brak reakcji — NO-GO",
     stroop_too_slow="Za wolno",
-    stroop_analysis_title="Analiza Efektu Stroopa",
     label_facilitation="Facylitacja",
     label_interference="Interferencja",
     label_stroop_effect="Efekt Stroopa",
-    stroop_picker_title="Wybierz Sesję Stroopa",
-    stroop_picker_no_sessions="Brak sesji - najpierw zagraj w Stroop",
+    stroop_picker_title="Wybierz sesję Stroopa",
+    stroop_picker_no_sessions="Brak sesji — najpierw zagraj w Stroopa",
+    start_key_hint=("Spacja", "zacznij"),
+    continue_key_hint=("Spacja", "kontynuuj"),
+    session_list_key_hints=(("↑↓", "wybierz"), ("Enter", "analiza"), ("Esc", "menu")),
+    col_date="Data",
+    col_mean_rt="Śr. czas",
+    col_accuracy="Dokładność",
+    col_distribution="Rozkład",
+    analysis_eyebrow_fmt="Lekcja {num} · {game}",
+    analysis_session_title="Analiza sesji",
+    analysis_key_hints=(("Esc", "wróć"), ((), "lub kliknij")),
+    cond_congruent="zgodne",
+    cond_neutral="neutralne",
+    cond_incongruent="niezgodne",
+    stat_mean_rt_of="Śr. czas — {cond}",
+    stat_accuracy_of="Dokładność — {cond}",
+    chart_mean_rt_axis="Średni czas reakcji (ms)",
     pause_title="PAUZA",
     pause_restart="Restart",
     pause_how_to_play="Jak grać",

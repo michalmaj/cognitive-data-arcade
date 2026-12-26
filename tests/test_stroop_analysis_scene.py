@@ -92,3 +92,27 @@ def test_mouse_click_sets_done() -> None:
     scene = _make_scene()
     scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(400, 300)))
     assert scene.is_done()
+
+
+def test_analysis_tiles_are_polish() -> None:
+    from cognitive_data_arcade.engine.i18n import PL
+
+    pygame.init()
+    scene = StroopAnalysisScene(pygame.Surface((10, 10)), _STATS, PL, _DummyScene())
+    tiles = scene._tiles()
+    assert [t.label for t in tiles] == [
+        "Śr. czas — zgodne",
+        "Śr. czas — neutralne",
+        "Śr. czas — niezgodne",
+        "Facylitacja",
+        "Interferencja",
+        "Efekt Stroopa",
+    ]
+    assert [t.key for t in tiles] == [False] * 5 + [True]
+    assert tiles[0].value == "265 ms" and tiles[-1].value == "+150 ms"
+
+
+def test_missing_stats_show_a_dash() -> None:
+    pygame.init()
+    scene = StroopAnalysisScene(pygame.Surface((10, 10)), _NAN_STATS, EN, _DummyScene())
+    assert all(t.value == "—" for t in scene._tiles())

@@ -137,7 +137,13 @@ def chart_colors(n: int) -> tuple[str, ...]:
 
 
 def render_chart(fig: Figure) -> pygame.Surface:
-    """Style every axis of *fig* with the app tokens and render it at CHART_SIZE."""
+    """Style every axis of *fig* with the app tokens and render it at CHART_SIZE.
+
+    The builders lay the figure out for their own figsize; it is laid out again at the
+    chart size so the margins fit the card.
+    """
     for ax in fig.axes:
         style_axes(ax)
+    fig.set_size_inches(CHART_SIZE[0] / fig.dpi, CHART_SIZE[1] / fig.dpi)
+    fig.tight_layout()
     return figure_to_surface(fig, CHART_SIZE)

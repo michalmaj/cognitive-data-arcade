@@ -101,3 +101,36 @@ def test_draw_without_crash():
     scene = _make_scene()
     surface = pygame.Surface((1024, 768))
     scene.draw(surface)
+
+
+def _click(pos):
+    return pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos)
+
+
+def test_play_button_click_starts_the_game():
+    from cognitive_data_arcade.ui.level_picker import play_button_rect
+    from cognitive_data_arcade.ui.stroop_level_scene import _ROW_Y
+
+    scene = _make_scene()
+    scene.draw(pygame.Surface((1024, 768)))
+    scene.handle_event(_click(play_button_rect(_ROW_Y, EN.level_play).center))
+    assert scene.is_done()
+    assert isinstance(scene.next_scene(), HowToPlayScene)
+
+
+def test_chosen_level_reaches_the_game():
+    from cognitive_data_arcade.games.stroop.config import EASY
+
+    scene = _make_scene()
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_LEFT, mod=0, unicode=""))
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=0, unicode=""))
+    game = scene.next_scene()._back_scene._inner
+    assert game._config == EASY
+
+
+def test_click_on_a_tile_only_selects_it():
+    from cognitive_data_arcade.ui.stroop_level_scene import _ROW_Y, _tile_rect
+
+    scene = _make_scene()
+    scene.handle_event(_click(_tile_rect(2, _ROW_Y).center))
+    assert scene._diff_idx == 2 and not scene.is_done()

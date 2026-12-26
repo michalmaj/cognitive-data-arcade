@@ -60,3 +60,23 @@ def test_number_formats() -> None:
     assert fmt_signed_ms(nan) == "—"
     assert fmt_pct(0.9) == "90%" and fmt_pct(nan) == "—"
     assert fmt_num(0.876) == "0.88" and fmt_num(nan) == "—"
+
+
+def test_render_chart_lays_the_figure_out_at_the_chart_size() -> None:
+    """Margins are computed for the final size, not the builder's figsize."""
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    from cognitive_data_arcade.ui.analysis_layout import render_chart
+
+    pygame.init()
+    fig = Figure(figsize=(7.0, 4.5))
+    FigureCanvasAgg(fig)
+    ax = fig.add_subplot(111)
+    ax.bar(["a", "b"], [1, 2])
+    ax.set_xlabel("x")
+    ax.set_title("t")
+    fig.tight_layout()
+    chart = render_chart(fig)
+    assert chart.get_size() == CHART_SIZE
+    assert ax.get_position().y0 * CHART_SIZE[1] < 66
