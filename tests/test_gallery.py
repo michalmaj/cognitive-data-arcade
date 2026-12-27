@@ -508,6 +508,7 @@ _POLISHED_GAME_SCREENS = {
         "dash-mini-flanker",
         "dash-mini-gono",
     ),
+    "distribution_playground": ("dp-a", "dp-b", "dp-b-given-up", "dp-c", "dp-summary"),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.

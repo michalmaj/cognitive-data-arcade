@@ -90,3 +90,8 @@ def summary_lines(elapsed_ms: int, visited: int) -> list[str]:
         f"Czas sesji: {seconds // 60} min {seconds % 60} s",
         f"Odwiedzone fazy: {visited} / {len(_LETTERS)}",
     ]
+
+
+def release_event() -> pygame.event.Event:
+    """A motion with no button held: sent to the phase being closed, it ends any drag."""
+    return pygame.event.Event(pygame.MOUSEMOTION, pos=(-1, -1), rel=(0, 0), buttons=(0,) * 3)

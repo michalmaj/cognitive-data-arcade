@@ -29,6 +29,7 @@ _POLISHED = (
     "nback",
     "visual_search",
     "cognitive_dashboard",
+    "distribution_playground",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (
@@ -39,6 +40,7 @@ _POLISHED_UI: tuple[str, ...] = (
     "flanker_level_scene.py",
     "gono_analysis_scene.py",
     "gono_level_scene.py",
+    "lab_panel.py",
     "level_picker.py",
     "session_summary.py",
     "act_intro_scene.py",
