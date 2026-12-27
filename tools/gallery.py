@@ -398,6 +398,7 @@ def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         *_batch1_entries(),
         *_batch2_entries(),
         *_batch3_entries(),
+        *_batch4_entries(),
     ]
     for lesson in LESSONS:
 
@@ -1302,6 +1303,102 @@ def _batch3_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("dash-mini-stroop", mini(mini_tasks.MiniStroopScene), one),
         ("dash-mini-flanker", mini(mini_tasks.MiniFlankerScene), one),
         ("dash-mini-gono", mini(mini_tasks.MiniGoNoGoScene), one),
+    ]
+
+
+# ── Batch 4: module 3 ("Statystyka"), the four lab games ──
+
+# The lab games are Polish-only in-game.
+_BATCH4_SLUGS = (
+    "dp-a",
+    "dp-b",
+    "dp-b-given-up",
+    "dp-c",
+    "dp-summary",
+    "ct-a",
+    "ct-a-popup",
+    "ct-b",
+    "ct-b-answered",
+    "ct-c",
+    "ct-summary",
+    "ha-a",
+    "ha-a-scrolled",
+    "ha-b",
+    "ha-b-run",
+    "ha-c",
+    "ha-c-popup",
+    "ha-summary",
+    "ps-a",
+    "ps-b",
+    "ps-b-confirmed",
+    "ps-c",
+    "ps-summary",
+)
+
+
+def _lab_phase(scene: Any, idx: int) -> Any:
+    """The phase object at 0-based ``idx``, whichever phase attribute the scene keeps."""
+    return scene._phases[idx]
+
+
+def _open_popup(phase: Any) -> None:
+    """Right-click the centre of the phase's first registered explanation rect."""
+    rect = phase._popup._entries[0][0]
+    phase._popup.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=3, pos=rect.center))
+
+
+def _batch4_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
+    """Every phase of module 3's lab games, a few deeper states and each summary."""
+    from cognitive_data_arcade.games.correlation_trap.scene import CorrelationTrapScene
+    from cognitive_data_arcade.games.distribution_playground.scene import (
+        DistributionPlaygroundScene,
+    )
+    from cognitive_data_arcade.games.hypothesis_arena.scene import HypothesisArenaScene
+    from cognitive_data_arcade.games.prediction_slider.scene import PredictionSliderScene
+
+    k = pygame
+    one: tuple[int | None, ...] = (None,)
+
+    def lab(cls: Any, phase: int = 0, setup: Callable[[Any], None] | None = None) -> SceneFactory:
+        def make(pm: object, s: object) -> object:
+            scene = cls(pm, s)
+            for _ in range(phase):
+                scene.handle_event(_key_event(k.K_RIGHT))
+            if setup is not None:
+                setup(_lab_phase(scene, phase))
+            return scene
+
+        return make
+
+    def scroll_to_end(ph: Any) -> None:
+        ph._scroll_y = ph._max_scroll()
+
+    dp, ct = DistributionPlaygroundScene, CorrelationTrapScene
+    ha, ps = HypothesisArenaScene, PredictionSliderScene
+    return [
+        ("dp-a", lab(dp), one),
+        ("dp-b", lab(dp, 1), one),
+        ("dp-b-given-up", lab(dp, 1, lambda ph: ph.give_up()), one),
+        ("dp-c", lab(dp, 2), one),
+        ("dp-summary", lab(dp), (None, k.K_q)),
+        ("ct-a", lab(ct), one),
+        ("ct-a-popup", lab(ct, 0, _open_popup), one),
+        ("ct-b", lab(ct, 1), one),
+        ("ct-b-answered", lab(ct, 1, lambda ph: ph._answer(True)), one),
+        ("ct-c", lab(ct, 2), one),
+        ("ct-summary", lab(ct), (None, k.K_q)),
+        ("ha-a", lab(ha), one),
+        ("ha-a-scrolled", lab(ha, 0, scroll_to_end), one),
+        ("ha-b", lab(ha, 1), one),
+        ("ha-b-run", lab(ha, 1, lambda ph: ph._run_experiment()), one),
+        ("ha-c", lab(ha, 2), one),
+        ("ha-c-popup", lab(ha, 2, _open_popup), one),
+        ("ha-summary", lab(ha), (None, k.K_q)),
+        ("ps-a", lab(ps), one),
+        ("ps-b", lab(ps, 1), one),
+        ("ps-b-confirmed", lab(ps, 1, lambda ph: ph._confirm()), one),
+        ("ps-c", lab(ps, 2), one),
+        ("ps-summary", lab(ps), (None, k.K_q)),
     ]
 
 
