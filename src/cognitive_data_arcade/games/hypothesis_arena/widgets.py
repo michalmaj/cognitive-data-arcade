@@ -2,23 +2,18 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BLUE as _BLUE,
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
+from cognitive_data_arcade.ui.widgets import (
+    SLIDER_TRACK_OFFSET,
+    draw_segmented,
+    draw_slider,
+    segmented_layout,
 )
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
 
-_BLUE_DARK = (26, 58, 90)
-_TRACK = (42, 42, 80)
-_PANEL = (18, 18, 42)
+_LABEL_PX = 13
+_LABEL_GAP = 20  # from the "Alfa" label's top to the segmented track
+_MINUS = "−"
 
 
 class _FloatSlider:
@@ -53,7 +48,7 @@ class _FloatSlider:
         return self._x + round(ratio * self._w)
 
     def _track_y(self) -> int:
-        return self._y + 26
+        return self._y + SLIDER_TRACK_OFFSET
 
     def _set_from_pixel(self, px: int) -> None:
         ratio = (px - self._x) / max(1, self._w)
@@ -80,31 +75,25 @@ class _FloatSlider:
         self._set_from_pixel(pos[0])
         return self._value != old
 
+    def value_text(self) -> str:
+        return format(self._value, self._fmt).replace("-", _MINUS)
+
     def draw(self, surface: pygame.Surface) -> None:
-        font_lbl = get_font(16)
-        font_val = get_font(18)
-        surface.blit(font_lbl.render(self._label, True, _DIM), (self._x, self._y))
-        val_str = format(self._value, self._fmt)
-        vw = font_val.size(val_str)[0]
-        surface.blit(font_val.render(val_str, True, _WHITE), (self._x + self._w - vw, self._y))
-        ty = self._track_y()
-        pygame.draw.rect(surface, _TRACK, (self._x, ty - 2, self._w, 4), border_radius=2)
-        tx = self._thumb_x()
-        filled = max(0, tx - self._x)
-        if filled > 0:
-            pygame.draw.rect(surface, _ORANGE, (self._x, ty - 2, filled, 4), border_radius=2)
-        pygame.draw.circle(surface, _ORANGE, (tx, ty), 8)
+        frac = (self._value - self._min) / max(1e-9, self._max - self._min)
+        draw_slider(surface, (self._x, self._y), self._w, frac, self._label, self.value_text())
 
 
 class _AlphaButtons:
+    """The alfa choice: a "Alfa" label over segmented 0.01 / 0.05 / 0.1 tabs."""
+
     _ALPHAS = [0.01, 0.05, 0.10]
 
-    def __init__(self, x: int, y: int, w_each: int, h: int) -> None:
+    def __init__(self, x: int, y: int) -> None:
         self._x, self._y = x, y
-        self._w, self._h = w_each, h
         self._selected = 1  # default: 0.05
-        gap = 6
-        self.rect = pygame.Rect(x - 4, y - 4, len(self._ALPHAS) * (w_each + gap) + 8, h + 8)
+        self._labels = [f"{a:g}" for a in self._ALPHAS]
+        self.track, self.segments = segmented_layout(self._labels, (x, y + _LABEL_GAP))
+        self.rect = pygame.Rect(x, y, self.track.w, self.track.bottom - y)
 
     @property
     def value(self) -> float:
@@ -113,30 +102,13 @@ class _AlphaButtons:
     def handle_event(self, event: pygame.event.Event) -> bool:
         if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
             return False
-        gap = 6
-        for i in range(len(self._ALPHAS)):
-            bx = self._x + i * (self._w + gap)
-            btn = pygame.Rect(bx, self._y, self._w, self._h)
-            if btn.collidepoint(event.pos) and self._selected != i:
+        for i, seg in enumerate(self.segments):
+            if seg.collidepoint(event.pos) and self._selected != i:
                 self._selected = i
                 return True
         return False
 
     def draw(self, surface: pygame.Surface) -> None:
-        font = get_font(16)
-        gap = 6
-        lbl_surf = font.render("Alpha", True, _DIM)
-        surface.blit(lbl_surf, (self._x, self._y - 22))
-        for i, alpha in enumerate(self._ALPHAS):
-            bx = self._x + i * (self._w + gap)
-            btn = pygame.Rect(bx, self._y, self._w, self._h)
-            selected = i == self._selected
-            bg = _BLUE_DARK if selected else _PANEL
-            border = _BLUE if selected else _TRACK
-            bw = 2 if selected else 1
-            pygame.draw.rect(surface, bg, btn, border_radius=3)
-            pygame.draw.rect(surface, border, btn, bw, border_radius=3)
-            color = _BLUE if selected else _DIM
-            txt = font.render(str(alpha), True, color)
-            tw, th = font.size(str(alpha))
-            surface.blit(txt, (bx + (self._w - tw) // 2, self._y + (self._h - th) // 2))
+        label = get_font_px(_LABEL_PX, "medium").render("Alfa", True, colors.TEXT_2)
+        surface.blit(label, (self._x, self._y))
+        draw_segmented(surface, self.track, self.segments, self._labels, self._selected)

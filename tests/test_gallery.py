@@ -510,6 +510,15 @@ _POLISHED_GAME_SCREENS = {
     ),
     "distribution_playground": ("dp-a", "dp-b", "dp-b-given-up", "dp-c", "dp-summary"),
     "correlation_trap": ("ct-a", "ct-a-popup", "ct-b", "ct-b-answered", "ct-c", "ct-summary"),
+    "hypothesis_arena": (
+        "ha-a",
+        "ha-a-scrolled",
+        "ha-b",
+        "ha-b-run",
+        "ha-c",
+        "ha-c-popup",
+        "ha-summary",
+    ),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.

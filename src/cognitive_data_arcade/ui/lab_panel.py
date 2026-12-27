@@ -87,6 +87,34 @@ def draw_footer(surface: pygame.Surface, center_x: int, items: Sequence[KeyItem]
     draw_key_hints(surface, (center_x, FOOTER_Y), items)
 
 
+def scroll_thumb(
+    track: pygame.Rect, view_h: int, content_h: int, scroll: int
+) -> pygame.Rect | None:
+    """The scrollbar thumb inside *track* for a *view_h* window on *content_h* of content.
+
+    None when everything fits. The thumb touches the track's top at scroll 0 and its
+    bottom at the end.
+    """
+    max_scroll = content_h - view_h
+    if max_scroll <= 0:
+        return None
+    thumb_h = max(24, track.h * view_h // content_h)
+    top = track.top + round((track.h - thumb_h) * min(max(scroll, 0), max_scroll) / max_scroll)
+    return pygame.Rect(track.x, top, track.w, thumb_h)
+
+
+def draw_scrollbar(
+    surface: pygame.Surface, track: pygame.Rect, view_h: int, content_h: int, scroll: int
+) -> None:
+    """A SURFACE_2 track with a TEXT_3 thumb; nothing when the content fits."""
+    thumb = scroll_thumb(track, view_h, content_h, scroll)
+    if thumb is None:
+        return
+    radius = track.w // 2
+    pygame.draw.rect(surface, colors.SURFACE_2, track, border_radius=radius)
+    pygame.draw.rect(surface, colors.TEXT_3, thumb, border_radius=radius)
+
+
 def fmt_signed(value: float, digits: int = 1, suffix: str = "") -> str:
     """A number with its sign, a typographic minus and *suffix*: "+0.4 ms", "−1.25"."""
     text = f"{abs(value):.{digits}f}"

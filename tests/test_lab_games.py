@@ -30,6 +30,12 @@ _GAMES: list[tuple[str, str, str, tuple[str, ...]]] = [
         "Correlation Trap",
         ("Eksploracja", "Detekcja", "Sandbox"),
     ),
+    (
+        "cognitive_data_arcade.games.hypothesis_arena.scene",
+        "HypothesisArenaScene",
+        "Hypothesis Arena",
+        ("Eksploracja", "Eksperyment", "Sandbox"),
+    ),
 ]
 _IDS = [g[2] for g in _GAMES]
 
