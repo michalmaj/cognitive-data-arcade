@@ -402,3 +402,34 @@ def test_overlay_footer_hint_is_readable(key: int) -> None:
         key=sum,
     )
     assert colors.contrast_ratio(brightest, colors.CANVAS) >= 4.5
+
+
+def test_eda_slider_pixels_unchanged_by_draw_slider() -> None:
+    """Characterisation: the EDA slider looks exactly as before the shared helper."""
+    from cognitive_data_arcade.engine import colors
+    from cognitive_data_arcade.engine.fonts import get_font_px
+    from cognitive_data_arcade.games.eda.ui_controls import _SLIDER_SPECS
+    from tests.stimulus_pixels import region_bytes
+
+    spec = _SLIDER_SPECS[0]
+    x, y, w = 30, 80, 280
+    slider = Slider(spec, x, y, w)
+    slider.focused = True
+    drawn = pygame.Surface((420, 160))
+    drawn.fill(colors.CANVAS)
+    slider.draw(drawn)
+
+    ref = pygame.Surface((420, 160))
+    ref.fill(colors.CANVAS)
+    ref.blit(get_font_px(13, "medium").render(spec.label, True, colors.TEXT_2), (x, y))
+    ty = y + 28
+    pygame.draw.rect(ref, colors.SURFACE_2, (x, ty - 2, w, 4), border_radius=2)
+    ratio = (spec.default - spec.min_val) / max(1, spec.max_val - spec.min_val)
+    tx = x + round(ratio * w)
+    pygame.draw.rect(ref, colors.ACCENT, (x, ty - 2, tx - x, 4), border_radius=2)
+    pygame.draw.circle(ref, colors.ACCENT, (tx, ty), 8)
+    value = get_font_px(15).render(str(spec.default), True, colors.TEXT)
+    ref.blit(value, (x + w + 12, ty - value.get_height() // 2))
+
+    area = pygame.Rect(0, 0, 420, 160)
+    assert region_bytes(drawn, area) == region_bytes(ref, area)

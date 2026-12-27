@@ -7,7 +7,7 @@ import pygame
 
 from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.fonts import get_font_px
-from cognitive_data_arcade.ui.widgets import button_size, draw_button
+from cognitive_data_arcade.ui.widgets import button_size, draw_button, draw_slider
 
 _THUMB_R = 8
 _TRACK_H = 4
@@ -96,20 +96,16 @@ class Slider:
         return False
 
     def draw(self, surface: pygame.Surface) -> None:
-        font_lbl = get_font_px(_LABEL_PX, "medium")
-        surface.blit(font_lbl.render(self._spec.label, True, colors.TEXT_2), self.label_rect())
-        ty = self._track_y()
-        track = (self._x, ty - _TRACK_H // 2, self._w, _TRACK_H)
-        pygame.draw.rect(surface, colors.SURFACE_2, track, border_radius=2)
-        tx = self._thumb_x()
-        active = colors.ACCENT if self.focused else colors.TEXT_3
-        filled = max(0, tx - self._x)
-        if filled > 0:
-            fill = (self._x, ty - _TRACK_H // 2, filled, _TRACK_H)
-            pygame.draw.rect(surface, active, fill, border_radius=2)
-        pygame.draw.circle(surface, active, (tx, ty), _THUMB_R)
-        value = get_font_px(_VALUE_PX).render(self.value_text(), True, colors.TEXT)
-        surface.blit(value, (self._x + self._w + 12, ty - value.get_height() // 2))
+        ratio = (self._value - self._spec.min_val) / max(1, self._spec.max_val - self._spec.min_val)
+        draw_slider(
+            surface,
+            (self._x, self._y),
+            self._w,
+            ratio,
+            self._spec.label,
+            self.value_text(),
+            active=self.focused,
+        )
 
 
 _SLIDER_SPECS = [

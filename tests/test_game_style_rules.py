@@ -45,6 +45,7 @@ _POLISHED_UI: tuple[str, ...] = (
     "module_runner_scene.py",
     "nback_analysis_scene.py",
     "nback_level_scene.py",
+    "phase_bar.py",
     "module_complete_scene.py",
     "quiz_scene.py",
     "reflection_scene.py",
@@ -56,7 +57,13 @@ _POLISHED_UI: tuple[str, ...] = (
     "visual_search_analysis_scene.py",
     "visual_search_level_scene.py",
 )
-_TARGETS = tuple(f"games/{pkg}" for pkg in _POLISHED) + tuple(f"ui/{f}" for f in _POLISHED_UI)
+# Shared engine modules that draw on the shared look, by file name.
+_POLISHED_ENGINE: tuple[str, ...] = ("context_popup.py",)
+_TARGETS = (
+    tuple(f"games/{pkg}" for pkg in _POLISHED)
+    + tuple(f"ui/{f}" for f in _POLISHED_UI)
+    + tuple(f"engine/{f}" for f in _POLISHED_ENGINE)
+)
 _LEGACY = {"BG", "WHITE", "DIM", "ORANGE", "GREEN", "RED", "BLUE", "YELLOW", "CYAN", "PURPLE"}
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 _MIN_PX = 13

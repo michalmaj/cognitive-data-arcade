@@ -9,6 +9,7 @@ from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.ui.widgets import (
     BUTTON_H,
     KEYCAP_H,
+    SLIDER_TRACK_OFFSET,
     button_size,
     draw_button,
     draw_callout,
@@ -20,6 +21,7 @@ from cognitive_data_arcade.ui.widgets import (
     draw_mark,
     draw_mini_bar,
     draw_segmented,
+    draw_slider,
     draw_summary_panel,
     draw_tooltip,
     key_hint_size,
@@ -246,3 +248,18 @@ def test_trial_progress_without_trials_draws_only_the_track() -> None:
     surf = pygame.Surface((1024, 768))
     draw_trial_progress(surf, 0, 0, "")
     assert tuple(surf.get_at((0, 1)))[:3] == colors.SURFACE_2
+
+
+def test_draw_slider_puts_the_thumb_at_the_fraction() -> None:
+    surf = pygame.Surface((400, 100))
+    surf.fill(colors.CANVAS)
+    draw_slider(surf, (20, 10), 200, 0.5, "N", "50")
+    assert tuple(surf.get_at((120, 10 + SLIDER_TRACK_OFFSET)))[:3] == colors.ACCENT
+    assert tuple(surf.get_at((200, 10 + SLIDER_TRACK_OFFSET)))[:3] == colors.SURFACE_2
+
+
+def test_draw_slider_inactive_uses_text_3() -> None:
+    surf = pygame.Surface((400, 100))
+    surf.fill(colors.CANVAS)
+    draw_slider(surf, (20, 10), 200, 0.5, "N", "50", active=False)
+    assert tuple(surf.get_at((120, 10 + SLIDER_TRACK_OFFSET)))[:3] == colors.TEXT_3
