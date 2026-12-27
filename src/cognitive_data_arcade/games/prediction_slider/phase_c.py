@@ -109,6 +109,11 @@ class PhaseCScene(Scene):
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             self._dragging = False
         elif event.type == pygame.MOUSEMOTION and self._dragging:
+            if not event.buttons[0]:
+                # The release happened where this phase could not see it (in the phase
+                # bar, or after a phase switch): the drag is over, the point stays put.
+                self._dragging = False
+                return
             xd, yd = _p2d(event.pos[0], event.pos[1])
             self._out_x = float(np.clip(xd, _X_MIN + 0.1, _X_MAX - 0.1))
             self._out_y = float(np.clip(yd, _Y_MIN + 0.1, _Y_MAX - 0.1))

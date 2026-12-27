@@ -205,3 +205,47 @@ def test_prediction_sliders_sit_on_the_guide_lines(pm):
         col = sl._x - phase_b._CHART_RECT.x
         best = max(range(col - 12, col + 13), key=ink)
         assert abs(best - col) <= 1, (sl._x, best + phase_b._CHART_RECT.x)
+
+
+def _press_on_outlier(scene):
+    from cognitive_data_arcade.games.prediction_slider import phase_c
+    from cognitive_data_arcade.ui.phase_bar import BAR_H
+
+    phase = scene._phases[2]
+    ox, oy = phase_c._d2p(phase._out_x, phase._out_y)
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(ox, oy + BAR_H)))
+    assert phase._dragging
+    return phase
+
+
+def _motion(pos, held: bool):
+    buttons = (1, 0, 0) if held else (0, 0, 0)
+    return pygame.event.Event(pygame.MOUSEMOTION, pos=pos, rel=(0, 0), buttons=buttons)
+
+
+def test_outlier_drag_ends_on_a_phase_switch(pm):
+    from cognitive_data_arcade.games.prediction_slider.scene import PredictionSliderScene
+
+    scene = PredictionSliderScene(pm, PL)
+    scene.handle_event(_left())  # phase C
+    phase = _press_on_outlier(scene)
+    before = (phase._out_x, phase._out_y)
+    scene.handle_event(_right())
+    scene.handle_event(_left())
+    assert (phase._out_x, phase._out_y) == before
+    scene.handle_event(_motion((700, 500), held=False))
+    assert (phase._out_x, phase._out_y) == before
+    assert not phase._dragging
+
+
+def test_outlier_stops_after_a_release_in_the_bar(pm):
+    from cognitive_data_arcade.games.prediction_slider.scene import PredictionSliderScene
+
+    scene = PredictionSliderScene(pm, PL)
+    scene.handle_event(_left())  # phase C
+    phase = _press_on_outlier(scene)
+    scene.handle_event(_motion((640, 20), held=True))  # dragged up into the bar
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=(640, 20)))
+    dropped = (phase._out_x, phase._out_y)
+    scene.handle_event(_motion((700, 500), held=False))
+    assert (phase._out_x, phase._out_y) == dropped
