@@ -190,3 +190,20 @@ def test_answer_shows_a_mark(pm):
     }
     expected = colors.DONE if phase._scenario().is_causal else colors.ERROR
     assert expected in pixels
+
+
+@pytest.mark.parametrize(
+    "r", [-0.9, -0.6, -0.45, -0.3, -0.2, -0.05, 0.0, 0.05, 0.2, 0.29, 0.31, 0.45, 0.6, 0.9]
+)
+def test_strength_scale_agrees_with_the_strength_row(r):
+    from cognitive_data_arcade.games.correlation_trap.phase_a import _scale_index
+    from cognitive_data_arcade.games.correlation_trap.simulator import strength_label
+
+    label = strength_label(r)
+    if label == "brak" or label.startswith("słaba"):
+        expected = 2
+    elif label.startswith("umiarkowana"):
+        expected = 3 if r >= 0 else 1
+    else:  # silna, bardzo silna
+        expected = 4 if r >= 0 else 0
+    assert _scale_index(r) == expected, (r, label)

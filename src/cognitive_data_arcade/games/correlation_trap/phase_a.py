@@ -115,9 +115,10 @@ def _scale_rects() -> list[pygame.Rect]:
 
 
 def _scale_index(r: float) -> int:
+    """The lit cell, on the same cut-offs as ``strength_label`` (0.3 / 0.5)."""
     a = abs(r)
-    if a < 0.10:
-        return 2  # centre: near zero
+    if a < 0.30:
+        return 2  # centre: none or weak
     if a < 0.50:
         return 3 if r >= 0 else 1  # moderate
     return 4 if r >= 0 else 0  # strong / very strong
