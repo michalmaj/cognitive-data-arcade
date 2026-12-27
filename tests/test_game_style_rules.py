@@ -30,6 +30,7 @@ _POLISHED = (
     "visual_search",
     "cognitive_dashboard",
     "distribution_playground",
+    "correlation_trap",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (

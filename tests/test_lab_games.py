@@ -24,6 +24,12 @@ _GAMES: list[tuple[str, str, str, tuple[str, ...]]] = [
         "Distribution Playground",
         ("Eksploracja", "Zgadywanie", "Porównanie"),
     ),
+    (
+        "cognitive_data_arcade.games.correlation_trap.scene",
+        "CorrelationTrapScene",
+        "Correlation Trap",
+        ("Eksploracja", "Detekcja", "Sandbox"),
+    ),
 ]
 _IDS = [g[2] for g in _GAMES]
 
