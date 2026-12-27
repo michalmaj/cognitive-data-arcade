@@ -4,45 +4,36 @@ from __future__ import annotations
 import numpy as np
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    BLUE as _BLUE,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.prediction_slider.simulator import fit_line
-
-_PANEL = (18, 18, 42)
-_GRAY = (80, 80, 100)
+from cognitive_data_arcade.ui.lab_panel import (
+    AREA_H,
+    AREA_W,
+    EYEBROW_GAP,
+    PAD,
+    ROW_H,
+    draw_column,
+    draw_footer,
+    draw_stat_row,
+    fmt_minus,
+)
+from cognitive_data_arcade.ui.widgets import draw_callout, draw_eyebrow
 
 _LEFT_W = 300
-_AREA_H = 672
-_AREA_W = 1024
-_CANVAS_X = _LEFT_W  # 300
-_CANVAS_W = _AREA_W - _LEFT_W  # 724
-_PAD = 50
+_CANVAS = pygame.Rect(_LEFT_W + 16, 16, AREA_W - PAD - _LEFT_W - 16, AREA_H - 48 - 24)
+_PAD = 32
 
-_PLOT_LEFT = _CANVAS_X + _PAD  # 350
-_PLOT_RIGHT = _AREA_W - _PAD  # 974
-_PLOT_TOP = _PAD  # 50
-_PLOT_BOT = _AREA_H - _PAD  # 622
+_PLOT_LEFT = _CANVAS.x + _PAD
+_PLOT_RIGHT = _CANVAS.right - _PAD
+_PLOT_TOP = _CANVAS.y + _PAD
+_PLOT_BOT = _CANVAS.bottom - _PAD
 
 _X_MIN, _X_MAX = -0.5, 11.0
 _Y_MIN, _Y_MAX = -1.0, 13.0
+_GROUP_GAP = 20  # between two groups of rows in the panel
+_POINT_R = 5
+_OUTLIER_R = 10
 
 
 def _d2p(xd: float, yd: float) -> tuple[int, int]:
@@ -128,79 +119,66 @@ class PhaseCScene(Scene):
         pass
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _LEFT_W, _AREA_H))
+        surface.fill(colors.CANVAS)
         cur_slope, cur_intercept, cur_r2 = self._current_fit()
         self._draw_stats(surface, cur_slope, cur_r2)
         self._draw_canvas(surface, cur_slope, cur_intercept)
+        draw_footer(
+            surface,
+            _CANVAS.centerx,
+            [((), "przeciągnij czerwony punkt"), ("PPM", "linia bazowa")],
+        )
+
+    def _draw_rows(self, surface, y: int, rows) -> int:
+        for label, value in rows:
+            draw_stat_row(surface, PAD, _LEFT_W - PAD, y, label, value)
+            y += ROW_H
+        return y + _GROUP_GAP
+
+    def _draw_group(self, surface, y: int, eyebrow: str, rows) -> int:
+        draw_eyebrow(surface, (PAD, y), eyebrow)
+        return self._draw_rows(surface, y + EYEBROW_GAP, rows)
 
     def _draw_stats(self, surface, cur_slope, cur_r2) -> None:
-        font_sm = get_font(14)
-        font_md = get_font(17)
-        font_hd = get_font(20)
-        surface.blit(font_hd.render("Wpływ outlieru", True, _ORANGE), (12, 16))
-        y = 60
-        surface.blit(font_sm.render("Linia bazowa (bez outlieru):", True, _DIM), (12, y))
-        y += 18
-        surface.blit(font_sm.render("Slope:", True, _DIM), (12, y))
-        surface.blit(font_md.render(f"{self._base_slope:.3f}", True, _GRAY), (12, y + 14))
-        y += 36
-        surface.blit(font_sm.render("R²:", True, _DIM), (12, y))
-        surface.blit(font_md.render(f"{self._base_r2:.3f}", True, _GRAY), (12, y + 14))
-        y += 52
-        surface.blit(font_sm.render("Linia z outlierem:", True, _DIM), (12, y))
-        y += 18
+        y = draw_column(surface, pygame.Rect(0, 0, _LEFT_W, AREA_H), "Bez outlieru")
+        y = self._draw_rows(
+            surface,
+            y,
+            [("Slope", fmt_minus(self._base_slope, 3)), ("R²", f"{self._base_r2:.3f}")],
+        )
+        y = self._draw_group(
+            surface,
+            y,
+            "Z outlierem",
+            [("Slope", fmt_minus(cur_slope, 3)), ("R²", f"{cur_r2:.3f}")],
+        )
         d_slope = abs(cur_slope - self._base_slope)
-        slope_col = _ORANGE if d_slope > 0.3 else _WHITE
-        surface.blit(font_sm.render("Slope:", True, _DIM), (12, y))
-        surface.blit(font_md.render(f"{cur_slope:.3f}", True, slope_col), (12, y + 14))
-        y += 36
-        dr2 = self._base_r2 - cur_r2
-        r2_col = _RED if dr2 > 0.2 else _WHITE
-        surface.blit(font_sm.render("R²:", True, _DIM), (12, y))
-        surface.blit(font_md.render(f"{cur_r2:.3f}", True, r2_col), (12, y + 14))
-        y += 52
-        surface.blit(font_sm.render("Wpływ outlieru:", True, _DIM), (12, y))
-        y += 18
-        surface.blit(font_sm.render("deltaSlope:", True, _DIM), (12, y))
-        surface.blit(font_md.render(f"{d_slope:.3f}", True, slope_col), (12, y + 14))
-        y += 52
+        y = self._draw_group(surface, y, "Wpływ outlieru", [("Zmiana slope", f"{d_slope:.3f}")])
         if self._out_x < 0.0 or self._out_x > 10.0:
-            warn = get_font(13).render("Punkt poza danymi --", True, _RED)
-            warn2 = get_font(13).render("duża dźwignia!", True, _RED)
-            surface.blit(warn, (8, y))
-            surface.blit(warn2, (8, y + 16))
-            y += 38
-        hint = get_font(12).render("PPM = pokaż/ukryj linię bazową", True, _DIM)
-        surface.blit(hint, (8, _AREA_H - 20))
+            draw_callout(
+                surface,
+                pygame.Rect(PAD, y, _LEFT_W - 2 * PAD, 72),
+                "Punkt poza zakresem danych — duża dźwignia!",
+            )
 
     def _draw_canvas(self, surface, cur_slope, cur_intercept) -> None:
-        pygame.draw.rect(surface, (12, 12, 30), (_CANVAS_X, 0, _CANVAS_W, _AREA_H))
-        # axes ticks (light grid lines)
+        pygame.draw.rect(surface, colors.SURFACE, _CANVAS, border_radius=8)
         for xv in range(0, 11, 2):
-            p = _d2p(xv, _Y_MIN)
-            pygame.draw.line(surface, (30, 30, 60), p, _d2p(xv, _Y_MAX), 1)
+            pygame.draw.line(surface, colors.LINE, _d2p(xv, _Y_MIN), _d2p(xv, _Y_MAX), 1)
         for yv in range(0, 14, 2):
-            p = _d2p(_X_MIN, yv)
-            pygame.draw.line(surface, (30, 30, 60), p, _d2p(_X_MAX, yv), 1)
-        # baseline line
+            pygame.draw.line(surface, colors.LINE, _d2p(_X_MIN, yv), _d2p(_X_MAX, yv), 1)
+        surface.set_clip(_CANVAS)
         if self._show_baseline:
             _draw_regression_line(
-                surface, self._base_slope, self._base_intercept, _GRAY, 2, dashed=True
+                surface, self._base_slope, self._base_intercept, colors.TEXT_3, 2, dashed=True
             )
-        # current line
-        _draw_regression_line(surface, cur_slope, cur_intercept, _RED, 2)
-        # base points
+        _draw_regression_line(surface, cur_slope, cur_intercept, colors.PUZZLE, 2)
+        surface.set_clip(None)
         for xv, yv in zip(self._x_base, self._y_base):
-            px, py = _d2p(xv, yv)
-            pygame.draw.circle(surface, _BLUE, (px, py), 5)
-        # outlier point
+            pygame.draw.circle(surface, colors.ACCENT_LIGHT, _d2p(xv, yv), _POINT_R)
         ox, oy = _d2p(self._out_x, self._out_y)
-        pygame.draw.circle(surface, _RED, (ox, oy), 10)
-        pygame.draw.circle(surface, _WHITE, (ox, oy), 10, 2)
-        # hint
-        hint = get_font(12).render("Przeciągnij czerwony punkt", True, _DIM)
-        surface.blit(hint, (_CANVAS_X + 8, _AREA_H - 20))
+        pygame.draw.circle(surface, colors.ERROR, (ox, oy), _OUTLIER_R)
+        pygame.draw.circle(surface, colors.TEXT, (ox, oy), _OUTLIER_R, 2)
 
     def is_done(self) -> bool:
         return self._done

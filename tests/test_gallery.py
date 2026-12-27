@@ -519,6 +519,7 @@ _POLISHED_GAME_SCREENS = {
         "ha-c-popup",
         "ha-summary",
     ),
+    "prediction_slider": ("ps-a", "ps-b", "ps-b-confirmed", "ps-c", "ps-summary"),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.

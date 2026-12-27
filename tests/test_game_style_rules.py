@@ -32,6 +32,7 @@ _POLISHED = (
     "distribution_playground",
     "correlation_trap",
     "hypothesis_arena",
+    "prediction_slider",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (

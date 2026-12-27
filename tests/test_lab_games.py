@@ -36,6 +36,12 @@ _GAMES: list[tuple[str, str, str, tuple[str, ...]]] = [
         "Hypothesis Arena",
         ("Eksploracja", "Eksperyment", "Sandbox"),
     ),
+    (
+        "cognitive_data_arcade.games.prediction_slider.scene",
+        "PredictionSliderScene",
+        "Prediction Slider",
+        ("Eksploracja", "Gra", "Sandbox"),
+    ),
 ]
 _IDS = [g[2] for g in _GAMES]
 

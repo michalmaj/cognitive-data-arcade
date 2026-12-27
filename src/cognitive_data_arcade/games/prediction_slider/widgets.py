@@ -2,24 +2,18 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
+from cognitive_data_arcade.ui.widgets import SLIDER_TRACK_OFFSET, draw_slider
 
-_TRACK = (42, 42, 80)
-_PANEL = (18, 18, 42)
-_BLUE_DARK = (26, 58, 90)
+_MINUS = "−"
+_VALUE_PX = 13
+_THUMB_R = 9
+_LABEL_GAP = 6  # between the vertical slider's thumb and its value label
 
 
 class _FloatSlider:
-    """Horizontal slider — identical to hypothesis_arena.widgets._FloatSlider."""
+    """Horizontal slider drawn with the shared ``draw_slider``."""
 
     def __init__(
         self,
@@ -52,7 +46,7 @@ class _FloatSlider:
         return self._x + round(ratio * self._w)
 
     def _track_y(self) -> int:
-        return self._y + 26
+        return self._y + SLIDER_TRACK_OFFSET
 
     def _set_from_pixel(self, px: int) -> None:
         ratio = (px - self._x) / max(1, self._w)
@@ -79,20 +73,12 @@ class _FloatSlider:
         self._set_from_pixel(pos[0])
         return self._value != old
 
+    def value_text(self) -> str:
+        return format(self._value, self._fmt).replace("-", _MINUS)
+
     def draw(self, surface: pygame.Surface) -> None:
-        font_lbl = get_font(16)
-        font_val = get_font(18)
-        surface.blit(font_lbl.render(self._label, True, _DIM), (self._x, self._y))
-        val_str = format(self._value, self._fmt)
-        vw = font_val.size(val_str)[0]
-        surface.blit(font_val.render(val_str, True, _WHITE), (self._x + self._w - vw, self._y))
-        ty = self._track_y()
-        pygame.draw.rect(surface, _TRACK, (self._x, ty - 2, self._w, 4), border_radius=2)
-        tx = self._thumb_x()
-        filled = max(0, tx - self._x)
-        if filled > 0:
-            pygame.draw.rect(surface, _ORANGE, (self._x, ty - 2, filled, 4), border_radius=2)
-        pygame.draw.circle(surface, _ORANGE, (tx, ty), 8)
+        frac = (self._value - self._min) / max(1e-9, self._max - self._min)
+        draw_slider(surface, (self._x, self._y), self._w, frac, self._label, self.value_text())
 
 
 class _VerticalSlider:
@@ -152,11 +138,16 @@ class _VerticalSlider:
         self._set_from_pixel(pos[1])
         return self._value != old
 
+    def value_text(self) -> str:
+        return f"{self._value:.1f}".replace("-", _MINUS)
+
     def draw(self, surface: pygame.Surface) -> None:
-        pygame.draw.line(surface, _TRACK, (self._x, self._y_top), (self._x, self._y_bot), 3)
+        top, bot = self._y_top, self._y_bot
+        pygame.draw.line(surface, colors.SURFACE_2, (self._x, top), (self._x, bot), 4)
         ty = self._thumb_y()
-        pygame.draw.circle(surface, _ORANGE, (self._x, ty), 10)
-        pygame.draw.circle(surface, _WHITE, (self._x, ty), 10, 2)
-        font = get_font(13)
-        val_txt = font.render(f"{self._value:.1f}", True, _WHITE)
-        surface.blit(val_txt, (self._x - val_txt.get_width() // 2, max(self._y_top, ty - 22)))
+        pygame.draw.line(surface, colors.ACCENT, (self._x, ty), (self._x, bot), 4)
+        pygame.draw.circle(surface, colors.ACCENT, (self._x, ty), _THUMB_R)
+        # The value sits beside the thumb, clear of the line it slides on.
+        label = get_font_px(_VALUE_PX, "medium").render(self.value_text(), True, colors.TEXT)
+        ly = max(top, min(ty - label.get_height() // 2, bot - label.get_height()))
+        surface.blit(label, (self._x + _THUMB_R + _LABEL_GAP, ly))
