@@ -1,0 +1,107 @@
+"""The shared round bar and session table of the module-4 round games."""
+
+from __future__ import annotations
+
+import pygame
+import pytest
+
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.ui.round_bar import (
+    BAR_H,
+    Column,
+    column_edges,
+    dot_centers,
+    draw_round_bar,
+    draw_table,
+)
+
+
+@pytest.fixture(autouse=True)
+def _pg():
+    from tools.gallery import _patched
+
+    pygame.init()
+    with _patched():  # fonts that record what is drawn on a TracingCanvas
+        yield
+
+
+def _traced():
+    from tools.gallery import CANVAS_SIZE, TracingCanvas
+
+    return TracingCanvas(CANVAS_SIZE)
+
+
+def test_dots_mark_done_current_and_later() -> None:
+    surf = pygame.Surface((1024, 768))
+    draw_round_bar(surf, "Runda 3 / 5 · Kółko w kółku", 2, 5, 120)
+    got = [tuple(surf.get_at(c))[:3] for c in dot_centers(5)]
+    assert got == [
+        colors.ACCENT,
+        colors.ACCENT,
+        colors.ACCENT_LIGHT,
+        colors.SURFACE_2,
+        colors.SURFACE_2,
+    ]
+
+
+def test_finished_bar_fills_every_dot() -> None:
+    surf = pygame.Surface((1024, 768))
+    draw_round_bar(surf, "Classifier Battle — wyniki sesji", 4, 5, 336, finished=True)
+    assert {tuple(surf.get_at(c))[:3] for c in dot_centers(5)} == {colors.ACCENT}
+
+
+def test_bar_shows_title_and_score() -> None:
+    canvas = _traced()
+    draw_round_bar(canvas, "Runda 2 / 5 · Półksiężyce", 1, 5, 98)
+    texts = [b.text for b in canvas.blits]
+    assert "Runda 2 / 5 · Półksiężyce" in texts
+    assert "Wynik" in texts and "98 pkt" in texts
+    assert all(b.rect[1] + b.rect[3] <= BAR_H for b in canvas.blits)
+
+
+def test_round_bar_title_never_reaches_the_dots() -> None:
+    canvas = _traced()
+    title = "Runda 6 / 6 · Czas reakcji vs dokładność — wynik"
+    draw_round_bar(canvas, title, 5, 6, 1000)
+    first_dot_x = dot_centers(6)[0][0]
+    title_blit = next(b for b in canvas.blits if b.text.startswith("Runda"))
+    assert title_blit.rect[0] + title_blit.rect[2] <= first_dot_x - 5 - 16
+
+
+_COLS = (
+    Column("Runda", 60, "left"),
+    Column("Scenariusz", 200, "left"),
+    Column("Ty", 60, "right"),
+    Column("Pkt", 60, "right"),
+)
+_ROWS = (
+    ("1", "Oddzielone chmury", "98%", "98"),
+    ("2", "Zaszumione półksiężyce", "64%", "64"),
+    ("3", "Kółko w kółku", "100%", "103"),
+)
+
+
+def test_table_puts_each_cell_at_its_column() -> None:
+    canvas = _traced()
+    draw_table(canvas, (40, 300), _COLS, _ROWS)
+    edges = column_edges(40, _COLS)
+    by_text = {b.text: b for b in canvas.blits}
+    for row in _ROWS:
+        for col, (left, right), cell in zip(_COLS, edges, row, strict=True):
+            b = next(
+                b
+                for b in canvas.blits
+                if b.text == cell and (b.rect[0] == left or b.rect[0] + b.rect[2] == right)
+            )
+            if col.align == "left":
+                assert b.rect[0] == left
+            else:
+                assert b.rect[0] + b.rect[2] == right
+    assert "Runda" in by_text and "Pkt" in by_text
+
+
+def test_empty_cell_draws_nothing() -> None:
+    canvas = _traced()
+    draw_table(canvas, (40, 300), _COLS, [("1", "", "98%", "98")])
+    assert "" not in [b.text for b in canvas.blits]
+    assert len(canvas.blits) == len(_COLS) + 3

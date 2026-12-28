@@ -22,6 +22,7 @@ from cognitive_data_arcade.ui.widgets import (
     draw_mini_bar,
     draw_segmented,
     draw_slider,
+    draw_stars,
     draw_summary_panel,
     draw_tooltip,
     key_hint_size,
@@ -263,3 +264,30 @@ def test_draw_slider_inactive_uses_text_3() -> None:
     surf.fill(colors.CANVAS)
     draw_slider(surf, (20, 10), 200, 0.5, "N", "50", active=False)
     assert tuple(surf.get_at((120, 10 + SLIDER_TRACK_OFFSET)))[:3] == colors.TEXT_3
+
+
+def _star_center(i: int, size: int = 16, pos: tuple[int, int] = (10, 10)) -> tuple[int, int]:
+    return (pos[0] + i * (size + 4) + size // 2, pos[1] + size // 2)
+
+
+def test_draw_stars_fills_only_the_earned() -> None:
+    surf = pygame.Surface((120, 40))
+    surf.fill(colors.CANVAS)
+    draw_stars(surf, (10, 10), 2)
+    assert tuple(surf.get_at(_star_center(0)))[:3] == colors.PUZZLE
+    assert tuple(surf.get_at(_star_center(1)))[:3] == colors.PUZZLE
+    assert tuple(surf.get_at(_star_center(2)))[:3] == colors.CANVAS
+
+
+def test_draw_stars_outlines_the_rest() -> None:
+    surf = pygame.Surface((120, 40))
+    surf.fill(colors.CANVAS)
+    rect = draw_stars(surf, (10, 10), 0)
+    third = pygame.Rect(10 + 2 * 20, 10, 16, 16)
+    pixels = {
+        tuple(surf.get_at((x, y)))[:3]
+        for x in range(third.left, third.right)
+        for y in range(third.top, third.bottom)
+    }
+    assert colors.TEXT_3 in pixels and colors.PUZZLE not in pixels
+    assert rect == pygame.Rect(10, 10, 3 * 16 + 2 * 4, 16)

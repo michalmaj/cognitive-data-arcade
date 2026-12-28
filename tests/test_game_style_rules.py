@@ -54,6 +54,7 @@ _POLISHED_UI: tuple[str, ...] = (
     "module_complete_scene.py",
     "quiz_scene.py",
     "reflection_scene.py",
+    "round_bar.py",
     "session_list.py",
     "session_picker.py",
     "stroop_analysis_scene.py",
