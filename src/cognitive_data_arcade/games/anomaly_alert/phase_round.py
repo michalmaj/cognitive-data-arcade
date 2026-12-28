@@ -3,36 +3,76 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import PURPLE
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
-from cognitive_data_arcade.games.anomaly_alert.detector import find_clicked_element
-from cognitive_data_arcade.games.anomaly_alert.renderers import CHART_RENDERER
-from cognitive_data_arcade.games.anomaly_alert.scenarios import Scenario
-
-_W, _H = 1024, 768
-_CHART_X, _CHART_Y = 0, 56
-_CHART_W, _CHART_H = 680, 624
-_PANEL_X = 680
-_TOP_H = 56
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
+from cognitive_data_arcade.games.anomaly_alert.detector import Element, find_clicked_element
+from cognitive_data_arcade.games.anomaly_alert.renderers import CHART_RENDERER, CHART_SIZE
+from cognitive_data_arcade.games.anomaly_alert.scenarios import SCENARIOS, Scenario
+from cognitive_data_arcade.ui.lab_panel import EYEBROW_GAP, draw_card, draw_key_value, draw_stat_row
+from cognitive_data_arcade.ui.round_bar import (
+    CARD,
+    COLUMN,
+    FOOTER_Y,
+    button_row,
+    draw_round_bar,
 )
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
+from cognitive_data_arcade.ui.widgets import (
+    draw_button,
+    draw_eyebrow,
+    draw_key_hints,
+    draw_tooltip,
 )
 
-_PANEL = (18, 18, 42)
-_AMBER = (243, 156, 18)
+TOTAL_ROUNDS = len(SCENARIOS)
+ENTER_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER)
+CHART_POS = (CARD.x + 8, CARD.y + 8)  # where every chart surface is blitted
+BONUS_SECONDS = 45.0
+HIT_POINTS = 20
+FALSE_ALARM_POINTS = 5
+TIME_BONUS = 10
 
-_CONFIRM_RECT = pygame.Rect(690, 650, 324, 44)
-_POPUP_W, _POPUP_H = 290, 150
+_CARD_RADIUS = 12
+_RING_R = 14
+_PAD = 16
+_X = COLUMN.x + _PAD
+_RIGHT = COLUMN.right - _PAD
+_SECTION_GAP = 24
+_FOOTER = (("LPM", "zaznacz / odznacz"), ("PPM", "podpowiedź"))
+
+
+def start_session(session_seed: int = 0) -> PhaseRoundScene:
+    """Round 1 of a new session."""
+    return PhaseRoundScene(SCENARIOS[0], 0, [], session_seed)
+
+
+def round_title(round_idx: int, scenario: Scenario) -> str:
+    return f"Runda {round_idx + 1} / {TOTAL_ROUNDS} · {scenario.name_pl}"
+
+
+def clock_text(elapsed_s: float) -> str:
+    """The round clock as "m:ss"."""
+    secs = int(elapsed_s)
+    return f"{secs // 60}:{secs % 60:02d}"
+
+
+def draw_chart_card(surface: pygame.Surface, chart: pygame.Surface) -> None:
+    """The chart card with the round's chart inside its border."""
+    pygame.draw.rect(surface, colors.SURFACE, CARD, border_radius=_CARD_RADIUS)
+    pygame.draw.rect(surface, colors.LINE, CARD, 1, border_radius=_CARD_RADIUS)
+    surface.blit(chart, CHART_POS)
+
+
+def element_center(el: Element) -> tuple[int, int]:
+    """An element's centre on the screen."""
+    return (
+        int(el.x_px + el.w_px / 2) + CHART_POS[0],
+        int(el.y_px + el.h_px / 2) + CHART_POS[1],
+    )
+
+
+def session_score(round_results: list[dict]) -> int:
+    return sum(r["score"] for r in round_results)
 
 
 class PhaseRoundScene(Scene):
@@ -56,46 +96,39 @@ class PhaseRoundScene(Scene):
         self._done = False
         self._next: Scene | None = None
         self._popup_visible = False
+        self._popup_pos: tuple[int, int] = (0, 0)
+
+    def confirm_rect(self) -> pygame.Rect:
+        return button_row([("Zatwierdź", "Enter")], _RIGHT, COLUMN.bottom - _PAD - 44)[0]
 
     def handle_event(self, event: pygame.event.Event) -> None:
-        if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_ESCAPE and self._popup_visible:
-                self._popup_visible = False
-                return
-            if event.key == pygame.K_RETURN:
-                self._confirm()
-                return
-
+        if event.type == pygame.KEYDOWN and event.key in ENTER_KEYS:
+            self._popup_visible = False
+            self._confirm()
+            return
         if event.type != pygame.MOUSEBUTTONDOWN:
             return
 
         if event.button == 3:
-            cx = event.pos[0] - _CHART_X
-            cy = event.pos[1] - _CHART_Y
-            if 0 <= cx < _CHART_W and 0 <= cy < _CHART_H:
+            if CARD.collidepoint(event.pos):
                 self._popup_visible = not self._popup_visible
+                self._popup_pos = event.pos
             return
-
         if event.button != 1:
             return
-
-        if _CONFIRM_RECT.collidepoint(event.pos):
+        if self._popup_visible:
+            self._popup_visible = False  # the click only closes the hint
+            return
+        if self.confirm_rect().collidepoint(event.pos):
             self._confirm()
             return
 
-        if self._popup_visible:
-            self._popup_visible = False
-            return
-
-        cx = event.pos[0] - _CHART_X
-        cy = event.pos[1] - _CHART_Y
-        if 0 <= cx < _CHART_W and 0 <= cy < _CHART_H:
+        cx = event.pos[0] - CHART_POS[0]
+        cy = event.pos[1] - CHART_POS[1]
+        if 0 <= cx < CHART_SIZE[0] and 0 <= cy < CHART_SIZE[1]:
             idx = find_clicked_element(self._elements, (cx, cy))
             if idx is not None:
-                if idx in self._selected:
-                    self._selected.discard(idx)
-                else:
-                    self._selected.add(idx)
+                self._selected ^= {idx}
 
     def _confirm(self) -> None:
         from cognitive_data_arcade.games.anomaly_alert.detector import compute_round_score
@@ -105,7 +138,7 @@ class PhaseRoundScene(Scene):
 
         found = sum(1 for i in self._selected if self._elements[i].is_anomaly)
         false_alarms = sum(1 for i in self._selected if not self._elements[i].is_anomaly)
-        time_bonus = 10 if self._elapsed < 45.0 else 0
+        time_bonus = TIME_BONUS if self._elapsed < BONUS_SECONDS else 0
         score = compute_round_score(found, false_alarms, time_bonus)
 
         result = {
@@ -135,108 +168,44 @@ class PhaseRoundScene(Scene):
         self._elapsed += dt_ms / 1000.0
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-
-        # Header
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, _TOP_H))
-        title = get_font(18).render(
-            f"Runda {self._round_idx + 1}/6 -- {self._scenario.name_pl}", True, (200, 200, 220)
+        # Nothing here may depend on which elements are anomalies: the round hides them.
+        surface.fill(colors.CANVAS)
+        draw_round_bar(
+            surface,
+            round_title(self._round_idx, self._scenario),
+            self._round_idx,
+            TOTAL_ROUNDS,
+            session_score(self._round_results),
         )
-        surface.blit(title, (12, 18))
-
-        secs = int(self._elapsed)
-        mins = secs // 60
-        timer_color = _AMBER if self._elapsed < 45.0 else _RED
-        timer = get_font(18).render(f"{mins:02d}:{secs % 60:02d}", True, timer_color)
-        surface.blit(timer, (_W - timer.get_width() - 12, 18))
-
-        # Chart
-        surface.blit(self._chart_surf, (_CHART_X, _CHART_Y))
-
-        # Selection overlays — draw at element centre
+        draw_chart_card(surface, self._chart_surf)
         for i in self._selected:
-            el = self._elements[i]
-            cx = int(el.x_px + el.w_px / 2) + _CHART_X
-            cy = int(el.y_px + el.h_px / 2) + _CHART_Y
-            pygame.draw.circle(surface, _AMBER, (cx, cy), 14, 3)
-
-        # Right panel
-        pygame.draw.rect(surface, _PANEL, (_PANEL_X, 0, _W - _PANEL_X, _H))
-
-        y = _TOP_H + 10
-        lbl = get_font(14).render("STATUS", True, PURPLE)
-        surface.blit(lbl, (_PANEL_X + 12, y))
-        y += 28
-
-        cnt_lbl = get_font(13).render("Zaznaczone:", True, _DIM)
-        surface.blit(cnt_lbl, (_PANEL_X + 12, y))
-        y += 22
-        cnt_val = get_font(22).render(str(len(self._selected)), True, _AMBER)
-        surface.blit(cnt_val, (_PANEL_X + 12, y))
-        y += 38
-
-        found_preview = sum(1 for i in self._selected if self._elements[i].is_anomaly)
-        fp_preview = len(self._selected) - found_preview
-        hit_surf = get_font(13).render(f"+{found_preview * 20} pkt (trafione)", True, _GREEN)
-        surface.blit(hit_surf, (_PANEL_X + 12, y))
-        y += 22
-        fp_surf = get_font(13).render(f"-{fp_preview * 5} pkt (alarmy)", True, _RED)
-        surface.blit(fp_surf, (_PANEL_X + 12, y))
-        y += 36
-
-        bonus_col = _AMBER if self._elapsed < 45.0 else _DIM
-        bon = get_font(13).render("+10 pkt jeśli <45s", True, bonus_col)
-        surface.blit(bon, (_PANEL_X + 12, y))
-        y += 44
-
-        hint = get_font(11).render("LPM = zaznacz/odznacz", True, _DIM)
-        surface.blit(hint, (_PANEL_X + 12, y))
-        y += 20
-        hint2 = get_font(11).render("PPM = podpowiedź", True, _DIM)
-        surface.blit(hint2, (_PANEL_X + 12, y))
-
-        # Confirm button
-        pygame.draw.rect(surface, (10, 10, 25), _CONFIRM_RECT, border_radius=6)
-        pygame.draw.rect(surface, _GREEN, _CONFIRM_RECT, 2, border_radius=6)
-        lbl2 = get_font(18).render("Zatwierdź", True, _GREEN)
-        surface.blit(
-            lbl2,
-            (
-                _CONFIRM_RECT.centerx - lbl2.get_width() // 2,
-                _CONFIRM_RECT.centery - lbl2.get_height() // 2,
-            ),
-        )
-
-        # Hint popup
+            pygame.draw.circle(surface, colors.TEXT, element_center(self._elements[i]), _RING_R, 3)
+        self._draw_column(surface)
+        draw_key_hints(surface, (CARD.centerx, FOOTER_Y), _FOOTER)
         if self._popup_visible:
-            self._draw_popup(surface)
+            draw_tooltip(surface, self._popup_pos, [self._scenario.name_pl, self._scenario.hint_pl])
 
-    def _draw_popup(self, surface: pygame.Surface) -> None:
-        px = (_CHART_W - _POPUP_W) // 2
-        py = (_CHART_H - _POPUP_H) // 2 + _CHART_Y
-        overlay = pygame.Surface((_POPUP_W, _POPUP_H), pygame.SRCALPHA)
-        overlay.fill((10, 10, 25, 210))
-        surface.blit(overlay, (px, py))
-        pygame.draw.rect(surface, (80, 80, 140), (px, py, _POPUP_W, _POPUP_H), 1, border_radius=6)
+    def _draw_column(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, COLUMN, "Zaznaczone")
+        y = draw_key_value(surface, (_X, y), str(len(self._selected))).bottom + _SECTION_GAP
 
-        words = self._scenario.hint_pl.split()
-        lines: list[str] = []
-        current = ""
-        for w in words:
-            test = (current + " " + w).strip()
-            if get_font(12).size(test)[0] < _POPUP_W - 20:
-                current = test
-            else:
-                lines.append(current)
-                current = w
-        if current:
-            lines.append(current)
+        draw_eyebrow(surface, (_X, y), "Czas")
+        y += EYEBROW_GAP
+        y = draw_key_value(surface, (_X, y), clock_text(self._elapsed)).bottom + 6
+        font = get_font_px(14)
+        if self._elapsed < BONUS_SECONDS:
+            line = font.render(f"bonus +{TIME_BONUS} pkt do 0:45", True, colors.TEXT_2)
+        else:
+            line = font.render("bonus czasu minął", True, colors.TEXT_3)
+        surface.blit(line, (_X, y))
+        y += font.get_linesize() + _SECTION_GAP
 
-        ty = py + 10
-        for line in lines[:8]:
-            s = get_font(12).render(line, True, (200, 200, 220))
-            surface.blit(s, (px + 10, ty))
-            ty += 18
+        draw_eyebrow(surface, (_X, y), "Zasady")
+        y += EYEBROW_GAP
+        draw_stat_row(surface, _X, _RIGHT, y, "Trafienie", f"+{HIT_POINTS} pkt")
+        draw_stat_row(surface, _X, _RIGHT, y + 28, "Fałszywy alarm", f"−{FALSE_ALARM_POINTS} pkt")
+
+        draw_button(surface, self.confirm_rect().topleft, "Zatwierdź", "primary", keycap="Enter")
 
     def is_done(self) -> bool:
         return self._done

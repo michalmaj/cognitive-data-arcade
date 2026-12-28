@@ -35,6 +35,7 @@ _POLISHED = (
     "prediction_slider",
     "classifier_battle",
     "overfitting_monster",
+    "anomaly_alert",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (

@@ -4,7 +4,7 @@ from __future__ import annotations
 import pygame
 
 from cognitive_data_arcade.engine.scene import Scene
-from cognitive_data_arcade.games.anomaly_alert.phase_intro import PhaseIntroScene
+from cognitive_data_arcade.games.anomaly_alert.phase_round import start_session
 
 
 class AnomalyAlertScene(Scene):
@@ -13,7 +13,7 @@ class AnomalyAlertScene(Scene):
     def __init__(self, pm=None, strings=None) -> None:
         self._pm = pm
         self._strings = strings
-        self._current: Scene = PhaseIntroScene()
+        self._current: Scene = start_session()
 
     def handle_event(self, event: pygame.event.Event) -> None:
         self._current.handle_event(event)

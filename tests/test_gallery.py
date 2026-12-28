@@ -537,6 +537,19 @@ _POLISHED_GAME_SCREENS = {
         "om-result",
         "om-session",
     ),
+    "anomaly_alert": (
+        "aa-round-timeseries",
+        "aa-round-barchart",
+        "aa-round-scatter",
+        "aa-round-histogram",
+        "aa-round-boxplot",
+        "aa-round-heatmap",
+        "aa-round-selected",
+        "aa-round-late",
+        "aa-round-hint",
+        "aa-result",
+        "aa-session",
+    ),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.

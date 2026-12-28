@@ -6,33 +6,45 @@ from collections.abc import Callable
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import numpy as np
-import pygame
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pygame  # noqa: E402
+from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 
-from cognitive_data_arcade.engine.chart import figure_to_surface
-from cognitive_data_arcade.games.anomaly_alert.detector import Element
-from cognitive_data_arcade.games.anomaly_alert.scenarios import Scenario
+from cognitive_data_arcade.engine import colors  # noqa: E402
+from cognitive_data_arcade.engine.chart import (  # noqa: E402
+    figure_to_surface,
+    mpl_color,
+    style_axes,
+)
+from cognitive_data_arcade.games.anomaly_alert.detector import Element  # noqa: E402
+from cognitive_data_arcade.games.anomaly_alert.scenarios import Scenario  # noqa: E402
+from cognitive_data_arcade.ui.round_bar import CARD  # noqa: E402
 
-_FIG_W, _FIG_H, _DPI = 680, 624, 96
+# Every chart fills the round's card, 8 px inside its border.
+CHART_SIZE: tuple[int, int] = (CARD.w - 16, CARD.h - 16)
+_FIG_W, _FIG_H = CHART_SIZE
+_DPI = 96
 
-_AX_BG = "#0f0f1a"
-_FIG_BG = "#111130"
-_SPINE = "#333355"
-_TICK = "#888899"
-_NORMAL = "#3498db"
-_ANOM = "#e74c3c"
+# One series colour for every point, bar and cell: during a round nothing may tell an
+# anomaly apart except its value.
+_SERIES = mpl_color(colors.ACCENT_LIGHT)
+_POINT_SIZE = 22
+_POINT_ALPHA = 0.85
+_HEAT_MAP = LinearSegmentedColormap.from_list(
+    "anomaly_heat", [mpl_color(colors.SURFACE_2), mpl_color(colors.ACCENT_LIGHT)]
+)
 
 
-def _ax_style(fig, ax) -> None:
-    fig.patch.set_facecolor(_FIG_BG)
-    ax.set_facecolor(_AX_BG)
-    ax.tick_params(colors=_TICK, labelsize=8)
-    for sp in ax.spines.values():
-        sp.set_edgecolor(_SPINE)
-    ax.xaxis.label.set_color(_TICK)
-    ax.yaxis.label.set_color(_TICK)
-    ax.title.set_color("#ccccdd")
+def _new_figure():
+    return plt.subplots(figsize=(_FIG_W / _DPI, _FIG_H / _DPI), dpi=_DPI)
+
+
+def _finish(fig, ax) -> None:
+    """Style the axes with the app tokens and fix the layout the elements are measured on."""
+    style_axes(ax)
+    fig.tight_layout()
+    fig.canvas.draw()
 
 
 def _point_px(ax, x_d: float, y_d: float) -> tuple[float, float]:
@@ -64,15 +76,12 @@ def render_timeseries(scenario: Scenario, seed: int) -> tuple[pygame.Surface, li
     hr[anom_idxs[0]] = 70 + 4 * 4.0
     hr[anom_idxs[1]] = 70 - 4 * 4.0
 
-    fig, ax = plt.subplots(figsize=(_FIG_W / _DPI, _FIG_H / _DPI), dpi=_DPI)
-    ax.plot(times, hr, color=_NORMAL, linewidth=1.5, zorder=2)
-    ax.scatter(times, hr, color=_NORMAL, s=18, zorder=3)
+    fig, ax = _new_figure()
+    ax.plot(times, hr, color=_SERIES, linewidth=1.5, zorder=2)
+    ax.scatter(times, hr, color=_SERIES, s=18, zorder=3)
     ax.set_xlabel("Czas (s)")
     ax.set_ylabel("Tętno (bpm)")
-    ax.set_title(scenario.name_pl)
-    _ax_style(fig, ax)
-    fig.tight_layout()
-    fig.canvas.draw()
+    _finish(fig, ax)
 
     anom_set = set(anom_idxs.tolist())
     elements: list[Element] = []
@@ -82,7 +91,7 @@ def render_timeseries(scenario: Scenario, seed: int) -> tuple[pygame.Surface, li
         yp = max(0.0, min(float(_FIG_H), yp))
         elements.append(Element(xp, yp, 0.0, 0.0, i in anom_set, f"t={i}s"))
 
-    surf = figure_to_surface(fig, (_FIG_W, _FIG_H))
+    surf = figure_to_surface(fig, CHART_SIZE)
     return surf, elements
 
 
@@ -98,16 +107,13 @@ def render_barchart(scenario: Scenario, seed: int) -> tuple[pygame.Surface, list
 
     x = np.arange(n, dtype=float)
 
-    fig, ax = plt.subplots(figsize=(_FIG_W / _DPI, _FIG_H / _DPI), dpi=_DPI)
-    bars = ax.bar(x, scores, color=_NORMAL, width=0.7, zorder=2)
+    fig, ax = _new_figure()
+    bars = ax.bar(x, scores, color=_SERIES, width=0.7, zorder=2)
     ax.set_xlabel("Uczestnik")
     ax.set_ylabel("Wynik")
-    ax.set_title(scenario.name_pl)
     ax.set_xticks(x)
-    ax.set_xticklabels([str(i + 1) for i in range(n)], fontsize=7)
-    _ax_style(fig, ax)
-    fig.tight_layout()
-    fig.canvas.draw()
+    ax.set_xticklabels([str(i + 1) for i in range(n)])
+    _finish(fig, ax)
 
     anom_set = set(anom_idxs.tolist())
     elements: list[Element] = []
@@ -117,7 +123,7 @@ def render_barchart(scenario: Scenario, seed: int) -> tuple[pygame.Surface, list
         xp, yp, wp, hp = _rect_px(ax, left, 0.0, right, val)
         elements.append(Element(xp, yp, wp, hp, i in anom_set, f"P{i + 1}={val:.0f}"))
 
-    surf = figure_to_surface(fig, (_FIG_W, _FIG_H))
+    surf = figure_to_surface(fig, CHART_SIZE)
     return surf, elements
 
 
@@ -136,22 +142,18 @@ def render_scatter(scenario: Scenario, seed: int) -> tuple[pygame.Surface, list[
     all_pts = np.vstack([cluster, anom_pts])
     is_anom = [False] * n + [True, True]
 
-    fig, ax = plt.subplots(figsize=(_FIG_W / _DPI, _FIG_H / _DPI), dpi=_DPI)
-    ax.scatter(cluster[:, 0], cluster[:, 1], color=_NORMAL, s=22, alpha=0.75, zorder=2)
-    ax.scatter(anom_pts[:, 0], anom_pts[:, 1], color=_ANOM, s=28, alpha=0.9, zorder=3)
+    fig, ax = _new_figure()
+    ax.scatter(all_pts[:, 0], all_pts[:, 1], color=_SERIES, s=_POINT_SIZE, alpha=_POINT_ALPHA)
     ax.set_xlabel("Czas reakcji (ms)")
     ax.set_ylabel("Dokładność (%)")
-    ax.set_title(scenario.name_pl)
-    _ax_style(fig, ax)
-    fig.tight_layout()
-    fig.canvas.draw()
+    _finish(fig, ax)
 
     elements: list[Element] = []
     for pt, anom in zip(all_pts, is_anom):
         xp, yp = _point_px(ax, pt[0], pt[1])
         elements.append(Element(xp, yp, 0.0, 0.0, bool(anom), f"RT={pt[0]:.0f}ms"))
 
-    surf = figure_to_surface(fig, (_FIG_W, _FIG_H))
+    surf = figure_to_surface(fig, CHART_SIZE)
     return surf, elements
 
 
@@ -164,14 +166,13 @@ def render_histogram(scenario: Scenario, seed: int) -> tuple[pygame.Surface, lis
     n_bins = 24
     edges = np.linspace(all_data.min() - 10, all_data.max() + 10, n_bins + 1)
 
-    fig, ax = plt.subplots(figsize=(_FIG_W / _DPI, _FIG_H / _DPI), dpi=_DPI)
-    counts, _, patches = ax.hist(all_data, bins=edges, color=_NORMAL, edgecolor=_SPINE, zorder=2)
+    fig, ax = _new_figure()
+    counts, _, patches = ax.hist(
+        all_data, bins=edges, color=_SERIES, edgecolor=mpl_color(colors.SURFACE), zorder=2
+    )
     ax.set_xlabel("Czas odpowiedzi (ms)")
     ax.set_ylabel("Liczba")
-    ax.set_title(scenario.name_pl)
-    _ax_style(fig, ax)
-    fig.tight_layout()
-    fig.canvas.draw()
+    _finish(fig, ax)
 
     anom_bins: set[int] = set()
     for v in anom_vals:
@@ -187,7 +188,7 @@ def render_histogram(scenario: Scenario, seed: int) -> tuple[pygame.Surface, lis
         xp, yp, wp, hp = _rect_px(ax, left, 0.0, right, h)
         elements.append(Element(xp, yp, wp, hp, i in anom_bins, f"{left:.0f}-{right:.0f}ms"))
 
-    surf = figure_to_surface(fig, (_FIG_W, _FIG_H))
+    surf = figure_to_surface(fig, CHART_SIZE)
     return surf, elements
 
 
@@ -202,22 +203,25 @@ def render_boxplot(scenario: Scenario, seed: int) -> tuple[pygame.Surface, list[
     group_a.append(anom_a)
     group_b.append(anom_b)
 
-    fig, ax = plt.subplots(figsize=(_FIG_W / _DPI, _FIG_H / _DPI), dpi=_DPI)
+    fig, ax = _new_figure()
+    whisker = mpl_color(colors.TEXT_3)
     bp = ax.boxplot(
         [group_a, group_b],
         tick_labels=["Grupa A", "Grupa B"],
         showfliers=True,
-        flierprops=dict(marker="o", color=_ANOM, markersize=7, markerfacecolor=_ANOM),
-        medianprops=dict(color="#2ecc71"),
-        boxprops=dict(color=_NORMAL),
-        whiskerprops=dict(color=_TICK),
-        capprops=dict(color=_TICK),
+        flierprops=dict(
+            marker="o",
+            markersize=7,
+            markerfacecolor=_SERIES,
+            markeredgecolor=_SERIES,
+        ),
+        medianprops=dict(color=mpl_color(colors.TEXT)),
+        boxprops=dict(color=_SERIES),
+        whiskerprops=dict(color=whisker),
+        capprops=dict(color=whisker),
     )
     ax.set_ylabel("Wynik")
-    ax.set_title(scenario.name_pl)
-    _ax_style(fig, ax)
-    fig.tight_layout()
-    fig.canvas.draw()
+    _finish(fig, ax)
 
     elements: list[Element] = []
     for gi, flier_line in enumerate(bp["fliers"]):
@@ -227,7 +231,7 @@ def render_boxplot(scenario: Scenario, seed: int) -> tuple[pygame.Surface, list[
             xp, yp = _point_px(ax, xd, yd)
             elements.append(Element(xp, yp, 0.0, 0.0, True, f"G{'AB'[gi]}={yd:.1f}"))
 
-    surf = figure_to_surface(fig, (_FIG_W, _FIG_H))
+    surf = figure_to_surface(fig, CHART_SIZE)
     return surf, elements
 
 
@@ -245,16 +249,13 @@ def render_heatmap(scenario: Scenario, seed: int) -> tuple[pygame.Surface, list[
     channels = ["F3", "F4", "C3", "C4", "P3", "P4"]
     conditions = ["A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4"]
 
-    fig, ax = plt.subplots(figsize=(_FIG_W / _DPI, _FIG_H / _DPI), dpi=_DPI)
-    ax.imshow(data, aspect="auto", cmap="Blues", origin="upper")
+    fig, ax = _new_figure()
+    ax.imshow(data, aspect="auto", cmap=_HEAT_MAP, origin="upper")
     ax.set_xticks(range(n_cols))
-    ax.set_xticklabels(conditions, fontsize=8)
+    ax.set_xticklabels(conditions)
     ax.set_yticks(range(n_rows))
-    ax.set_yticklabels(channels, fontsize=8)
-    ax.set_title(scenario.name_pl)
-    _ax_style(fig, ax)
-    fig.tight_layout()
-    fig.canvas.draw()
+    ax.set_yticklabels(channels)
+    _finish(fig, ax)
 
     anom_set = set(anom_positions)
     elements: list[Element] = []
@@ -265,7 +266,7 @@ def render_heatmap(scenario: Scenario, seed: int) -> tuple[pygame.Surface, list[
                 Element(xp, yp, wp, hp, (r, c) in anom_set, f"{channels[r]}-{conditions[c]}")
             )
 
-    surf = figure_to_surface(fig, (_FIG_W, _FIG_H))
+    surf = figure_to_surface(fig, CHART_SIZE)
     return surf, elements
 
 
