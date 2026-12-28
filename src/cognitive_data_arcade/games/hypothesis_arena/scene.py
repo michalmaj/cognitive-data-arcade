@@ -3,28 +3,27 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.hypothesis_arena.phase_a import PhaseAScene
 from cognitive_data_arcade.games.hypothesis_arena.phase_b import PhaseBScene
 from cognitive_data_arcade.games.hypothesis_arena.phase_c import PhaseCScene
+from cognitive_data_arcade.ui.phase_bar import (
+    BAR_H,
+    SUMMARY_HINT,
+    draw_phase_bar,
+    finish_at,
+    release_event,
+    summary_lines,
+    tab_at,
+)
+from cognitive_data_arcade.ui.widgets import draw_summary_panel
 
-_PANEL = (18, 18, 42)
-
-_NAV_H = 48
 _W = 1024
-_INNER_H = 768 - _NAV_H  # 720
-
-_PHASE_NAMES = ["Eksploracja", "Eksperyment", "Sandbox"]
+_INNER_H = 768 - BAR_H  # 720
+_PHASE_NAMES = ("Eksploracja", "Eksperyment", "Sandbox")
+_TITLE = "Hypothesis Arena"
+_SUMMARY_MS = 10_000
 
 
 class HypothesisArenaScene(Scene):
@@ -37,6 +36,10 @@ class HypothesisArenaScene(Scene):
         self._phase_idx = 0
         self._phases: list[Scene] = [PhaseAScene(), PhaseBScene(), PhaseCScene()]
         self._inner = pygame.Surface((_W, _INNER_H))
+        self._show_summary: bool = False
+        self._summary_timer: float = 0.0
+        self._session_start_ms: int = pygame.time.get_ticks()
+        self._phases_visited: set[int] = {self._phase_idx}
 
     @property
     def _active(self) -> Scene:
@@ -50,23 +53,53 @@ class HypothesisArenaScene(Scene):
         return pygame.event.Event(event.type, d)
 
     def handle_event(self, event: pygame.event.Event) -> None:
+        if self._show_summary:
+            if event.type in (pygame.MOUSEBUTTONDOWN, pygame.KEYDOWN):
+                self._summary_timer = _SUMMARY_MS + 1
+                self._done = True
+            return
+
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_RIGHT:
-                self._phase_idx = (self._phase_idx + 1) % len(self._phases)
-                self._phase_switches += 1
+                self._switch_to((self._phase_idx + 1) % len(self._phases))
                 return
             if event.key == pygame.K_LEFT:
-                self._phase_idx = (self._phase_idx - 1) % len(self._phases)
-                self._phase_switches += 1
+                self._switch_to((self._phase_idx - 1) % len(self._phases))
                 return
             if event.key == pygame.K_q:
-                self._done = True
+                self._finish()
                 return
+        if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP) and event.pos[1] < BAR_H:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                tab = tab_at(_PHASE_NAMES, event.pos)
+                if tab is not None:
+                    self._switch_to(tab)
+                elif finish_at(_PHASE_NAMES, event.pos):
+                    self._finish()
+            return
         if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION):
-            event = self._offset_mouse_event(event, dy=-_NAV_H)
+            event = self._offset_mouse_event(event, dy=-BAR_H)
         self._active.handle_event(event)
 
+    def _switch_to(self, idx: int) -> None:
+        """Open 0-based phase *idx*; a drag left in the phase being closed ends there."""
+        if idx == self._phase_idx:
+            return
+        self._active.handle_event(release_event())
+        self._phase_idx = idx
+        self._phase_switches += 1
+        self._phases_visited.add(idx)
+
+    def _finish(self) -> None:
+        self._show_summary = True
+        self._summary_timer = 0.0
+
     def update(self, dt_ms: float = 0.0) -> None:
+        if self._show_summary:
+            self._summary_timer += dt_ms
+            if self._summary_timer >= _SUMMARY_MS:
+                self._done = True
+            return
         self._active.update(dt_ms)
 
     def is_done(self) -> bool:
@@ -111,30 +144,16 @@ class HypothesisArenaScene(Scene):
         )
 
     def draw(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, _NAV_H))
-        font = get_font(18)
-        font_sm = get_font(14)
-        # left/right arrows
-        surface.blit(font.render("<", True, _DIM), (12, (_NAV_H - 20) // 2))
-        surface.blit(font.render(">", True, _DIM), (_W - 22, (_NAV_H - 20) // 2))
-        # phase tabs
-        tab_w = 160
-        tab_x0 = (_W - len(_PHASE_NAMES) * tab_w) // 2
-        for i, name in enumerate(_PHASE_NAMES):
-            tx = tab_x0 + i * tab_w
-            active = i == self._phase_idx
-            col = _ORANGE if active else _DIM
-            lbl = f"{i + 1}. {name}"
-            tw = font.size(lbl)[0]
-            surface.blit(font.render(lbl, True, col), (tx + (tab_w - tw) // 2, (_NAV_H - 20) // 2))
-            if active:
-                pygame.draw.line(
-                    surface, _ORANGE, (tx + 4, _NAV_H - 3), (tx + tab_w - 4, _NAV_H - 3), 2
-                )
-        # hint
-        hint = font_sm.render("← / → = zmień fazę", True, _DIM)
-        surface.blit(hint, (20, _NAV_H - 16))
-        # inner scene
-        self._inner.fill(_BG)
+        surface.fill(colors.CANVAS)
+        self._inner.fill(colors.CANVAS)
         self._active.draw(self._inner)
-        surface.blit(self._inner, (0, _NAV_H))
+        surface.blit(self._inner, (0, BAR_H))
+        draw_phase_bar(surface, _PHASE_NAMES, self._phase_idx)
+        if self._show_summary:
+            elapsed = pygame.time.get_ticks() - self._session_start_ms
+            draw_summary_panel(
+                surface,
+                f"{_TITLE} — podsumowanie",
+                summary_lines(elapsed, len(self._phases_visited)),
+                SUMMARY_HINT,
+            )

@@ -3,26 +3,25 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.correlation_trap.phase_a import PhaseAScene
 from cognitive_data_arcade.games.correlation_trap.phase_b import PhaseBScene
 from cognitive_data_arcade.games.correlation_trap.phase_c import PhaseCScene
+from cognitive_data_arcade.ui.phase_bar import (
+    BAR_H,
+    SUMMARY_HINT,
+    draw_phase_bar,
+    finish_at,
+    release_event,
+    summary_lines,
+    tab_at,
+)
+from cognitive_data_arcade.ui.widgets import draw_summary_panel
 
-_NAV_BG = (18, 18, 45)
-_ACTIVE = (243, 156, 18)
-_NAV_H = 48
-
-_PHASE_NAMES = ["Eksploracja", "Detekcja", "Sandbox"]
+_PHASE_NAMES = ("Eksploracja", "Detekcja", "Sandbox")
+_TITLE = "Correlation Trap"
+_SUMMARY_MS = 10_000
 
 
 class CorrelationTrapScene(Scene):
@@ -34,6 +33,10 @@ class CorrelationTrapScene(Scene):
         self._next: Scene | None = None
         self._phase = 1
         self._phases: list[Scene] = [PhaseAScene(), PhaseBScene(), PhaseCScene()]
+        self._show_summary: bool = False
+        self._summary_timer: float = 0.0
+        self._session_start_ms: int = pygame.time.get_ticks()
+        self._phases_visited: set[int] = {self._phase}
 
     def current_phase(self) -> int:
         return self._phase
@@ -42,25 +45,55 @@ class CorrelationTrapScene(Scene):
         return self._phases[self._phase - 1]
 
     def handle_event(self, event: pygame.event.Event) -> None:
+        if self._show_summary:
+            if event.type in (pygame.MOUSEBUTTONDOWN, pygame.KEYDOWN):
+                self._summary_timer = _SUMMARY_MS + 1
+                self._done = True
+            return
+
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_RIGHT:
-                self._phase = (self._phase % 3) + 1
-                self._phase_switches += 1
+                self._switch_to(self._phase % 3 + 1)
                 return
             if event.key == pygame.K_LEFT:
-                self._phase = ((self._phase - 2) % 3) + 1
-                self._phase_switches += 1
+                self._switch_to((self._phase - 2) % 3 + 1)
                 return
             if event.key == pygame.K_q:
-                self._done = True
+                self._finish()
                 return
+        if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP) and event.pos[1] < BAR_H:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                tab = tab_at(_PHASE_NAMES, event.pos)
+                if tab is not None:
+                    self._switch_to(tab + 1)
+                elif finish_at(_PHASE_NAMES, event.pos):
+                    self._finish()
+            return
         if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION):
-            adjusted = _offset_mouse_event(event, dy=-_NAV_H)
+            adjusted = _offset_mouse_event(event, dy=-BAR_H)
             self._active().handle_event(adjusted)
         else:
             self._active().handle_event(event)
 
+    def _switch_to(self, phase: int) -> None:
+        """Open 1-based *phase*; a drag left in the phase being closed ends there."""
+        if phase == self._phase:
+            return
+        self._active().handle_event(release_event())
+        self._phase = phase
+        self._phase_switches += 1
+        self._phases_visited.add(phase)
+
+    def _finish(self) -> None:
+        self._show_summary = True
+        self._summary_timer = 0.0
+
     def update(self, dt_ms: float) -> None:
+        if self._show_summary:
+            self._summary_timer += dt_ms
+            if self._summary_timer >= _SUMMARY_MS:
+                self._done = True
+            return
         self._active().update(dt_ms)
 
     def is_done(self) -> bool:
@@ -105,27 +138,20 @@ class CorrelationTrapScene(Scene):
         )
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        self._draw_nav(surface)
-        inner = pygame.Surface((1024, 768 - _NAV_H))
-        inner.fill(_BG)
-        phase_scene = self._active()
-        phase_scene.draw(inner, offset_y=0)
-        surface.blit(inner, (0, _NAV_H))
-
-    def _draw_nav(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _NAV_BG, (0, 0, 1024, _NAV_H))
-        font_nav = get_font(18)
-        font_sub = get_font(14)
-
-        lbl = f"Faza {self._phase} / 3  -  {_PHASE_NAMES[self._phase - 1]}"
-        tw = font_nav.size(lbl)[0]
-        surface.blit(font_nav.render(lbl, True, _ACTIVE), ((1024 - tw) // 2, 8))
-
-        surface.blit(font_nav.render("<", True, _WHITE), (20, 10))
-        surface.blit(font_nav.render(">", True, _WHITE), (1024 - 36, 10))
-
-        surface.blit(font_sub.render("← / → = zmień fazę", True, _DIM), (20, _NAV_H - 16))
+        surface.fill(colors.CANVAS)
+        inner = pygame.Surface((surface.get_width(), surface.get_height() - BAR_H))
+        inner.fill(colors.CANVAS)
+        self._active().draw(inner, offset_y=0)
+        surface.blit(inner, (0, BAR_H))
+        draw_phase_bar(surface, _PHASE_NAMES, self._phase - 1)
+        if self._show_summary:
+            elapsed = pygame.time.get_ticks() - self._session_start_ms
+            draw_summary_panel(
+                surface,
+                f"{_TITLE} — podsumowanie",
+                summary_lines(elapsed, len(self._phases_visited)),
+                SUMMARY_HINT,
+            )
 
 
 def _offset_mouse_event(event: pygame.event.Event, dy: int) -> pygame.event.Event:

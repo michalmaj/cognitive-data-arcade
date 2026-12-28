@@ -13,11 +13,12 @@ def get_game_info(strings: Strings) -> GameInfo:
                 "Eksploruj trzy rodziny rozkładów statystycznych.",
                 "Faza A: swobodna eksploracja parametrów.",
                 "Faza B: odgadnij ukryty rozkład.",
-                "Faza C: porównaj dwa rozkłady side-by-side.",
+                "Faza C: porównaj dwa rozkłady obok siebie.",
             ],
             key_bindings=[
-                ("← / →", "zmień fazę"),
-                ("PPM (prawy klik)", "kontekstowa pomoc"),
+                ("←→", "zmień fazę"),
+                ("Q", "zakończ"),
+                ("PPM", "wyjaśnienie parametru lub wykresu"),
                 ("Esc", "pauza"),
             ],
         )
@@ -30,8 +31,9 @@ def get_game_info(strings: Strings) -> GameInfo:
             "Phase C: compare two distributions side-by-side.",
         ],
         key_bindings=[
-            ("← / →", "change phase"),
-            ("Right-click", "contextual help"),
+            ("←→", "change phase"),
+            ("Q", "finish"),
+            ("Right-click", "explain a parameter or chart"),
             ("Esc", "pause"),
         ],
     )

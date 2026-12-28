@@ -8,53 +8,46 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pygame
 
-from cognitive_data_arcade.engine.chart import figure_to_surface
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.chart import figure_to_surface, mpl_color, style_axes
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.prediction_slider.simulator import fit_line, simulate_data
 from cognitive_data_arcade.games.prediction_slider.widgets import _FloatSlider
+from cognitive_data_arcade.ui.lab_panel import (
+    AREA_H,
+    AREA_W,
+    PAD,
+    ROW_H,
+    draw_column,
+    draw_footer,
+    draw_stat_row,
+    fmt_minus,
+)
+from cognitive_data_arcade.ui.widgets import draw_eyebrow
 
-_PANEL = (18, 18, 42)
-_FIG_BG = "#0f0f23"
-_AX_BG = "#1a1a3e"
-
-_LEFT_W = 300
-_AREA_H = 672
-_CHART_W = 1024 - _LEFT_W  # 724
+_LEFT_W = 340
+_SLIDER_W = 240
+_STATS_Y = 264
+_CHART_X = _LEFT_W + 16
+_CHART_Y = 16
+_CHART_W = AREA_W - PAD - _CHART_X
+_CHART_H = AREA_H - 48 - _CHART_Y - 8
 _DPI = 100
-
-
-def _style_ax(ax) -> None:
-    ax.tick_params(colors="#787890", labelsize=7)
-    for spine in ax.spines.values():
-        spine.set_edgecolor("#2a2a50")
+# The R² label sits on a SURFACE box so points under it do not cut through the text.
+_LABEL_BOX = {
+    "facecolor": mpl_color(colors.SURFACE),
+    "edgecolor": mpl_color(colors.LINE),
+    "boxstyle": "round,pad=0.3",
+}
 
 
 class PhaseAScene(Scene):
     def __init__(self) -> None:
         self._done = False
-        x0, w = 16, _LEFT_W - 32
-        self._sl_n = _FloatSlider("N (rozmiar próby)", 10, 300, 50, 5, x0, 60, w, fmt=".0f")
-        self._sl_sigma = _FloatSlider("Szum (sigma)", 0.1, 3.0, 1.0, 0.1, x0, 128, w)
-        self._sl_slope = _FloatSlider("Nachylenie (slope)", -2.0, 2.0, 1.0, 0.1, x0, 196, w)
+        w = _SLIDER_W
+        self._sl_n = _FloatSlider("N (rozmiar próby)", 10, 300, 50, 5, PAD, 64, w, fmt=".0f")
+        self._sl_sigma = _FloatSlider("Szum (sigma)", 0.1, 3.0, 1.0, 0.1, PAD, 124, w)
+        self._sl_slope = _FloatSlider("Nachylenie (slope)", -2.0, 2.0, 1.0, 0.1, PAD, 184, w)
         self._chart_surf: pygame.Surface | None = None
         self._fitted_slope = 0.0
         self._fitted_intercept = 0.0
@@ -75,21 +68,18 @@ class PhaseAScene(Scene):
         self._chart_surf = self._render_chart(x, y, fs, fi, r2, residuals)
 
     def _render_chart(self, x, y, fs, fi, r2, residuals) -> pygame.Surface:
-        fig = plt.figure(
-            figsize=(_CHART_W / _DPI, _AREA_H / _DPI),
+        points, fit = mpl_color(colors.ACCENT_LIGHT), mpl_color(colors.PUZZLE)
+        fig, (ax1, ax2) = plt.subplots(
+            2,
+            1,
+            figsize=(_CHART_W / _DPI, _CHART_H / _DPI),
             dpi=_DPI,
-            facecolor=_FIG_BG,
+            height_ratios=[0.6, 0.4],
+            layout="tight",
         )
-        gs = fig.add_gridspec(2, 1, height_ratios=[0.6, 0.4])
-        gs.update(left=0.12, right=0.97, top=0.96, bottom=0.06, hspace=0.45)
-        ax1 = fig.add_subplot(gs[0])
-        ax2 = fig.add_subplot(gs[1])
-
-        ax1.set_facecolor(_AX_BG)
-        ax1.scatter(x, y, s=18, alpha=0.65, color="#3498db")
+        ax1.scatter(x, y, s=18, alpha=0.75, color=points)
         x_line = np.linspace(x.min(), x.max(), 100)
-        ax1.plot(x_line, fs * x_line + fi, color="#e74c3c", lw=2)
-        r2_col = "#27ae60" if r2 >= 0.7 else ("#f39c12" if r2 >= 0.4 else "#e74c3c")
+        ax1.plot(x_line, fs * x_line + fi, color=fit, lw=2)
         ax1.text(
             0.97,
             0.95,
@@ -97,23 +87,21 @@ class PhaseAScene(Scene):
             transform=ax1.transAxes,
             ha="right",
             va="top",
-            color=r2_col,
-            fontsize=10,
-            fontweight="bold",
+            color=mpl_color(colors.TEXT),
+            bbox=_LABEL_BOX,
         )
-        ax1.set_title("Dane i linia regresji", color="white", fontsize=9)
-        _style_ax(ax1)
+        ax1.set_title("Dane i linia regresji")
+        style_axes(ax1)
 
-        ax2.set_facecolor(_AX_BG)
         y_hat = fs * x + fi
-        ax2.scatter(y_hat, residuals, s=14, alpha=0.65, color="#f39c12")
-        ax2.axhline(0, color="#e74c3c", lw=1.5, ls="--")
-        ax2.set_xlabel("Wartości dopasowane", color="#787890", fontsize=8)
-        ax2.set_ylabel("Reszty", color="#787890", fontsize=8)
-        ax2.set_title("Wykres reszt", color="white", fontsize=9)
-        _style_ax(ax2)
+        ax2.scatter(y_hat, residuals, s=14, alpha=0.75, color=mpl_color(colors.LAB))
+        ax2.axhline(0, color=mpl_color(colors.TEXT_3), lw=1.5, ls="--")
+        ax2.set_xlabel("Wartości dopasowane")
+        ax2.set_ylabel("Reszty")
+        ax2.set_title("Wykres reszt")
+        style_axes(ax2)
 
-        return figure_to_surface(fig, (_CHART_W, _AREA_H))
+        return figure_to_surface(fig, (_CHART_W, _CHART_H))
 
     def handle_event(self, event: pygame.event.Event) -> None:
         changed = False
@@ -135,33 +123,28 @@ class PhaseAScene(Scene):
         pass
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _LEFT_W, _AREA_H))
-        surface.blit(get_font(20).render("Parametry", True, _ORANGE), (16, 16))
+        surface.fill(colors.CANVAS)
+        draw_column(surface, pygame.Rect(0, 0, _LEFT_W, AREA_H), "Parametry")
         self._sl_n.draw(surface)
         self._sl_sigma.draw(surface)
         self._sl_slope.draw(surface)
         self._draw_stats(surface)
         if self._chart_surf is not None:
-            surface.blit(self._chart_surf, (_LEFT_W, 0))
-        hint = get_font(14).render("kliknij i przeciągnij suwak", True, _DIM)
-        surface.blit(hint, (14, _AREA_H - 24))
+            surface.blit(self._chart_surf, (_CHART_X, _CHART_Y))
+        draw_footer(surface, (_LEFT_W + AREA_W) // 2, [((), "przeciągnij suwak")])
 
     def _draw_stats(self, surface: pygame.Surface) -> None:
-        font_sm = get_font(14)
-        font_md = get_font(17)
-        r2_col = _GREEN if self._r2 >= 0.7 else (_ORANGE if self._r2 >= 0.4 else _RED)
+        draw_eyebrow(surface, (PAD, _STATS_Y), "Dopasowanie")
         rows = [
-            ("R²", f"{self._r2:.3f}", r2_col),
-            ("Slope (fitted)", f"{self._fitted_slope:.3f}", _WHITE),
-            ("Intercept", f"{self._fitted_intercept:.3f}", _WHITE),
-            ("RMSE", f"{self._rmse:.3f}", _WHITE),
+            ("R²", f"{self._r2:.3f}"),
+            ("Slope (fitted)", fmt_minus(self._fitted_slope, 3)),
+            ("Intercept", fmt_minus(self._fitted_intercept, 3)),
+            ("RMSE", f"{self._rmse:.3f}"),
         ]
-        y = 270
-        for label, val, col in rows:
-            surface.blit(font_sm.render(label, True, _DIM), (12, y))
-            surface.blit(font_md.render(val, True, col), (12, y + 14))
-            y += 36
+        y = _STATS_Y + 26
+        for label, value in rows:
+            draw_stat_row(surface, PAD, _LEFT_W - PAD, y, label, value)
+            y += ROW_H
 
     def is_done(self) -> bool:
         return self._done

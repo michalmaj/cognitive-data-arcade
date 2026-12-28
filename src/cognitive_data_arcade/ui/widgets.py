@@ -268,6 +268,45 @@ def wrap_text(text: str, font: pygame.font.Font, max_w: int) -> list[str]:
     return lines
 
 
+SLIDER_TRACK_OFFSET = 28  # the track's centre below the label's top
+_SLIDER_LABEL_PX = 13
+_SLIDER_VALUE_PX = 15
+_SLIDER_TRACK_H = 4
+_SLIDER_THUMB_R = 8
+_SLIDER_VALUE_GAP = 12
+
+
+def draw_slider(
+    surface: pygame.Surface,
+    pos: tuple[int, int],
+    width: int,
+    frac: float,
+    label: str,
+    value_text: str,
+    *,
+    active: bool = True,
+) -> None:
+    """Draw a horizontal slider with its label's top-left corner at *pos*.
+
+    A 13 px Medium TEXT_2 label, a 4 px SURFACE_2 track ``SLIDER_TRACK_OFFSET`` px below
+    the label's top, the part up to the thumb and an 8 px thumb in ACCENT (TEXT_3 when
+    not *active*), and *value_text* in 15 px TEXT 12 px after the track's end.
+    """
+    x, y = pos
+    label_font = get_font_px(_SLIDER_LABEL_PX, "medium")
+    surface.blit(label_font.render(label, True, colors.TEXT_2), (x, y))
+    ty = y + SLIDER_TRACK_OFFSET
+    top = ty - _SLIDER_TRACK_H // 2
+    pygame.draw.rect(surface, colors.SURFACE_2, (x, top, width, _SLIDER_TRACK_H), border_radius=2)
+    tx = x + round(min(1.0, max(0.0, frac)) * width)
+    color = colors.ACCENT if active else colors.TEXT_3
+    if tx > x:
+        pygame.draw.rect(surface, color, (x, top, tx - x, _SLIDER_TRACK_H), border_radius=2)
+    pygame.draw.circle(surface, color, (tx, ty), _SLIDER_THUMB_R)
+    value = get_font_px(_SLIDER_VALUE_PX).render(value_text, True, colors.TEXT)
+    surface.blit(value, (x + width + _SLIDER_VALUE_GAP, ty - value.get_height() // 2))
+
+
 def segmented_layout(
     labels: Sequence[str], pos: tuple[int, int]
 ) -> tuple[pygame.Rect, list[pygame.Rect]]:

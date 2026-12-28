@@ -6,22 +6,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pygame
 
-from cognitive_data_arcade.engine.chart import figure_to_surface
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.chart import figure_to_surface, mpl_color, style_axes
 from cognitive_data_arcade.engine.context_popup import ContextInfo, ContextPopup
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.games.correlation_trap.phase_a import display_strength
 from cognitive_data_arcade.games.correlation_trap.simulator import (
     _SANDBOX_VARS,
     CorrResult,
@@ -29,29 +19,42 @@ from cognitive_data_arcade.games.correlation_trap.simulator import (
     _sandbox_seed,
     generate_correlated,
 )
+from cognitive_data_arcade.ui.lab_panel import (
+    AREA_H,
+    AREA_W,
+    PAD,
+    draw_card,
+    draw_footer,
+    draw_key_value,
+    draw_stat_row,
+    fmt_signed,
+)
+from cognitive_data_arcade.ui.widgets import BUTTON_H, button_size, draw_button, draw_chevron
 
-_PANEL = (18, 18, 42)
-_FIG_BG = "#0f0f23"
-_AX_BG = "#1a1a3e"
-
-_AREA_H = 672
-_TOP_H = 56
-_HINT_H = 40
-_SCATTER_W = 716
-_SCATTER_H = _AREA_H - _TOP_H - _HINT_H
-_STATS_W = 1024 - _SCATTER_W
-_CHART_W = 700
-_CHART_H = _SCATTER_H - 16
+_SIDE = 16
+_TOP_H = 64
+_DD_Y = (_TOP_H - 40) // 2
+_DD_H = 40
+_DD_W = 200
+_LABEL_PX = 15
+_ROW_H = 28  # dropdown row height
+_SWAP = "Zamień osie"
+_CHART_X = _SIDE
+_CHART_Y = _TOP_H + 8
+_CHART_W = 684
+_CHART_H = AREA_H - 48 - _CHART_Y - 8
+_STATS = pygame.Rect(
+    _CHART_X + _CHART_W + _SIDE, _CHART_Y, AREA_W - PAD - (_CHART_X + _CHART_W + _SIDE), 260
+)
+_HINT = "wypróbuj różne pary — znajdź najsilniejszą i najsłabszą korelację"
 _DPI = 100
-
-_ROW_H = 26  # dropdown row height
 
 _POPUPS_C: dict[str, ContextInfo] = {
     "dropdown_x": ContextInfo(
         title="Zmienna X (oś pozioma)",
         body=(
             "Zmienna X to predyktor lub niezależna w układzie.\n"
-            "Tu wybierasz co wyświetlić na osi poziomej wykresu."
+            "Tu wybierasz, co wyświetlić na osi poziomej wykresu."
         ),
         impact="Zamiana X i Y nie zmienia r Pearsona (jest symetryczny)!",
     ),
@@ -59,7 +62,7 @@ _POPUPS_C: dict[str, ContextInfo] = {
         title="Zmienna Y (oś pionowa)",
         body=(
             "Zmienna Y to wynik lub zależna w układzie.\n"
-            "Tu wybierasz co wyświetlić na osi pionowej wykresu."
+            "Tu wybierasz, co wyświetlić na osi pionowej wykresu."
         ),
         impact="Zamiana X i Y nie zmienia r Pearsona (jest symetryczny)!",
     ),
@@ -80,22 +83,22 @@ _POPUPS_C: dict[str, ContextInfo] = {
         impact="Porównaj kilka par — znajdź najsilniejszą i najsłabszą korelację!",
     ),
     "r2_display": ContextInfo(
-        title="R2 dla wybranej pary",
+        title="R² dla wybranej pary",
         body=(
-            "R2 mówi jaki % zmienności Y wyjaśniają zmienną X.\n"
-            "R2=0.77 oznacza że X 'odpowiada' za 77% wariancji Y."
+            "R² mówi, jaki % zmienności Y wyjaśnia zmienna X.\n"
+            "R² = 0.77 oznacza, że X „odpowiada” za 77% wariancji Y."
         ),
-        impact="Ale 'wyjaśniać' nie znaczy 'powodować'!",
+        impact="Ale „wyjaśniać” nie znaczy „powodować”!",
     ),
     "swap_btn": ContextInfo(
-        title="Zamień osie (↔)",
+        title="Zamień osie",
         body=("Zamienia X i Y miejscami. Wykres się obraca,\nale r Pearsona pozostaje identyczne!"),
-        impact="Dowód że korelacja Pearsona jest symetryczna: r(X,Y) = r(Y,X).",
+        impact="Dowód, że korelacja Pearsona jest symetryczna: r(X,Y) = r(Y,X).",
     ),
     "strength_label": ContextInfo(
         title="Siła korelacji",
-        body=("|r| < 0.3 słaba; 0.3-0.5 umiarkowana;\n0.5-0.7 silna; > 0.7 bardzo silna."),
-        impact="Znalazłeś pary z różną siłą? Zastanów się co je łączy!",
+        body=("|r| < 0.3 słaba; 0.3–0.5 umiarkowana;\n0.5–0.7 silna; > 0.7 bardzo silna."),
+        impact="Znalazłeś pary z różną siłą? Zastanów się, co je łączy!",
     ),
 }
 
@@ -110,12 +113,10 @@ class _Dropdown:
         w: int,
         h: int,
         vars: list[dict],
-        border_color: tuple,
         initial_idx: int = 0,
     ) -> None:
         self._x, self._y, self._w, self._h = x, y, w, h
         self._vars = vars
-        self._border = border_color
         self._selected = initial_idx
         self._open = False
         self._hover = -1
@@ -170,32 +171,42 @@ class _Dropdown:
         return False
 
     def draw(self, surface: pygame.Surface) -> None:
-        font = get_font(15)
-        bg = (18, 18, 46)
-        pygame.draw.rect(surface, bg, (self._x, self._y, self._w, self._h))
-        pygame.draw.rect(surface, self._border, (self._x, self._y, self._w, self._h), 1)
-        label = f"{self.selected_label} >"
-        surface.blit(font.render(label, True, self._border), (self._x + 6, self._y + 5))
+        font = get_font_px(_LABEL_PX)
+        box = self.rect
+        pygame.draw.rect(surface, colors.SURFACE, box, border_radius=8)
+        pygame.draw.rect(surface, colors.KEYCAP_BORDER, box, 1, border_radius=8)
+        label = font.render(self.selected_label, True, colors.TEXT)
+        surface.blit(label, (box.x + 12, box.centery - label.get_height() // 2))
+        draw_chevron(
+            surface, (box.right - 16, box.centery), "down" if self._open else "right", colors.TEXT_3
+        )
         if not self._open:
             return
+        menu = pygame.Rect(box.x, box.bottom, box.w, len(self._vars) * _ROW_H)
+        pygame.draw.rect(surface, colors.SURFACE_2, menu)
         for i, v in enumerate(self._vars):
-            ry = self._y + self._h + i * _ROW_H
-            row_bg = (30, 30, 64) if i == self._hover else (18, 18, 46)
-            pygame.draw.rect(surface, row_bg, (self._x, ry, self._w, _ROW_H))
-            pygame.draw.rect(surface, (46, 46, 96), (self._x, ry, self._w, _ROW_H), 1)
-            col = self._border if i == self._selected else (136, 136, 160)
-            surface.blit(font.render(v["label"], True, col), (self._x + 6, ry + 4))
+            row = pygame.Rect(box.x, box.bottom + i * _ROW_H, box.w, _ROW_H)
+            if i == self._hover:
+                pygame.draw.rect(surface, colors.ACCENT_BG, row)
+            col = colors.ACCENT_LIGHT if i == self._selected else colors.TEXT
+            text = font.render(v["label"], True, col)
+            surface.blit(text, (row.x + 12, row.centery - text.get_height() // 2))
+        pygame.draw.rect(surface, colors.LINE, menu, 1)
 
 
 class PhaseCScene(Scene):
     def __init__(self) -> None:
         self._done = False
-        dd_h = 32
-        dd_y = (_TOP_H - dd_h) // 2
-        dd_w = 180
-        self._dd_x = _Dropdown(80, dd_y, dd_w, dd_h, _SANDBOX_VARS, (52, 152, 219), 0)
-        self._dd_y = _Dropdown(350, dd_y, dd_w, dd_h, _SANDBOX_VARS, (231, 76, 60), 1)
-        self._swap_rect = pygame.Rect(350 + dd_w + 8, dd_y, 80, dd_h)
+        label_w = get_font_px(_LABEL_PX).size("Oś X")[0] + 10
+        x_dd = _SIDE + label_w
+        y_label = x_dd + _DD_W + 24
+        y_dd = y_label + label_w
+        self._labels = ((_SIDE, "Oś X"), (y_label, "Oś Y"))
+        self._dd_x = _Dropdown(x_dd, _DD_Y, _DD_W, _DD_H, _SANDBOX_VARS, 0)
+        self._dd_y = _Dropdown(y_dd, _DD_Y, _DD_W, _DD_H, _SANDBOX_VARS, 1)
+        self._swap_rect = pygame.Rect(
+            (y_dd + _DD_W + 16, (_TOP_H - BUTTON_H) // 2), button_size(_SWAP)
+        )
         self._result: CorrResult | None = None
         self._chart_surf: pygame.Surface | None = None
         self._popup = ContextPopup()
@@ -223,10 +234,10 @@ class PhaseCScene(Scene):
 
     def _register_popups(self) -> None:
         self._popup.clear()
-        scatter_r = pygame.Rect(0, _TOP_H, _SCATTER_W, _SCATTER_H)
-        r_hero_r = pygame.Rect(_SCATTER_W + 4, _TOP_H + 40, _STATS_W - 8, 60)
-        r2_r = pygame.Rect(_SCATTER_W + 4, _TOP_H + 140, _STATS_W - 8, 30)
-        str_r = pygame.Rect(_SCATTER_W + 4, _TOP_H + 110, _STATS_W - 8, 28)
+        scatter_r = pygame.Rect(_CHART_X, _CHART_Y, _CHART_W, _CHART_H)
+        r_hero_r = pygame.Rect(_STATS.x, _STATS.y + 40, _STATS.w, 48)
+        str_r = pygame.Rect(_STATS.x, _STATS.y + 100, _STATS.w, 28)
+        r2_r = str_r.move(0, 32)
         self._popup.register(self._dd_x.rect, _POPUPS_C["dropdown_x"])
         self._popup.register(self._dd_y.rect, _POPUPS_C["dropdown_y"])
         self._popup.register(scatter_r, _POPUPS_C["scatter"])
@@ -264,46 +275,20 @@ class PhaseCScene(Scene):
         return self._done
 
     def draw(self, surface: pygame.Surface, offset_y: int = 0) -> None:
-        area = pygame.Surface((1024, _AREA_H))
-        area.fill(_BG)
+        area = pygame.Surface((AREA_W, AREA_H))
+        area.fill(colors.CANVAS)
 
-        # top bar
-        pygame.draw.rect(area, (18, 18, 42), (0, 0, 1024, _TOP_H))
-        f14 = get_font(14)
-        area.blit(f14.render("Oś X:", True, _DIM), (12, (_TOP_H - f14.get_height()) // 2))
-        area.blit(f14.render("vs.", True, _DIM), (272, (_TOP_H - f14.get_height()) // 2))
-        area.blit(f14.render("Oś Y:", True, _DIM), (310, (_TOP_H - f14.get_height()) // 2))
-        pygame.draw.rect(area, (18, 18, 60), self._swap_rect, border_radius=4)
-        pygame.draw.rect(area, (52, 152, 219), self._swap_rect, 1, border_radius=4)
-        sw_lbl = "↔"
-        sw_tw = f14.size(sw_lbl)[0]
-        area.blit(
-            f14.render(sw_lbl, True, (52, 152, 219)),
-            (
-                self._swap_rect.x + (self._swap_rect.w - sw_tw) // 2,
-                self._swap_rect.y + (self._swap_rect.h - f14.get_height()) // 2,
-            ),
-        )
+        font = get_font_px(_LABEL_PX)
+        for x, text in self._labels:
+            label = font.render(text, True, colors.TEXT_2)
+            area.blit(label, (x, _TOP_H // 2 - label.get_height() // 2))
+        draw_button(area, self._swap_rect.topleft, _SWAP, "secondary")
 
-        # scatter
         if self._chart_surf:
-            area.blit(self._chart_surf, (0, _TOP_H + 4))
-
-        # stats panel
-        sx = _SCATTER_W + 4
-        pygame.draw.rect(area, (18, 18, 42), (_SCATTER_W, _TOP_H, _STATS_W, _SCATTER_H))
-        pygame.draw.line(
-            area, (46, 46, 96), (_SCATTER_W, _TOP_H), (_SCATTER_W, _TOP_H + _SCATTER_H)
-        )
+            area.blit(self._chart_surf, (_CHART_X, _CHART_Y))
         if self._result:
-            _draw_stats_panel(area, self._result, sx)
-
-        # hint bar
-        pygame.draw.rect(area, (18, 18, 42), (0, _AREA_H - _HINT_H, 1024, _HINT_H))
-        hint = "Wypróbuj różne kombinacje — znajdź najsilniejszą i najsłabszą korelację!"
-        f13 = get_font(13)
-        tw = f13.size(hint)[0]
-        area.blit(f13.render(hint, True, _DIM), ((1024 - tw) // 2, _AREA_H - _HINT_H + 12))
+            _draw_stats_panel(area, self._result)
+        draw_footer(area, AREA_W // 2, [((), _HINT), ("PPM", "wyjaśnienie")])
 
         # dropdowns drawn LAST so they overlay the scatter
         self._dd_x.draw(area)
@@ -313,35 +298,27 @@ class PhaseCScene(Scene):
         surface.blit(area, (0, offset_y))
 
 
-def _draw_stats_panel(surface: pygame.Surface, result: CorrResult, sx: int) -> None:
-    f13 = get_font(13)
-    f_r = get_font(32)
-    f_str = get_font(14)
-    r_str = f"{result.r:+.3f}"
-    surface.blit(f13.render("r Pearson", True, (120, 120, 160)), (sx, _TOP_H + 14))
-    rw = f_r.size(r_str)[0]
-    surface.blit(f_r.render(r_str, True, _ORANGE), (sx + (_STATS_W - 8 - rw) // 2, _TOP_H + 36))
-    surface.blit(f_str.render(result.strength, True, _WHITE), (sx, _TOP_H + 110))
-    surface.blit(f13.render(f"R2: {result.r2:.3f}", True, _DIM), (sx, _TOP_H + 140))
+def _draw_stats_panel(surface: pygame.Surface, result: CorrResult) -> None:
+    draw_card(surface, _STATS, "r Pearsona")
+    draw_key_value(surface, (_STATS.x + 16, _STATS.y + 46), fmt_signed(result.r, 3))
+    x, right = _STATS.x + 16, _STATS.right - 16
+    draw_stat_row(surface, x, right, _STATS.y + 104, "Siła", display_strength(result.strength))
+    draw_stat_row(surface, x, right, _STATS.y + 136, "R²", f"{result.r2:.3f}")
 
 
 def _render_chart(result: CorrResult, x_label: str, y_label: str) -> pygame.Surface:
-    fig, ax = plt.subplots(
-        facecolor=_FIG_BG,
-        figsize=(_CHART_W / _DPI, _CHART_H / _DPI),
-        dpi=_DPI,
-    )
-    ax.set_facecolor(_AX_BG)
-    ax.scatter(result.x, result.y, color="#3498db", alpha=0.65, s=20)
+    fig, ax = plt.subplots(figsize=(_CHART_W / _DPI, _CHART_H / _DPI), dpi=_DPI, layout="tight")
+    ax.scatter(result.x, result.y, color=mpl_color(colors.ACCENT_LIGHT), alpha=0.7, s=20)
     if abs(result.r) > 0.05:
         m = float(result.r * result.y.std() / max(1e-9, result.x.std()))
         b = float(result.y.mean() - m * result.x.mean())
         x_line = [float(result.x.min()), float(result.x.max())]
-        ax.plot(x_line, [m * xv + b for xv in x_line], color="#f39c12", linestyle="--", alpha=0.6)
-    ax.set_xlabel(x_label, color="#787890", fontsize=9)
-    ax.set_ylabel(y_label, color="#787890", fontsize=9)
+        ax.plot(
+            x_line, [m * xv + b for xv in x_line], color=mpl_color(colors.TEXT_3), linestyle="--"
+        )
+    ax.set_xlabel(x_label)
+    ax.set_ylabel(y_label)
     ax.set_xticks([])
     ax.set_yticks([])
-    for spine in ax.spines.values():
-        spine.set_color("#2a2a50")
+    style_axes(ax)
     return figure_to_surface(fig, (_CHART_W, _CHART_H))

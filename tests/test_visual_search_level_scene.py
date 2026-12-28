@@ -129,3 +129,18 @@ def test_element_count_follows_polish_plural_rules(n: int, text: str) -> None:
     from cognitive_data_arcade.ui.visual_search_level_scene import _elements
 
     assert _elements(n) == text
+
+
+def test_play_skips_how_to_play_when_intros_are_off(tmp_path) -> None:
+    from cognitive_data_arcade.ui.how_to_play_scene import HowToPlayScene
+    from cognitive_data_arcade.ui.level_picker import play_button_rect
+    from cognitive_data_arcade.ui.visual_search_level_scene import _ROW2_Y
+
+    pm = ProfileManager(tmp_path / "profile.json")
+    pm.set_seen_intro(True)  # what the Options switch does
+    scene = VisualSearchLevelScene(pm, PL)
+    scene.draw(pygame.Surface((1024, 768)))
+    pos = play_button_rect(_ROW2_Y, PL.level_play).center
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos))
+    assert scene.is_done()
+    assert not isinstance(scene.next_scene(), HowToPlayScene)

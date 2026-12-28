@@ -10,13 +10,15 @@ def get_game_info(strings: Strings) -> GameInfo:
             title="Prediction Slider",
             description_lines=[
                 "Naucz się przewidywać wartości na podstawie regresji liniowej.",
-                "Ustaw predykcje Y dla zadanych X — sprawdź jak blisko jesteś!",
-                "Odkryj jak outlier może całkowicie zmienić linię regresji.",
-                "Zrozum czym jest R² i reszty (residuals).",
+                "Ustaw predykcje Y dla zadanych X — sprawdź, jak blisko jesteś!",
+                "Odkryj, jak outlier może całkowicie zmienić linię regresji.",
+                "Zrozum, czym jest R² i reszty (residuals).",
             ],
             key_bindings=[
-                ("← / →", "zmień fazę"),
-                ("PPM (faza C)", "pokaż/ukryj linię bazową"),
+                ("←→", "zmień fazę"),
+                ("Q", "zakończ"),
+                ("PPM (faza C)", "pokaż lub ukryj linię bazową"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -28,7 +30,9 @@ def get_game_info(strings: Strings) -> GameInfo:
             "Understand R² and residuals.",
         ],
         key_bindings=[
-            ("← / →", "switch phase"),
-            ("RMB (phase C)", "show/hide baseline"),
+            ("←→", "switch phase"),
+            ("Q", "finish"),
+            ("RMB (phase C)", "show or hide the baseline"),
+            ("Esc", "pause"),
         ],
     )

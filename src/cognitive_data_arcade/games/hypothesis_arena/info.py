@@ -10,14 +10,16 @@ def get_game_info(strings: Strings) -> GameInfo:
             title="Hypothesis Arena",
             description_lines=[
                 "Naucz się odróżniać istotność statystyczną od praktycznej.",
-                "p < 0.05 nie znaczy że efekt jest ważny!",
-                "Odkryj jak rozmiar próby wpływa na wyniki testu.",
+                "p < 0.05 nie znaczy, że efekt jest ważny!",
+                "Odkryj, jak rozmiar próby wpływa na wyniki testu.",
                 "Zaprojektuj eksperymenty z odpowiednią mocą statystyczną.",
             ],
             key_bindings=[
-                ("← / →", "zmień fazę"),
-                ("kółko myszy", "przewiń prawy panel"),
-                ("PPM", "kontekstowa pomoc"),
+                ("←→", "zmień fazę"),
+                ("Q", "zakończ"),
+                ("PPM", "wyjaśnienie parametru lub wykresu"),
+                ("kółko myszy", "przewiń wykresy w fazie A"),
+                ("Esc", "pauza"),
             ],
         )
     return GameInfo(
@@ -29,8 +31,10 @@ def get_game_info(strings: Strings) -> GameInfo:
             "Design experiments with adequate statistical power.",
         ],
         key_bindings=[
-            ("← / →", "switch phase"),
-            ("mouse wheel", "scroll right panel"),
-            ("RMB", "contextual help"),
+            ("←→", "change phase"),
+            ("Q", "finish"),
+            ("Right-click", "explain a parameter or chart"),
+            ("mouse wheel", "scroll the charts in phase A"),
+            ("Esc", "pause"),
         ],
     )

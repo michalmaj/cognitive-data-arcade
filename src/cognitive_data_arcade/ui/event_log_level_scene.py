@@ -119,7 +119,7 @@ class EventLogLevelScene(Scene):
         from cognitive_data_arcade.engine.pause import PausableGame
         from cognitive_data_arcade.games.event_log_detective.game import EventLogDetectiveGame
         from cognitive_data_arcade.games.event_log_detective.info import get_game_info
-        from cognitive_data_arcade.ui.how_to_play_scene import HowToPlayScene
+        from cognitive_data_arcade.ui.how_to_play_scene import make_how_to_play
 
         difficulties = ["easy", "medium", "hard"]
         scenario = SCENARIOS[self._exp_idx]
@@ -130,7 +130,8 @@ class EventLogLevelScene(Scene):
         game_info = get_game_info(strings)
         restart_factory = lambda: EventLogLevelScene(pm, strings)
         pausable = PausableGame(inner, game_info, restart_factory, strings, pm)
-        self._next = HowToPlayScene(
+        self._next = make_how_to_play(
+            pm,
             game_info,
             strings,
             back_scene=pausable,

@@ -10,13 +10,14 @@ def get_game_info(strings: Strings) -> GameInfo:
             title="Correlation Trap",
             description_lines=[
                 "Odkryj różnicę między korelacją a przyczynowością.",
-                "Faza A: eksploruj jak wygląda r na wykresie punktowym.",
-                "Faza B: wykryj które korelacje są pułapkami.",
+                "Faza A: zobacz, jak wygląda r na wykresie punktowym.",
+                "Faza B: wykryj, które korelacje są pułapkami.",
                 "Faza C: zestawiaj dowolne pary zmiennych.",
             ],
             key_bindings=[
-                ("← / →", "zmień fazę"),
-                ("PPM (prawy klik)", "kontekstowa pomoc"),
+                ("←→", "zmień fazę"),
+                ("Q", "zakończ"),
+                ("PPM", "wyjaśnienie parametru lub wykresu"),
                 ("Esc", "pauza"),
             ],
         )
@@ -29,8 +30,9 @@ def get_game_info(strings: Strings) -> GameInfo:
             "Phase C: pair any two variables in the sandbox.",
         ],
         key_bindings=[
-            ("← / →", "change phase"),
-            ("Right-click", "contextual help"),
+            ("←→", "change phase"),
+            ("Q", "finish"),
+            ("Right-click", "explain a parameter or chart"),
             ("Esc", "pause"),
         ],
     )

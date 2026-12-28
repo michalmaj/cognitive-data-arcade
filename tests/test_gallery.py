@@ -8,6 +8,7 @@ from tools.gallery import (
     _BATCH2_EN_SLUGS,
     _BATCH3_EN_SLUGS,
     _BATCH3_PL_ONLY_SLUGS,
+    _BATCH4_SLUGS,
     TextBlit,
     contrast_ratio,
     find_issues,
@@ -507,6 +508,18 @@ _POLISHED_GAME_SCREENS = {
         "dash-mini-flanker",
         "dash-mini-gono",
     ),
+    "distribution_playground": ("dp-a", "dp-b", "dp-b-given-up", "dp-c", "dp-summary"),
+    "correlation_trap": ("ct-a", "ct-a-popup", "ct-b", "ct-b-answered", "ct-c", "ct-summary"),
+    "hypothesis_arena": (
+        "ha-a",
+        "ha-a-scrolled",
+        "ha-b",
+        "ha-b-run",
+        "ha-c",
+        "ha-c-popup",
+        "ha-summary",
+    ),
+    "prediction_slider": ("ps-a", "ps-b", "ps-b-confirmed", "ps-c", "ps-summary"),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.
@@ -573,5 +586,12 @@ def test_batch3_gallery_entries_render(lang: str, tmp_path) -> None:
     slugs = _BATCH3_SLUGS if lang == "pl" else _BATCH3_EN_SLUGS
     issues = render(tmp_path, lang, only=list(slugs))
     assert {k.split("/")[0] for k in issues} == set(slugs)
+    errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
+    assert errors == []
+
+
+def test_batch4_gallery_entries_render(tmp_path) -> None:
+    issues = render(tmp_path, "pl", only=list(_BATCH4_SLUGS))
+    assert {k.split("/")[0] for k in issues} == set(_BATCH4_SLUGS)
     errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
     assert errors == []

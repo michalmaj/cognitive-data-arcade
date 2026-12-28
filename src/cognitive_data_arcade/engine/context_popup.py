@@ -4,16 +4,16 @@ from dataclasses import dataclass
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import ORANGE as _TITLE
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 
-_POPUP_BG = (20, 20, 50, 230)
-_BORDER = (100, 100, 200)
-_BODY = (200, 200, 220)
-_IMPACT = (100, 220, 140)
 _W = 300
-_PAD = 10
-_LINE_H = 20
+_PAD = 12
+_RADIUS = 8
+_MARGIN = 4
+_TITLE_PX = 15
+_BODY_PX = 13
+_TITLE_GAP = 6
 
 
 @dataclass(frozen=True)
@@ -61,39 +61,36 @@ class ContextPopup:
                     return True
         return False
 
-    def draw(self, surface: pygame.Surface) -> None:
+    def draw(self, surface: pygame.Surface) -> pygame.Rect | None:
+        """Draw the open explanation near where it was opened; returns its rect.
+
+        A SURFACE panel with a LINE border: the title in TEXT SemiBold, the body in
+        TEXT_2 and the "impact" line in ACCENT_LIGHT, kept inside *surface*.
+        """
         if not self._active:
-            return
+            return None
         info = self._active
-        font_title = get_font(17)
-        font_body = get_font(15)
-        font_impact = get_font(15)
-
-        title_surf = font_title.render(info.title, True, _TITLE)
-        body_lines = _wrap(info.body, font_body, _W - 2 * _PAD)
-        impact_lines = _wrap(info.impact, font_impact, _W - 2 * _PAD)
-        total_lines = len(body_lines) + len(impact_lines)
-        h = _PAD * 3 + _LINE_H + total_lines * _LINE_H + 4
-
-        sw, sh = surface.get_size()
-        x, y = self._pos
-        x = min(x, sw - _W - 4)
-        y = min(y, sh - h - 4)
-        x = max(x, 2)
-        y = max(y, 2)
-
-        popup = pygame.Surface((_W, h), pygame.SRCALPHA)
-        pygame.draw.rect(popup, _POPUP_BG, (0, 0, _W, h), border_radius=6)
-        pygame.draw.rect(popup, _BORDER, (0, 0, _W, h), width=1, border_radius=6)
-        popup.blit(title_surf, (_PAD, _PAD))
-        cy = _PAD + _LINE_H + 4
-        for line in body_lines:
-            popup.blit(font_body.render(line, True, _BODY), (_PAD, cy))
-            cy += _LINE_H
-        for line in impact_lines:
-            popup.blit(font_impact.render(line, True, _IMPACT), (_PAD, cy))
-            cy += _LINE_H
-        surface.blit(popup, (x, y))
+        title_font = get_font_px(_TITLE_PX, "semibold")
+        body_font = get_font_px(_BODY_PX)
+        inner_w = _W - 2 * _PAD
+        title_lines = _wrap(info.title, title_font, inner_w)
+        rows = [(line, colors.TEXT_2) for line in _wrap(info.body, body_font, inner_w)]
+        rows += [(line, colors.ACCENT_LIGHT) for line in _wrap(info.impact, body_font, inner_w)]
+        step = body_font.get_linesize()
+        h = 2 * _PAD + len(title_lines) * title_font.get_linesize() + _TITLE_GAP + len(rows) * step
+        rect = pygame.Rect(self._pos, (_W, h))
+        rect.clamp_ip(surface.get_rect().inflate(-2 * _MARGIN, -2 * _MARGIN))
+        pygame.draw.rect(surface, colors.SURFACE, rect, border_radius=_RADIUS)
+        pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=_RADIUS)
+        y = rect.top + _PAD
+        for line in title_lines:
+            surface.blit(title_font.render(line, True, colors.TEXT), (rect.left + _PAD, y))
+            y += title_font.get_linesize()
+        y += _TITLE_GAP
+        for line, color in rows:
+            surface.blit(body_font.render(line, True, color), (rect.left + _PAD, y))
+            y += step
+        return rect
 
 
 def _wrap(text: str, font: pygame.font.Font, max_w: int) -> list[str]:

@@ -111,3 +111,18 @@ def test_play_button_click_starts_the_game(tmp_path: Path) -> None:
     scene.handle_event(_click(play_button_rect(_ROW_Y, PL.level_play).center))
     assert scene.is_done()
     assert isinstance(scene.next_scene(), HowToPlayScene)
+
+
+def test_play_skips_how_to_play_when_intros_are_off(tmp_path: Path) -> None:
+    from cognitive_data_arcade.ui.how_to_play_scene import HowToPlayScene
+    from cognitive_data_arcade.ui.level_picker import play_button_rect
+    from cognitive_data_arcade.ui.nback_level_scene import _ROW_Y
+
+    pygame.init()
+    pm = ProfileManager(tmp_path / "profile.json")
+    pm.set_seen_intro(True)  # what the Options switch does
+    scene = NBackLevelScene(pm, PL)
+    scene.draw(pygame.Surface((1024, 768)))
+    scene.handle_event(_click(play_button_rect(_ROW_Y, PL.level_play).center))
+    assert scene.is_done()
+    assert not isinstance(scene.next_scene(), HowToPlayScene)
