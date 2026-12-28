@@ -447,3 +447,17 @@ def test_session_table_never_shows_minus_zero():
     ]
     diffs = [row[4] for row in PhaseSessionResultScene(180, rows)._rows()]
     assert diffs == ["0%", "+5%", "−5%"]
+
+
+def test_line_stays_inside_the_plot():
+    from cognitive_data_arcade.games.classifier_battle.widgets import DrawCanvas
+    from cognitive_data_arcade.ui.round_bar import CARD
+
+    _pg.init()
+    canvas = DrawCanvas(CARD)
+    r = canvas.plot_rect
+    canvas.handle_event(_click((r.centerx, r.centery)))
+    for pos in ((r.centerx, 5), (2000, 900), (-50, r.centery)):
+        canvas.handle_event(_pg.event.Event(_pg.MOUSEMOTION, pos=pos, buttons=(1, 0, 0)))
+    for x, y in canvas.polyline:
+        assert r.left <= x <= r.right and r.top <= y <= r.bottom, (x, y)

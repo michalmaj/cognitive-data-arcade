@@ -66,13 +66,18 @@ class DrawCanvas:
         self._polyline = []
         self._drawing = False
 
+    def _clamp(self, pos: tuple[int, int]) -> tuple[int, int]:
+        """*pos* held inside the plot, so the line never leaves the card."""
+        r = self.plot_rect
+        return (min(max(pos[0], r.left), r.right), min(max(pos[1], r.top), r.bottom))
+
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             if self.rect.collidepoint(event.pos):
-                self._polyline = [event.pos]
+                self._polyline = [self._clamp(event.pos)]
                 self._drawing = True
         elif event.type == pygame.MOUSEMOTION and self._drawing and event.buttons[0]:
-            self._polyline.append(event.pos)
+            self._polyline.append(self._clamp(event.pos))
         elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             self._drawing = False
 
