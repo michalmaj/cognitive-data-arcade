@@ -9,6 +9,7 @@ from tools.gallery import (
     _BATCH3_EN_SLUGS,
     _BATCH3_PL_ONLY_SLUGS,
     _BATCH4_SLUGS,
+    _BATCH5_SLUGS,
     TextBlit,
     contrast_ratio,
     find_issues,
@@ -593,5 +594,12 @@ def test_batch3_gallery_entries_render(lang: str, tmp_path) -> None:
 def test_batch4_gallery_entries_render(tmp_path) -> None:
     issues = render(tmp_path, "pl", only=list(_BATCH4_SLUGS))
     assert {k.split("/")[0] for k in issues} == set(_BATCH4_SLUGS)
+    errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
+    assert errors == []
+
+
+def test_batch5_gallery_entries_render(tmp_path) -> None:
+    issues = render(tmp_path, "pl", only=list(_BATCH5_SLUGS))
+    assert {k.split("/")[0] for k in issues} == set(_BATCH5_SLUGS)
     errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
     assert errors == []
