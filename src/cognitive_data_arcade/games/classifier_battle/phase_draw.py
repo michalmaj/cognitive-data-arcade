@@ -204,8 +204,10 @@ class PhaseDrawScene(Scene):
 
         clear, confirm = self._buttons()
         draw_button(surface, clear.topleft, "Wyczyść", "secondary")
-        kind = "primary" if self._canvas.is_valid() else "disabled"
-        draw_button(surface, confirm.topleft, "Zatwierdź", kind, keycap="Enter")
+        if self._canvas.is_valid():
+            draw_button(surface, confirm.topleft, "Zatwierdź", "primary", keycap="Enter")
+        else:
+            draw_button(surface, confirm.topleft, "Zatwierdź", "disabled", keycap="Enter")
 
     def is_done(self) -> bool:
         return self._done

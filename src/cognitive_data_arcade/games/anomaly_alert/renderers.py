@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 import matplotlib
 
@@ -9,7 +10,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pygame  # noqa: E402
+from matplotlib.axes import Axes  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
+from matplotlib.figure import Figure  # noqa: E402
 
 from cognitive_data_arcade.engine import colors  # noqa: E402
 from cognitive_data_arcade.engine.chart import (  # noqa: E402
@@ -36,11 +39,12 @@ _HEAT_MAP = LinearSegmentedColormap.from_list(
 )
 
 
-def _new_figure():
-    return plt.subplots(figsize=(_FIG_W / _DPI, _FIG_H / _DPI), dpi=_DPI)
+def _new_figure() -> tuple[Figure, Any]:  # Any, as plt.subplots returns
+    fig, ax = plt.subplots(figsize=(_FIG_W / _DPI, _FIG_H / _DPI), dpi=_DPI)
+    return fig, ax
 
 
-def _finish(fig, ax) -> None:
+def _finish(fig: Figure, ax: Axes) -> None:
     """Style the axes with the app tokens and fix the layout the elements are measured on."""
     style_axes(ax)
     fig.tight_layout()

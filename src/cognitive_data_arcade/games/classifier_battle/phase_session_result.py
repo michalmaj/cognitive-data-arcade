@@ -163,7 +163,7 @@ class PhaseSessionResultScene(Scene):
         pass
 
     def _rows(self) -> list[tuple[str, ...]]:
-        rows = []
+        rows: list[tuple[str, ...]] = []
         for r in self._round_results:
             best_key = max(r["clf_accs"], key=r["clf_accs"].get)
             best_acc = r["clf_accs"][best_key]
