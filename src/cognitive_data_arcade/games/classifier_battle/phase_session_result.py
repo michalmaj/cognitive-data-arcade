@@ -47,8 +47,11 @@ _COLUMNS = (
 
 
 def _signed_pct(value: float) -> str:
-    text = f"{value:+.0%}"
-    return text.replace("-", "−")
+    """A difference in whole percent with its sign; a bare "0%" when it rounds to zero."""
+    pct = round(value * 100)
+    if pct == 0:
+        return "0%"
+    return f"+{pct}%" if pct > 0 else f"−{-pct}%"
 
 
 class PhaseSessionResultScene(Scene):

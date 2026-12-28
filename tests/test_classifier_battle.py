@@ -431,3 +431,19 @@ def test_finish_hands_the_summary_to_the_game_loop(pm):
     assert wrapper.is_done()
     assert isinstance(wrapper.next_scene(), SessionSummaryScene)
 
+
+
+def test_session_table_never_shows_minus_zero():
+    from cognitive_data_arcade.games.classifier_battle.phase_session_result import (
+        PhaseSessionResultScene,
+    )
+
+    _pg.init()
+    tie = {"liniowy": 0.5, "knn": 0.6000000000000001, "drzewo": 0.55}
+    rows = [
+        {"round_idx": 0, "scenario_name": "A", "player_acc": 0.6, "clf_accs": tie, "score": 60},
+        {"round_idx": 1, "scenario_name": "B", "player_acc": 0.65, "clf_accs": tie, "score": 65},
+        {"round_idx": 2, "scenario_name": "C", "player_acc": 0.55, "clf_accs": tie, "score": 55},
+    ]
+    diffs = [row[4] for row in PhaseSessionResultScene(180, rows)._rows()]
+    assert diffs == ["0%", "+5%", "−5%"]
