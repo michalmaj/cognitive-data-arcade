@@ -32,7 +32,7 @@ Visual refresh — engine-wide typography and a new main menu. Students said the
 
 - **Finishing a session in the module-4 games** — Classifier Battle, Overfitting Monster and Anomaly Alert had no visible way to end a session (only "Zagraj ponownie", or an Esc the pause menu took first); their session results now have "Zakończ", which opens the summary with points and badges.
 - **Overfitting Monster result upside down** — the round result drew the plot with y flipped, so the points jumped to the other half of the chart; they now stay exactly where the student saw them.
-- **Anomaly Alert clock** — the round clock was drawn under the side panel and could not be seen; it now shows with the time left for the bonus.
+- **Anomaly Alert clock** — the round clock was drawn under the side panel and could not be seen; it now shows the elapsed time and when the time bonus ends (0:45).
 - **"Jak grać" from the lesson reader** — lessons 17–19 started without the "Jak grać" screen when opened from a lesson; they now show it, unless intros are turned off.
 - **Skip-intro option in level pickers** — N-Back, Visual Search and Event Log Detective opened "Jak grać" even when the student had turned intros off in Options; they now start the game straight away, as Stroop, Flanker and Go/No-Go do.
 - **Leaving an analysis screen** — closing an analysis opened from a session list or a session summary returned to a screen that reopened the analysis at once, so the two swapped every frame and only closing the window helped. The list or summary now stays open.
