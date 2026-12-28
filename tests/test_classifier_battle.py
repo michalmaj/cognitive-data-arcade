@@ -432,7 +432,6 @@ def test_finish_hands_the_summary_to_the_game_loop(pm):
     assert isinstance(wrapper.next_scene(), SessionSummaryScene)
 
 
-
 def test_session_table_never_shows_minus_zero():
     from cognitive_data_arcade.games.classifier_battle.phase_session_result import (
         PhaseSessionResultScene,
