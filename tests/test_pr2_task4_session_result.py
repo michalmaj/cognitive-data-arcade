@@ -35,8 +35,8 @@ def test_feature_hunter_done_routes_to_session_summary(tmp_path: Path) -> None:
     assert pm.load().arcade_points > 0
 
 
-def test_anomaly_alert_esc_routes_to_session_summary(tmp_path: Path) -> None:
-    """PhaseSessionResultScene in AnomalyAlert must route to SessionSummaryScene via ESC."""
+def test_anomaly_alert_finish_routes_to_session_summary(tmp_path: Path) -> None:
+    """PhaseSessionResultScene in AnomalyAlert routes to SessionSummaryScene via Enter."""
     pygame.init()
     from cognitive_data_arcade.games.anomaly_alert.phase_session_result import (
         PhaseSessionResultScene,
@@ -55,7 +55,7 @@ def test_anomaly_alert_esc_routes_to_session_summary(tmp_path: Path) -> None:
         }
     ]
     scene = PhaseSessionResultScene(results, pm, PL)
-    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0, unicode=""))
+    scene.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=0, unicode=""))
     assert scene.is_done()
     assert isinstance(scene.next_scene(), SessionSummaryScene)
     assert pm.load().arcade_points > 0

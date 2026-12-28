@@ -399,6 +399,7 @@ def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         *_batch2_entries(),
         *_batch3_entries(),
         *_batch4_entries(),
+        *_batch5_entries(),
     ]
     for lesson in LESSONS:
 
@@ -1399,6 +1400,213 @@ def _batch4_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("ps-b-confirmed", lab(ps, 1, lambda ph: ph._confirm()), one),
         ("ps-c", lab(ps, 2), one),
         ("ps-summary", lab(ps), (None, k.K_q)),
+    ]
+
+
+# ── Batch 5: module 4 ("Machine learning"), the three round games ──
+
+# The round games are Polish-only in-game.
+_BATCH5_SLUGS = (
+    "cb-draw",
+    "cb-draw-line",
+    "cb-draw-short",
+    "cb-draw-hint",
+    "cb-result",
+    "cb-result-last",
+    "cb-session",
+    "om-draw",
+    "om-draw-k1",
+    "om-draw-hint",
+    "om-result",
+    "om-session",
+    "aa-round-timeseries",
+    "aa-round-barchart",
+    "aa-round-scatter",
+    "aa-round-histogram",
+    "aa-round-boxplot",
+    "aa-round-heatmap",
+    "aa-round-selected",
+    "aa-round-late",
+    "aa-round-hint",
+    "aa-result",
+    "aa-session",
+)
+_B5_SEED = 7
+_HINT_AT = (300, 300)  # inside the plot or chart of every round screen, before and after
+
+
+def _zigzag(rect: pygame.Rect, frac: float) -> list[tuple[int, int]]:
+    """A near-vertical line down the middle of *rect*, over *frac* of its height."""
+    n = 40
+    top = rect.y + int(rect.h * (1 - frac) / 2)
+    step = rect.h * frac / n
+    return [(rect.centerx + (i % 3) * 4, int(top + i * step)) for i in range(n + 1)]
+
+
+def _right_click(scene: Any, pos: tuple[int, int]) -> None:
+    scene.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=3, pos=pos))
+
+
+def _cb_round(idx: int = 0, score: int = 0, results: list[dict] | None = None) -> Any:
+    from cognitive_data_arcade.games.classifier_battle.phase_draw import PhaseDrawScene
+    from cognitive_data_arcade.games.classifier_battle.scenarios import SCENARIOS
+
+    return PhaseDrawScene(SCENARIOS[idx], idx, _B5_SEED, score, results or [])
+
+
+def _cb_play(rounds: int) -> Any:
+    """Confirm *rounds* rounds with a full-height line; returns the last round result."""
+    scene = _cb_round()
+    result: Any = None
+    for i in range(rounds):
+        scene._canvas._polyline = _zigzag(scene._canvas.rect, 1.0)
+        scene._confirm()
+        result = scene.next_scene()
+        if i < rounds - 1:
+            result._advance()
+            scene = result.next_scene()
+    return result
+
+
+def _om_round() -> Any:
+    from cognitive_data_arcade.games.overfitting_monster.phase_draw import PhaseDrawScene
+    from cognitive_data_arcade.games.overfitting_monster.scenarios import SCENARIOS
+
+    order = list(range(len(SCENARIOS)))
+    return PhaseDrawScene(SCENARIOS[order[0]], 0, _B5_SEED, 0, [], order)
+
+
+def _om_play(rounds: int) -> Any:
+    scene = _om_round()
+    result: Any = None
+    for i in range(rounds):
+        scene._confirm()
+        result = scene.next_scene()
+        if i < rounds - 1:
+            result._advance()
+            scene = result.next_scene()
+    return result
+
+
+def _aa_round(chart_type: str = "timeseries") -> Any:
+    from cognitive_data_arcade.games.anomaly_alert.phase_round import PhaseRoundScene
+    from cognitive_data_arcade.games.anomaly_alert.scenarios import SCENARIOS
+
+    idx = next(i for i, sc in enumerate(SCENARIOS) if sc.chart_type == chart_type)
+    return PhaseRoundScene(SCENARIOS[idx], idx, [], _B5_SEED)
+
+
+def _aa_select_hit_and_false_alarm(scene: Any) -> None:
+    hit = next(i for i, el in enumerate(scene._elements) if el.is_anomaly)
+    miss = next(i for i, el in enumerate(scene._elements) if not el.is_anomaly)
+    scene._selected = {hit, miss}
+
+
+def _aa_play(rounds: int) -> Any:
+    scene = _aa_round()
+    result: Any = None
+    for i in range(rounds):
+        scene._confirm()
+        result = scene.next_scene()
+        if i < rounds - 1:
+            result._advance()
+            scene = result.next_scene()
+    return result
+
+
+def _batch5_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
+    """Every screen of module 4's round games, with the states a student meets."""
+    one: tuple[int | None, ...] = (None,)
+
+    def cb_line(frac: float) -> SceneFactory:
+        def make(pm: object, s: object) -> object:
+            scene = _cb_round()
+            scene._canvas._polyline = _zigzag(scene._canvas.rect, frac)
+            return scene
+
+        return make
+
+    def cb_hint(pm: object, s: object) -> object:
+        scene = _cb_round()
+        _right_click(scene, _HINT_AT)
+        return scene
+
+    def cb_session(pm: object, s: object) -> object:
+        last = _cb_play(5)
+        last._advance()
+        session = last.next_scene()
+        session._pm, session._strings = pm, s
+        return session
+
+    def om_k1(pm: object, s: object) -> object:
+        scene = _om_round()
+        scene._k_slider._value = 1
+        scene._recompute()
+        return scene
+
+    def om_hint(pm: object, s: object) -> object:
+        scene = _om_round()
+        _right_click(scene, _HINT_AT)
+        return scene
+
+    def om_session(pm: object, s: object) -> object:
+        last = _om_play(5)
+        last._advance()
+        return last.next_scene()
+
+    def aa_round(chart_type: str) -> SceneFactory:
+        return lambda pm, s: _aa_round(chart_type)
+
+    def aa_selected(pm: object, s: object) -> object:
+        scene = _aa_round()
+        _aa_select_hit_and_false_alarm(scene)
+        return scene
+
+    def aa_late(pm: object, s: object) -> object:
+        scene = _aa_round()
+        scene.update(46_000)
+        return scene
+
+    def aa_hint(pm: object, s: object) -> object:
+        scene = _aa_round()
+        _right_click(scene, _HINT_AT)
+        return scene
+
+    def aa_result(pm: object, s: object) -> object:
+        scene = _aa_round()
+        _aa_select_hit_and_false_alarm(scene)
+        scene._confirm()
+        return scene.next_scene()
+
+    def aa_session(pm: object, s: object) -> object:
+        last = _aa_play(6)
+        last._advance()
+        session = last.next_scene()
+        session._pm, session._strings = pm, s
+        return session
+
+    return [
+        ("cb-draw", lambda pm, s: _cb_round(), one),
+        ("cb-draw-line", cb_line(1.0), one),
+        ("cb-draw-short", cb_line(0.3), one),
+        ("cb-draw-hint", cb_hint, one),
+        ("cb-result", lambda pm, s: _cb_play(1), one),
+        ("cb-result-last", lambda pm, s: _cb_play(5), one),
+        ("cb-session", cb_session, one),
+        ("om-draw", lambda pm, s: _om_round(), one),
+        ("om-draw-k1", om_k1, one),
+        ("om-draw-hint", om_hint, one),
+        ("om-result", lambda pm, s: _om_play(1), one),
+        ("om-session", om_session, one),
+        *[
+            (f"aa-round-{t}", aa_round(t), one)
+            for t in ("timeseries", "barchart", "scatter", "histogram", "boxplot", "heatmap")
+        ],
+        ("aa-round-selected", aa_selected, one),
+        ("aa-round-late", aa_late, one),
+        ("aa-round-hint", aa_hint, one),
+        ("aa-result", aa_result, one),
+        ("aa-session", aa_session, one),
     ]
 
 

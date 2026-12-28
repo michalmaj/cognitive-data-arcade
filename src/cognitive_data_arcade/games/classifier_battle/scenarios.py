@@ -22,7 +22,7 @@ SCENARIOS: list[Scenario] = [
         n_points=40,
         noise=0.05,
         hint_pl=(
-            "Dwie oddzielone grupy punktów. Klasa czerwona po lewej, niebieska po prawej. "
+            "Dwie oddzielone grupy punktów. Klasa bursztynowa po lewej, turkusowa po prawej. "
             "Wystarczy narysować pionową linię między nimi. "
             "To klasyczny przypadek dla klasyfikatora liniowego."
         ),
@@ -55,7 +55,7 @@ SCENARIOS: list[Scenario] = [
         n_points=50,
         noise=0.05,
         hint_pl=(
-            "Klasa czerwona jest w środku, niebieska otacza ją z zewnątrz. "
+            "Klasa bursztynowa jest w środku, turkusowa otacza ją z zewnątrz. "
             "Żadna prosta linia nie oddzieli ich — potrzebujesz granicy w kształcie koła. "
             "To klasyczny przykład ograniczeń klasyfikatorów liniowych."
         ),

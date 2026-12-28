@@ -1,0 +1,178 @@
+"""The round bar, screen geometry and results table shared by the module-4 round games.
+
+A 48 px bar across the top: the round and scenario on the left, one dot per round in the
+middle and the running score on the right. The scenes keep their own state; this module
+only draws, and gives the geometry their round and result screens share.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Literal, NamedTuple
+
+import pygame
+
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
+from cognitive_data_arcade.ui.phase_bar import BAR_H
+from cognitive_data_arcade.ui.widgets import button_size, wrap_text
+
+__all__ = [
+    "BAR_H",
+    "CARD",
+    "COLUMN",
+    "FOOTER_Y",
+    "TABLE_ROW_H",
+    "Column",
+    "button_row",
+    "draw_paragraph",
+    "column_edges",
+    "dot_centers",
+    "draw_round_bar",
+    "draw_table",
+]
+
+CARD = pygame.Rect(24, 64, 632, 648)  # the plot or chart card of a round screen
+COLUMN = pygame.Rect(672, 64, 328, 648)  # the side column of a round screen
+FOOTER_Y = 740  # the centre of the footer hint row
+
+TABLE_ROW_H = 28
+
+_W = 1024
+_SIDE = 24
+_TITLE_PX = 16
+_SCORE_PX = 15
+_DOT_R = 5
+_DOT_STEP = 16
+_TITLE_GAP = 16  # the least room between the title and the first dot
+_SCORE_GAP = 6
+_HEADER_PX = 13
+_CELL_PX = 14
+_COL_GAP = 16
+_BUTTON_GAP = 10
+_PARAGRAPH_PX = 14
+
+
+def dot_centers(total: int) -> list[tuple[int, int]]:
+    """The centres of the bar's round dots, centred on the screen."""
+    x0 = _W // 2 - (total - 1) * _DOT_STEP // 2
+    return [(x0 + i * _DOT_STEP, BAR_H // 2) for i in range(total)]
+
+
+def draw_round_bar(
+    surface: pygame.Surface,
+    title: str,
+    round_idx: int,
+    total: int,
+    score: int,
+    *,
+    finished: bool = False,
+) -> None:
+    """Draw the bar for round *round_idx* (0-based) of *total*, or a finished session."""
+    pygame.draw.rect(surface, colors.CANVAS, (0, 0, _W, BAR_H))
+    pygame.draw.line(surface, colors.LINE, (0, BAR_H - 1), (_W - 1, BAR_H - 1))
+
+    centers = dot_centers(total)
+    for i, center in enumerate(centers):
+        if finished or i < round_idx:
+            color = colors.ACCENT
+        elif i == round_idx:
+            color = colors.ACCENT_LIGHT
+        else:
+            color = colors.SURFACE_2
+        pygame.draw.circle(surface, color, center, _DOT_R)
+
+    title_font = get_font_px(_TITLE_PX, "semibold")
+    max_w = centers[0][0] - _DOT_R - _TITLE_GAP - _SIDE
+    rendered = title_font.render(fit_text(title_font, title, max_w), True, colors.TEXT)
+    surface.blit(rendered, (_SIDE, (BAR_H - rendered.get_height()) // 2))
+
+    font = get_font_px(_SCORE_PX)
+    value = get_font_px(_SCORE_PX, "medium").render(f"{score} pkt", True, colors.TEXT)
+    label = font.render("Wynik", True, colors.TEXT_2)
+    x = _W - _SIDE - value.get_width()
+    surface.blit(value, (x, (BAR_H - value.get_height()) // 2))
+    surface.blit(label, (x - _SCORE_GAP - label.get_width(), (BAR_H - label.get_height()) // 2))
+
+
+class Column(NamedTuple):
+    header: str
+    width: int
+    align: Literal["left", "right"]
+
+
+def column_edges(x: int, columns: Sequence[Column]) -> list[tuple[int, int]]:
+    """Each column's (left, right), laid out from *x* with a 16 px gap."""
+    edges = []
+    for col in columns:
+        edges.append((x, x + col.width))
+        x += col.width + _COL_GAP
+    return edges
+
+
+def _blit_cell(
+    surface: pygame.Surface, rendered: pygame.Surface, edge: tuple[int, int], align: str, y: int
+) -> None:
+    left, right = edge
+    x = left if align == "left" else right - rendered.get_width()
+    surface.blit(rendered, (x, y))
+
+
+def draw_table(
+    surface: pygame.Surface,
+    pos: tuple[int, int],
+    columns: Sequence[Column],
+    rows: Sequence[Sequence[str]],
+    *,
+    key_col: int | None = None,
+) -> pygame.Rect:
+    """Draw a results table at *pos*; an empty cell draws nothing. Returns its rect."""
+    x, y = pos
+    edges = column_edges(x, columns)
+    right = edges[-1][1] if edges else x
+    header_font = get_font_px(_HEADER_PX, "medium")
+    for col, edge in zip(columns, edges, strict=True):
+        _blit_cell(surface, header_font.render(col.header, True, colors.TEXT_3), edge, col.align, y)
+    y += TABLE_ROW_H - 6
+    pygame.draw.line(surface, colors.LINE, (x, y), (right, y))
+    y += 6
+
+    cell_font = get_font_px(_CELL_PX)
+    for row in rows:
+        for i, (col, edge, cell) in enumerate(zip(columns, edges, row, strict=True)):
+            if not cell:
+                continue
+            color = colors.TEXT if i == key_col else colors.TEXT_2
+            _blit_cell(surface, cell_font.render(cell, True, color), edge, col.align, y)
+        y += TABLE_ROW_H
+    return pygame.Rect(x, pos[1], right - x, y - pos[1])
+
+
+def button_row(buttons: Sequence[tuple[str, str | None]], right: int, y: int) -> list[pygame.Rect]:
+    """Rects for (label, keycap) buttons in one row ending at *right*, 10 px apart."""
+    rects: list[pygame.Rect] = []
+    x = right
+    for label, keycap in reversed(buttons):
+        w, h = button_size(label, keycap)
+        x -= w
+        rects.append(pygame.Rect(x, y, w, h))
+        x -= _BUTTON_GAP
+    return rects[::-1]
+
+
+def draw_paragraph(
+    surface: pygame.Surface,
+    text: str,
+    pos: tuple[int, int],
+    width: int,
+    *,
+    px: int = _PARAGRAPH_PX,
+    color: colors.RGB = colors.TEXT_2,
+) -> int:
+    """Draw *text* wrapped to *width* from *pos*; returns the y under its last line."""
+    font = get_font_px(px)
+    x, y = pos
+    for line in wrap_text(text, font, width):
+        surface.blit(font.render(line, True, color), (x, y))
+        y += font.get_linesize()
+    return y

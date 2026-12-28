@@ -7,6 +7,7 @@ so callers never pass one.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from typing import Literal
 
@@ -519,6 +520,39 @@ def draw_mark(surface: pygame.Surface, rect: pygame.Rect, ok: bool) -> None:
     else:
         pygame.draw.line(surface, colors.ERROR, inner.topleft, inner.bottomright, 2)
         pygame.draw.line(surface, colors.ERROR, inner.bottomleft, inner.topright, 2)
+
+
+_STAR_GAP = 4
+_STAR_INNER = 0.4  # inner radius as a share of the outer one
+
+
+def _star_points(center: tuple[float, float], radius: float) -> list[tuple[float, float]]:
+    """The 10 corners of a five-point star with its first point straight up."""
+    cx, cy = center
+    points = []
+    for k in range(10):
+        r = radius if k % 2 == 0 else radius * _STAR_INNER
+        angle = math.pi / 2 + k * math.pi / 5
+        points.append((cx + r * math.cos(angle), cy - r * math.sin(angle)))
+    return points
+
+
+def draw_stars(
+    surface: pygame.Surface, pos: tuple[int, int], earned: int, total: int = 3, size: int = 16
+) -> pygame.Rect:
+    """Draw *total* stars from *pos* (top-left), the first *earned* filled; returns the row.
+
+    Earned stars are PUZZLE, the rest a 1 px TEXT_3 outline. Drawn as shapes: Inter has
+    no star glyph.
+    """
+    for i in range(total):
+        center = (pos[0] + i * (size + _STAR_GAP) + size / 2, pos[1] + size / 2)
+        points = _star_points(center, size / 2)
+        if i < earned:
+            pygame.draw.polygon(surface, colors.PUZZLE, points)
+        else:
+            pygame.draw.polygon(surface, colors.TEXT_3, points, 1)
+    return pygame.Rect(pos[0], pos[1], total * size + (total - 1) * _STAR_GAP, size)
 
 
 _PROGRESS_H = 4

@@ -4,7 +4,7 @@ from __future__ import annotations
 import pygame
 
 from cognitive_data_arcade.engine.scene import Scene
-from cognitive_data_arcade.games.overfitting_monster.phase_intro import PhaseIntroScene
+from cognitive_data_arcade.games.overfitting_monster.phase_draw import start_session
 
 
 class OverfittingMonsterScene(Scene):
@@ -15,7 +15,7 @@ class OverfittingMonsterScene(Scene):
         self._strings = strings
         self._phases_completed: int = 0
         self._next_cache: Scene | None = None
-        self._current: Scene = PhaseIntroScene()
+        self._current: Scene = start_session()
 
     def handle_event(self, event: pygame.event.Event) -> None:
         self._current.handle_event(event)

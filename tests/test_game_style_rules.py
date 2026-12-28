@@ -33,6 +33,9 @@ _POLISHED = (
     "correlation_trap",
     "hypothesis_arena",
     "prediction_slider",
+    "classifier_battle",
+    "overfitting_monster",
+    "anomaly_alert",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (
@@ -54,6 +57,7 @@ _POLISHED_UI: tuple[str, ...] = (
     "module_complete_scene.py",
     "quiz_scene.py",
     "reflection_scene.py",
+    "round_bar.py",
     "session_list.py",
     "session_picker.py",
     "stroop_analysis_scene.py",

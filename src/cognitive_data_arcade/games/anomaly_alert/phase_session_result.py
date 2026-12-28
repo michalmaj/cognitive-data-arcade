@@ -4,74 +4,79 @@ from __future__ import annotations
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import pygame
+import matplotlib.pyplot as plt  # noqa: E402
+import pygame  # noqa: E402
 
-from cognitive_data_arcade.engine.chart import figure_to_surface
-from cognitive_data_arcade.engine.colors import PURPLE
-from cognitive_data_arcade.engine.fonts import get_font
-from cognitive_data_arcade.engine.scene import Scene
-
-_W, _H = 1024, 768
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
+from cognitive_data_arcade.engine import colors  # noqa: E402
+from cognitive_data_arcade.engine.chart import (  # noqa: E402
+    figure_to_surface,
+    mpl_color,
+    style_axes,
 )
-from cognitive_data_arcade.engine.colors import (
-    BLUE as _BLUE,
+from cognitive_data_arcade.engine.fonts import get_font_px  # noqa: E402
+from cognitive_data_arcade.engine.scene import Scene  # noqa: E402
+from cognitive_data_arcade.games.anomaly_alert.phase_round import (  # noqa: E402
+    ENTER_KEYS,
+    TOTAL_ROUNDS,
 )
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
+from cognitive_data_arcade.ui.lab_panel import draw_key_value  # noqa: E402
+from cognitive_data_arcade.ui.round_bar import (  # noqa: E402
+    Column,
+    button_row,
+    draw_round_bar,
+    draw_table,
 )
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
+from cognitive_data_arcade.ui.widgets import draw_button, draw_eyebrow  # noqa: E402
+
+TITLE = "Anomaly Alert — wyniki sesji"
+CHART_NAMES_PL: dict[str, str] = {
+    "timeseries": "Szereg czasowy",
+    "barchart": "Wykres słupkowy",
+    "scatter": "Wykres punktowy",
+    "histogram": "Histogram",
+    "boxplot": "Wykres pudełkowy",
+    "heatmap": "Mapa cieplna",
+}
+_SIDE = 24
+_CHART_CARD = pygame.Rect(_SIDE, 144, 1024 - 2 * _SIDE, 264)
+_CHART_SIZE = (_CHART_CARD.w - 16, _CHART_CARD.h - 16)
+_TABLE_POS = (_SIDE + 16, 428)
+_BUTTON_Y = 768 - _SIDE - 44
+_CARD_RADIUS = 12
+_DPI = 96
+_COLUMNS = (
+    Column("Runda", 60, "left"),
+    Column("Wykres", 180, "left"),
+    Column("Trafione", 90, "right"),
+    Column("Fałszywe alarmy", 130, "right"),
+    Column("Bonus", 70, "right"),
+    Column("Pkt", 60, "right"),
 )
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-
-_PANEL = (18, 18, 42)
-_AMBER = (243, 156, 18)
-_GOLD = (255, 215, 0)
-
-_CHART_W, _CHART_H = 560, 300
-_CHART_X = (_W - _CHART_W) // 2
-_CHART_Y = 120
-
-_REPLAY_RECT = pygame.Rect(_W // 2 - 140, _H - 70, 280, 46)
+_MEDAL_PX = 17
 
 
-def _bar_color(score: int) -> str:
-    if score >= 40:
-        return "#2ecc71"
-    if score >= 20:
-        return "#f39c12"
-    return "#e74c3c"
+def medal(total: int) -> str:
+    if total >= 240:
+        return "Złoto"
+    if total >= 150:
+        return "Srebro"
+    return "Brąz"
 
 
 def _build_chart(round_results: list[dict]) -> pygame.Surface:
     scores = [r["score"] for r in round_results]
     labels = [f"R{r['round_idx'] + 1}" for r in round_results]
-    colors = [_bar_color(s) for s in scores]
 
-    fig, ax = plt.subplots(figsize=(_CHART_W / 96, _CHART_H / 96), dpi=96)
-    ax.bar(range(len(scores)), scores, color=colors, edgecolor="#333355")
-    ax.set_xticks(range(len(scores)))
-    ax.set_xticklabels(labels, fontsize=9, color="#888899")
+    w, h = _CHART_SIZE
+    fig, ax = plt.subplots(figsize=(w / _DPI, h / _DPI), dpi=_DPI, layout="tight")
+    ax.bar(range(len(scores)), scores, color=mpl_color(colors.ACCENT_LIGHT), width=0.5)
+    for level in (20, 40):
+        ax.axhline(level, color=mpl_color(colors.TEXT_3), linewidth=1, linestyle="--")
+    ax.set_xticks(range(len(scores)), labels)
     ax.set_ylim(0, 55)
-    ax.set_ylabel("Pkt", color="#888899", fontsize=9)
-    ax.set_title("Wyniki rund", color="#ccccdd", fontsize=10)
-    ax.set_facecolor("#0f0f1a")
-    fig.patch.set_facecolor("#111130")
-    ax.tick_params(colors="#888899")
-    for sp in ax.spines.values():
-        sp.set_edgecolor("#333355")
-    ax.axhline(40, color="#2ecc71", linewidth=0.8, linestyle="--", alpha=0.5)
-    ax.axhline(20, color="#f39c12", linewidth=0.8, linestyle="--", alpha=0.5)
-    fig.tight_layout()
-    return figure_to_surface(fig, (_CHART_W, _CHART_H))
+    ax.set_ylabel("Pkt")
+    style_axes(ax)
+    return figure_to_surface(fig, _CHART_SIZE)
 
 
 class PhaseSessionResultScene(Scene):
@@ -84,22 +89,36 @@ class PhaseSessionResultScene(Scene):
         self._done = False
         self._next: Scene | None = None
 
+    def _buttons(self) -> list[pygame.Rect]:
+        return button_row(
+            [("Zagraj ponownie", None), ("Zakończ", "Enter")], 1024 - _SIDE, _BUTTON_Y
+        )
+
+    def replay_rect(self) -> pygame.Rect:
+        return self._buttons()[0]
+
+    def finish_rect(self) -> pygame.Rect:
+        return self._buttons()[1]
+
     def handle_event(self, event: pygame.event.Event) -> None:
-        if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_RETURN:
-                self._replay()
-            elif event.key == pygame.K_ESCAPE:
-                if not self._done:
-                    self._next = self._build_next_scene()
-                self._done = True
+        if event.type == pygame.KEYDOWN and event.key in ENTER_KEYS:
+            self._finish()
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if _REPLAY_RECT.collidepoint(event.pos):
+            if self.finish_rect().collidepoint(event.pos):
+                self._finish()
+            elif self.replay_rect().collidepoint(event.pos):
                 self._replay()
 
     def _replay(self) -> None:
-        from cognitive_data_arcade.games.anomaly_alert.phase_intro import PhaseIntroScene
+        from cognitive_data_arcade.games.anomaly_alert.phase_round import start_session
 
-        self._next = PhaseIntroScene()
+        self._next = start_session()
+        self._done = True
+
+    def _finish(self) -> None:
+        """End the session: the shared summary with points and badges comes next."""
+        if not self._done:
+            self._next = self._build_next_scene()
         self._done = True
 
     def _build_next_scene(self) -> Scene:
@@ -140,67 +159,36 @@ class PhaseSessionResultScene(Scene):
     def update(self, dt_ms: float = 0.0) -> None:
         pass
 
-    def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title = get_font(24).render("Anomaly Alert -- Podsumowanie", True, _WHITE)
-        surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
-
-        if self._total >= 240:
-            col, rank = _GOLD, "Złoto"
-        elif self._total >= 150:
-            col, rank = _AMBER, "Srebro"
-        else:
-            col, rank = (180, 100, 60), "Brąz"
-
-        sc = get_font(42).render(f"{self._total} pkt", True, col)
-        surface.blit(sc, (12, 62))
-        rk = get_font(18).render(rank, True, col)
-        surface.blit(rk, (12 + sc.get_width() + 12, 74))
-
-        surface.blit(self._chart_surf, (_CHART_X, _CHART_Y))
-        self._draw_table(surface)
-
-        pygame.draw.rect(surface, _PANEL, _REPLAY_RECT, border_radius=8)
-        pygame.draw.rect(surface, _BLUE, _REPLAY_RECT, 2, border_radius=8)
-        btn_lbl = get_font(18).render("Zagraj ponownie", True, _BLUE)
-        surface.blit(
-            btn_lbl,
+    def _rows(self) -> list[tuple[str, ...]]:
+        return [
             (
-                _REPLAY_RECT.centerx - btn_lbl.get_width() // 2,
-                _REPLAY_RECT.centery - btn_lbl.get_height() // 2,
-            ),
-        )
+                str(r["round_idx"] + 1),
+                CHART_NAMES_PL.get(r["chart_type"], r["chart_type"]),
+                f"{r['found']} / {r['total_anomalies']}",
+                str(r["false_alarms"]),
+                f"+{r['time_bonus']}" if r["time_bonus"] else "0",
+                str(r["score"]),
+            )
+            for r in self._results
+        ]
 
-    def _draw_table(self, surface: pygame.Surface) -> None:
-        headers = ["Runda", "Typ", "Trafione", "Alarmy", "Bonus", "Pkt"]
-        col_xs = [20, 90, 260, 360, 450, 530]
-        ty = _CHART_Y + _CHART_H + 10
+    def draw(self, surface: pygame.Surface) -> None:
+        surface.fill(colors.CANVAS)
+        draw_round_bar(surface, TITLE, TOTAL_ROUNDS - 1, TOTAL_ROUNDS, self._total, finished=True)
+        draw_eyebrow(surface, (_SIDE, 72), "Wynik sesji")
+        value = draw_key_value(surface, (_SIDE, 92), f"{self._total} pkt")
+        word = get_font_px(_MEDAL_PX, "medium").render(medal(self._total), True, colors.TEXT_2)
+        surface.blit(word, (value.right + 12, value.bottom - word.get_height() - 2))
 
-        for hdr, cx in zip(headers, col_xs):
-            s = get_font(11).render(hdr, True, PURPLE)
-            surface.blit(s, (cx, ty))
-        ty += 20
-        pygame.draw.line(surface, (60, 60, 90), (16, ty), (_W - 16, ty), 1)
-        ty += 6
+        pygame.draw.rect(surface, colors.SURFACE, _CHART_CARD, border_radius=_CARD_RADIUS)
+        pygame.draw.rect(surface, colors.LINE, _CHART_CARD, 1, border_radius=_CARD_RADIUS)
+        surface.blit(self._chart_surf, (_CHART_CARD.x + 8, _CHART_CARD.y + 8))
 
-        for r in self._results:
-            score_col = _GREEN if r["score"] >= 40 else (_AMBER if r["score"] >= 20 else _RED)
-            cells = [
-                (f"R{r['round_idx'] + 1}", _DIM),
-                (r["chart_type"], _DIM),
-                (
-                    f"{r['found']}/{r['total_anomalies']}",
-                    _GREEN if r["found"] == r["total_anomalies"] else _AMBER,
-                ),
-                (str(r["false_alarms"]), _RED if r["false_alarms"] > 0 else _GREEN),
-                (f"+{r['time_bonus']}", _AMBER if r["time_bonus"] else _DIM),
-                (str(r["score"]), score_col),
-            ]
-            for (text, col), cx in zip(cells, col_xs):
-                s = get_font(11).render(text, True, col)
-                surface.blit(s, (cx, ty))
-            ty += 18
+        draw_table(surface, _TABLE_POS, _COLUMNS, self._rows(), key_col=5)
+
+        replay, finish = self._buttons()
+        draw_button(surface, replay.topleft, "Zagraj ponownie", "secondary")
+        draw_button(surface, finish.topleft, "Zakończ", "primary", keycap="Enter")
 
     def is_done(self) -> bool:
         return self._done

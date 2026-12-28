@@ -52,7 +52,7 @@ SCENARIOS: list[Scenario] = [
         n_points=60,
         noise=0.05,
         hint_pl=(
-            "Klasa czerwona w środku, niebieska dookoła. "
+            "Klasa bursztynowa w środku, turkusowa dookoła. "
             "KNN z małym k (3-5) rysuje okrągłą granicę — właśnie tego potrzeba. "
             "Duże k całkowicie gubi ten wzorzec i klasyfikuje wszystko jako klasę zewnętrzną."
         ),

@@ -40,42 +40,22 @@ def test_distribution_summary_auto_exit(tmp_path) -> None:
 
 
 def test_classifier_round_result_has_verdict() -> None:
-    pygame.init()
-    from cognitive_data_arcade.games.classifier_battle.phase_round_result import (
-        PhaseRoundResultScene,
-    )
+    from cognitive_data_arcade.engine import colors
+    from cognitive_data_arcade.games.classifier_battle.phase_round_result import verdict
 
-    result = {
-        "round_idx": 0,
-        "scenario_name": "Iris",
-        "player_acc": 0.85,
-        "clf_accs": {"knn": 0.80, "dt": 0.75},
-        "score": 85,
-    }
-    scene = PhaseRoundResultScene(result, session_score=85, round_results=[result])
-    assert hasattr(scene, "_verdict")
-    assert scene._verdict in ("Wygrałeś!", "Prawie!", "Przegrałeś.")
+    accs = {"knn": 0.80, "drzewo": 0.75}
+    assert verdict(0.85, accs) == ("Wygrana!", colors.DONE, True)
+    assert verdict(0.77, accs) == ("Prawie!", colors.PUZZLE, False)
+    assert verdict(0.60, accs) == ("Algorytm był lepszy", colors.ERROR, False)
 
 
 def test_overfitting_round_result_has_gap_verdict() -> None:
-    pygame.init()
-    from cognitive_data_arcade.games.overfitting_monster.phase_round_result import (
-        PhaseRoundResultScene,
-    )
+    from cognitive_data_arcade.engine import colors
+    from cognitive_data_arcade.games.overfitting_monster.phase_round_result import verdict
 
-    result = {
-        "round_idx": 0,
-        "scenario_name": "Iris",
-        "k": 3,
-        "split_pct": 70,
-        "train_acc": 0.95,
-        "test_acc": 0.78,
-        "gap": 17.0,
-        "score": 120,
-        "stars": 2,
-    }
-    scene = PhaseRoundResultScene(result, session_score=120, round_results=[result])
-    assert hasattr(scene, "_gap_verdict")
+    assert verdict(0.95, 0.93) == ("Model dobrze generalizuje", colors.DONE, True)
+    assert verdict(0.95, 0.85) == ("Lekki overfitting", colors.PUZZLE, False)
+    assert verdict(0.95, 0.78) == ("Poważny overfitting", colors.ERROR, False)
 
 
 def test_text_tokenizer_q_shows_summary(tmp_path) -> None:

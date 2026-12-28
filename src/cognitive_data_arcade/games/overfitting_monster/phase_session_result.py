@@ -4,46 +4,57 @@ from __future__ import annotations
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import pygame
+import matplotlib.pyplot as plt  # noqa: E402
+import pygame  # noqa: E402
 
-from cognitive_data_arcade.engine.chart import figure_to_surface
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
+from cognitive_data_arcade.engine import colors  # noqa: E402
+from cognitive_data_arcade.engine.chart import (  # noqa: E402
+    figure_to_surface,
+    mpl_color,
+    style_axes,
 )
-from cognitive_data_arcade.engine.colors import (
-    BLUE as _BLUE,
+from cognitive_data_arcade.engine.scene import Scene  # noqa: E402
+from cognitive_data_arcade.games.overfitting_monster.phase_draw import (  # noqa: E402
+    ENTER_KEYS,
+    TOTAL_ROUNDS,
 )
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
+from cognitive_data_arcade.ui.lab_panel import draw_key_value, fmt_minus  # noqa: E402
+from cognitive_data_arcade.ui.round_bar import (  # noqa: E402
+    TABLE_ROW_H,
+    Column,
+    button_row,
+    column_edges,
+    draw_round_bar,
+    draw_table,
 )
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
+from cognitive_data_arcade.ui.widgets import (  # noqa: E402
+    draw_button,
+    draw_eyebrow,
+    draw_stars,
 )
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
-from cognitive_data_arcade.engine.scene import Scene
 
-_PANEL = (18, 18, 42)
-_FIG_BG = "#0f0f23"
-_AX_BG = "#1a1a3e"
-
-_W, _H = 1024, 768
-
-_STAR_COLORS = {3: "#2ecc71", 2: "#f39c12", 1: "#e74c3c"}
-
-
-def _star_ascii(stars: int) -> str:
-    mapping = {3: "xxx", 2: "xx.", 1: "x.."}
-    return mapping.get(stars, "x..")
+TITLE = "Overfitting Monster — wyniki sesji"
+_SIDE = 24
+_CHART_CARD = pygame.Rect(_SIDE, 144, 1024 - 2 * _SIDE, 264)
+_CHART_SIZE = (_CHART_CARD.w - 16, _CHART_CARD.h - 16)
+_TABLE_POS = (_SIDE + 16, 428)
+_BUTTON_Y = 768 - _SIDE - 44
+_CARD_RADIUS = 12
+_DPI = 96
+_COLUMNS = (
+    Column("Runda", 60, "left"),
+    Column("Scenariusz", 200, "left"),
+    Column("k", 40, "right"),
+    Column("Podział", 80, "right"),
+    Column("Test", 70, "right"),
+    Column("Gap", 80, "right"),
+    Column("Gwiazdki", 80, "left"),
+    Column("Pkt", 60, "right"),
+)
+_STARS_COL = 6
+_TABLE_STAR = 13
+_STAR_STEP = 0.13  # the stars' spacing above a bar, in bar-axis units
+_STAR_LIFT = 7  # how far above a bar its stars sit, in percent
 
 
 class PhaseSessionResultScene(Scene):
@@ -57,97 +68,103 @@ class PhaseSessionResultScene(Scene):
     def _render_chart(self) -> pygame.Surface:
         labels = [f"R{r['round_idx'] + 1}" for r in self._round_results]
         test_accs = [r["test_acc"] * 100 for r in self._round_results]
-        bar_colors = [_STAR_COLORS[r["stars"]] for r in self._round_results]
 
-        fig, ax = plt.subplots(figsize=(7, 2.5), dpi=96, facecolor=_FIG_BG)
-        ax.set_facecolor(_AX_BG)
-        bars = ax.bar(labels, test_accs, color=bar_colors, width=0.5)
-        ax.set_ylim(0, 105)
-        ax.set_ylabel("Test accuracy (%)", color="#787890", fontsize=8)
-        ax.tick_params(colors="#787890", labelsize=8)
-        for bar, r in zip(bars, self._round_results):
-            # matplotlib renders Unicode stars fine (its own font system)
-            star_str = "★" * r["stars"] + "☆" * (3 - r["stars"])
-            ax.text(
-                bar.get_x() + bar.get_width() / 2,
-                bar.get_height() + 1,
-                star_str,
-                ha="center",
-                va="bottom",
-                fontsize=7,
-                color=_STAR_COLORS[r["stars"]],
-            )
-        for spine in ax.spines.values():
-            spine.set_edgecolor("#2a2a50")
-        return figure_to_surface(fig, (672, 240))
+        w, h = _CHART_SIZE
+        fig, ax = plt.subplots(figsize=(w / _DPI, h / _DPI), dpi=_DPI, layout="tight")
+        ax.bar(range(len(labels)), test_accs, color=mpl_color(colors.ACCENT_LIGHT), width=0.5)
+        # Each round's stars above its bar, as marker shapes: Inter has no star glyph.
+        for i, (acc, r) in enumerate(zip(test_accs, self._round_results, strict=True)):
+            for j in range(3):
+                x, y = i + (j - 1) * _STAR_STEP, acc + _STAR_LIFT
+                if j < r["stars"]:
+                    ax.scatter(x, y, marker="*", s=90, color=mpl_color(colors.PUZZLE), zorder=3)
+                else:
+                    ax.scatter(
+                        x,
+                        y,
+                        marker="*",
+                        s=90,
+                        facecolors="none",
+                        edgecolors=mpl_color(colors.TEXT_3),
+                        linewidths=0.8,
+                        zorder=3,
+                    )
+        ax.set_xticks(range(len(labels)), labels)
+        ax.set_ylim(0, 118)
+        ax.set_yticks([0, 25, 50, 75, 100])
+        ax.set_ylabel("Dokładność testowa (%)")
+        style_axes(ax)
+        return figure_to_surface(fig, _CHART_SIZE)
+
+    def _buttons(self) -> list[pygame.Rect]:
+        return button_row(
+            [("Zagraj ponownie", None), ("Zakończ", "Enter")], 1024 - _SIDE, _BUTTON_Y
+        )
+
+    def replay_rect(self) -> pygame.Rect:
+        return self._buttons()[0]
+
+    def finish_rect(self) -> pygame.Rect:
+        return self._buttons()[1]
 
     def handle_event(self, event: pygame.event.Event) -> None:
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            btn = pygame.Rect(_W // 2 - 130, _H - 62, 260, 44)
-            if btn.collidepoint(event.pos):
-                from cognitive_data_arcade.games.overfitting_monster.phase_intro import (
-                    PhaseIntroScene,
+        if event.type == pygame.KEYDOWN and event.key in ENTER_KEYS:
+            self._finish()
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self.finish_rect().collidepoint(event.pos):
+                self._finish()
+            elif self.replay_rect().collidepoint(event.pos):
+                from cognitive_data_arcade.games.overfitting_monster.phase_draw import (
+                    start_session,
                 )
 
-                self._next = PhaseIntroScene()
+                self._next = start_session()
                 self._done = True
+
+    def _finish(self) -> None:
+        """End the session with no next screen: the game scene shows the summary."""
+        self._next = None
+        self._done = True
 
     def update(self, dt_ms: float = 0.0) -> None:
         pass
 
-    def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        # ASCII hyphen instead of em-dash (pygame Unicode bug)
-        title = get_font(22).render("Wyniki sesji - Overfitting Monster", True, _WHITE)
-        surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
-
-        # Total score
-        score_col = (
-            _GREEN
-            if self._session_score >= 450
-            else _ORANGE
-            if self._session_score >= 300
-            else _RED
-        )
-        score_surf = get_font(36).render(str(self._session_score), True, score_col)
-        surface.blit(score_surf, (_W // 2 - score_surf.get_width() // 2, 68))
-        pts = get_font(14).render("punktów", True, _DIM)
-        surface.blit(pts, (_W // 2 - pts.get_width() // 2, 112))
-
-        # Chart
-        if self._chart_surf:
-            surface.blit(self._chart_surf, (_W // 2 - 336, 136))
-
-        # Table header
-        y = 396
-        hdr = get_font(12).render(
-            "  Runda   Scenariusz              k   Split   Test     Gap    Wynik",
-            True,
-            _DIM,
-        )
-        surface.blit(hdr, (20, y))
-        y += 18
-
-        for r in self._round_results:
-            # ASCII stars (pygame Unicode bug - cannot render actual star characters)
-            star_str = _star_ascii(r["stars"])
-            row = get_font(12).render(
-                f"    {r['round_idx'] + 1}       {r['scenario_name']:<20}  "
-                f"{r['k']:>2}   {r['split_pct']}%   {r['test_acc']:.0%}   "
-                f"{r['gap']:+.1f}pp   {r['score']}  {star_str}",
-                True,
-                _WHITE,
+    def _rows(self) -> list[tuple[str, ...]]:
+        return [
+            (
+                str(r["round_idx"] + 1),
+                r["scenario_name"],
+                str(r["k"]),
+                f"{r['split_pct']} / {100 - r['split_pct']}",
+                f"{r['test_acc']:.0%}",
+                f"{fmt_minus(r['gap'], 1)} pp",
+                "",
+                str(r["score"]),
             )
-            surface.blit(row, (20, y))
-            y += 18
+            for r in self._round_results
+        ]
 
-        # Replay button
-        btn = pygame.Rect(_W // 2 - 130, _H - 62, 260, 44)
-        pygame.draw.rect(surface, _PANEL, btn, border_radius=6)
-        pygame.draw.rect(surface, _BLUE, btn, 2, border_radius=6)
-        lbl = get_font(18).render("Zagraj ponownie", True, _BLUE)
-        surface.blit(lbl, (btn.centerx - lbl.get_width() // 2, btn.centery - lbl.get_height() // 2))
+    def draw(self, surface: pygame.Surface) -> None:
+        surface.fill(colors.CANVAS)
+        draw_round_bar(
+            surface, TITLE, TOTAL_ROUNDS - 1, TOTAL_ROUNDS, self._session_score, finished=True
+        )
+        draw_eyebrow(surface, (_SIDE, 72), "Wynik sesji")
+        draw_key_value(surface, (_SIDE, 92), f"{self._session_score} pkt")
+
+        pygame.draw.rect(surface, colors.SURFACE, _CHART_CARD, border_radius=_CARD_RADIUS)
+        pygame.draw.rect(surface, colors.LINE, _CHART_CARD, 1, border_radius=_CARD_RADIUS)
+        surface.blit(self._chart_surf, (_CHART_CARD.x + 8, _CHART_CARD.y + 8))
+
+        draw_table(surface, _TABLE_POS, _COLUMNS, self._rows(), key_col=4)
+        stars_x = column_edges(_TABLE_POS[0], _COLUMNS)[_STARS_COL][0]
+        for i, r in enumerate(self._round_results):
+            y = _TABLE_POS[1] + TABLE_ROW_H * (i + 1) + 2
+            draw_stars(surface, (stars_x, y), r["stars"], size=_TABLE_STAR)
+
+        replay, finish = self._buttons()
+        draw_button(surface, replay.topleft, "Zagraj ponownie", "secondary")
+        draw_button(surface, finish.topleft, "Zakończ", "primary", keycap="Enter")
 
     def is_done(self) -> bool:
         return self._done
