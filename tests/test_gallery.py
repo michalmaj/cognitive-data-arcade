@@ -530,6 +530,13 @@ _POLISHED_GAME_SCREENS = {
         "cb-result-last",
         "cb-session",
     ),
+    "overfitting_monster": (
+        "om-draw",
+        "om-draw-k1",
+        "om-draw-hint",
+        "om-result",
+        "om-session",
+    ),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.

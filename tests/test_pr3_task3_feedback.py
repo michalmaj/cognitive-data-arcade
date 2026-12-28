@@ -50,24 +50,12 @@ def test_classifier_round_result_has_verdict() -> None:
 
 
 def test_overfitting_round_result_has_gap_verdict() -> None:
-    pygame.init()
-    from cognitive_data_arcade.games.overfitting_monster.phase_round_result import (
-        PhaseRoundResultScene,
-    )
+    from cognitive_data_arcade.engine import colors
+    from cognitive_data_arcade.games.overfitting_monster.phase_round_result import verdict
 
-    result = {
-        "round_idx": 0,
-        "scenario_name": "Iris",
-        "k": 3,
-        "split_pct": 70,
-        "train_acc": 0.95,
-        "test_acc": 0.78,
-        "gap": 17.0,
-        "score": 120,
-        "stars": 2,
-    }
-    scene = PhaseRoundResultScene(result, session_score=120, round_results=[result])
-    assert hasattr(scene, "_gap_verdict")
+    assert verdict(0.95, 0.93) == ("Model dobrze generalizuje", colors.DONE, True)
+    assert verdict(0.95, 0.85) == ("Lekki overfitting", colors.PUZZLE, False)
+    assert verdict(0.95, 0.78) == ("Poważny overfitting", colors.ERROR, False)
 
 
 def test_text_tokenizer_q_shows_summary(tmp_path) -> None:
