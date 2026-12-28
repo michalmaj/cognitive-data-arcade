@@ -1,62 +1,64 @@
 from __future__ import annotations
 
+import random
+
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.classifier_battle.classifier import (
     classifier_accuracies,
     compute_round_score,
     player_accuracy,
 )
-from cognitive_data_arcade.games.classifier_battle.scenarios import Scenario, generate_data
+from cognitive_data_arcade.games.classifier_battle.scenarios import (
+    SCENARIOS,
+    Scenario,
+    generate_data,
+)
 from cognitive_data_arcade.games.classifier_battle.widgets import DrawCanvas
+from cognitive_data_arcade.ui.lab_panel import EYEBROW_GAP, draw_card
+from cognitive_data_arcade.ui.round_bar import (
+    CARD,
+    COLUMN,
+    FOOTER_Y,
+    button_row,
+    draw_paragraph,
+    draw_round_bar,
+)
+from cognitive_data_arcade.ui.widgets import (
+    draw_button,
+    draw_eyebrow,
+    draw_key_hints,
+    draw_tooltip,
+)
 
-_PANEL = (18, 18, 42)
+TOTAL_ROUNDS = 5
+ENTER_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER)
 
-_W, _H = 1024, 768
-_TOP_H = 56
-_CANVAS_RECT = pygame.Rect(12, _TOP_H + 4, 750, _H - _TOP_H - 4 - 60)
-_BTN_CLEAR = pygame.Rect(778, 650, 110, 40)
-_BTN_CONFIRM = pygame.Rect(900, 650, 112, 40)
+_PAD = 16
+_X = COLUMN.x + _PAD
+_TEXT_W = COLUMN.w - 2 * _PAD
+_TASK = "Narysuj jedną linię od góry do dołu, która oddzieli turkusowe punkty od bursztynowych."
+_STATUS_EMPTY = "Przeciągnij myszą po wykresie."
+_STATUS_SHORT = "Linia za krótka — przeciągnij przez co najmniej 60% wysokości."
+_STATUS_READY = "Gotowe — zatwierdź granicę."
+_RIVALS = ("Liniowy (regresja logistyczna)", "KNN (najbliżsi sąsiedzi)", "Drzewo decyzyjne")
+_RIVALS_NOTE = "Ich wyniki zobaczysz po zatwierdzeniu."
+_RIVAL_PX = 15
+_SECTION_GAP = 24
+_FOOTER = (((), "przeciągnij myszą — narysuj granicę"), ("PPM", "podpowiedź"))
 
-_POPUP_W, _POPUP_H = 290, 150
-_TOTAL_ROUNDS = 5
+
+def start_session(session_seed: int | None = None) -> PhaseDrawScene:
+    """Round 1 of a new session; a random seed when *session_seed* is None."""
+    seed = session_seed if session_seed is not None else random.randint(0, 10**6)
+    return PhaseDrawScene(SCENARIOS[0], 0, seed, 0, [])
 
 
-def _wrap_text(text: str, font: pygame.font.Font, max_w: int) -> list[str]:
-    words = text.split()
-    lines: list[str] = []
-    cur = ""
-    for w in words:
-        test = (cur + " " + w).strip()
-        if font.size(test)[0] <= max_w:
-            cur = test
-        else:
-            if cur:
-                lines.append(cur)
-            cur = w
-    if cur:
-        lines.append(cur)
-    return lines
+def round_title(round_idx: int, scenario: Scenario) -> str:
+    return f"Runda {round_idx + 1} / {TOTAL_ROUNDS} · {scenario.name_pl}"
 
 
 class PhaseDrawScene(Scene):
@@ -78,7 +80,7 @@ class PhaseDrawScene(Scene):
         self._X, self._y = generate_data(scenario, seed)
         self._clf_accs = classifier_accuracies(self._X, self._y, seed=seed)
 
-        self._canvas = DrawCanvas(_CANVAS_RECT)
+        self._canvas = DrawCanvas(CARD)
         self._canvas.load_data(self._X, self._y)
 
         self._popup_visible = False
@@ -87,25 +89,44 @@ class PhaseDrawScene(Scene):
         self._done = False
         self._next: Scene | None = None
 
+    def _buttons(self) -> list[pygame.Rect]:
+        return button_row(
+            [("Wyczyść", None), ("Zatwierdź", "Enter")],
+            COLUMN.right - _PAD,
+            COLUMN.bottom - _PAD - 44,
+        )
+
+    def clear_rect(self) -> pygame.Rect:
+        return self._buttons()[0]
+
+    def confirm_rect(self) -> pygame.Rect:
+        return self._buttons()[1]
+
     def handle_event(self, event: pygame.event.Event) -> None:
+        if event.type == pygame.KEYDOWN and event.key in ENTER_KEYS:
+            self._popup_visible = False
+            if self._canvas.is_valid():
+                self._confirm()
+            return
         if event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
-                self._popup_visible = False
-                if _BTN_CLEAR.collidepoint(event.pos):
+                if self._popup_visible:
+                    self._popup_visible = False  # the click only closes the hint
+                    return
+                if self.clear_rect().collidepoint(event.pos):
                     self._canvas.clear()
                     return
-                if _BTN_CONFIRM.collidepoint(event.pos) and self._canvas.is_valid():
-                    self._confirm()
+                if self.confirm_rect().collidepoint(event.pos):
+                    if self._canvas.is_valid():
+                        self._confirm()
                     return
                 self._canvas.handle_event(event)
             elif event.button == 3:
                 if self._canvas.rect.collidepoint(event.pos):
                     self._popup_visible = not self._popup_visible
                     self._popup_pos = event.pos
-        elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-            self._popup_visible = False
-        else:
-            self._canvas.handle_event(event)
+            return
+        self._canvas.handle_event(event)
 
     def _confirm(self) -> None:
         poly_norm = self._canvas.polyline_normalised
@@ -147,83 +168,44 @@ class PhaseDrawScene(Scene):
     def update(self, dt_ms: float = 0.0) -> None:
         pass
 
+    def _status(self) -> str:
+        if len(self._canvas.polyline) < 2:
+            return _STATUS_EMPTY
+        return _STATUS_READY if self._canvas.is_valid() else _STATUS_SHORT
+
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-
-        # Top strip
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, _TOP_H))
-        title = get_font(20).render(
-            f"Runda {self._round_idx + 1}/{_TOTAL_ROUNDS}  —  {self._scenario.name_pl}",
-            True,
-            _WHITE,
+        surface.fill(colors.CANVAS)
+        draw_round_bar(
+            surface,
+            round_title(self._round_idx, self._scenario),
+            self._round_idx,
+            TOTAL_ROUNDS,
+            self._session_score,
         )
-        surface.blit(title, (20, 16))
-        instr = get_font(13).render(
-            "Narysuj granicę  |  PPM = podpowiedź  |  potwierdź gdy linia przechodzi przez cały ekran",
-            True,
-            _DIM,
-        )
-        surface.blit(instr, (_W - instr.get_width() - 16, 20))
-
-        # Canvas
         self._canvas.draw(surface)
-
-        # Right panel
-        self._draw_right_panel(surface)
-
-        # Buttons
-        self._draw_button(surface, _BTN_CLEAR, "Wyczyść", _RED)
-        confirm_col = _GREEN if self._canvas.is_valid() else _DIM
-        self._draw_button(surface, _BTN_CONFIRM, "Potwierdź", confirm_col)
-
-        # Popup
+        self._draw_column(surface)
+        draw_key_hints(surface, (CARD.centerx, FOOTER_Y), _FOOTER)
         if self._popup_visible:
-            self._draw_popup(surface)
+            draw_tooltip(surface, self._popup_pos, [self._scenario.name_pl, self._scenario.hint_pl])
 
-    def _draw_right_panel(self, surface: pygame.Surface) -> None:
-        panel = pygame.Rect(778, _TOP_H + 4, 234, 580)
-        pygame.draw.rect(surface, _PANEL, panel, border_radius=4)
-        font = get_font(13)
-        hint = font.render("PPM na ekranie = podpowiedź", True, _DIM)
-        surface.blit(hint, (panel.x + 8, panel.y + 12))
+    def _draw_column(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, COLUMN, "Zadanie")
+        y = draw_paragraph(surface, _TASK, (_X, y), _TEXT_W, px=15, color=colors.TEXT)
+        y = draw_paragraph(surface, self._status(), (_X, y + 8), _TEXT_W)
 
-        if not self._canvas.is_valid() and len(self._canvas.polyline) >= 2:
-            msg = get_font(12).render("Narysuj od góry do dołu!", True, _RED)
-            surface.blit(msg, (panel.x + 8, panel.y + 40))
+        y += _SECTION_GAP
+        draw_eyebrow(surface, (_X, y), "Przeciwnicy")
+        y += EYEBROW_GAP
+        font = get_font_px(_RIVAL_PX)
+        for name in _RIVALS:
+            surface.blit(font.render(name, True, colors.TEXT), (_X, y))
+            y += font.get_linesize() + 4
+        draw_paragraph(surface, _RIVALS_NOTE, (_X, y + 4), _TEXT_W, px=13, color=colors.TEXT_3)
 
-    def _draw_button(
-        self, surface: pygame.Surface, rect: pygame.Rect, label: str, color: tuple
-    ) -> None:
-        pygame.draw.rect(surface, _PANEL, rect, border_radius=6)
-        pygame.draw.rect(surface, color, rect, 2, border_radius=6)
-        lbl = get_font(16).render(label, True, color)
-        surface.blit(
-            lbl, (rect.centerx - lbl.get_width() // 2, rect.centery - lbl.get_height() // 2)
-        )
-
-    def _draw_popup(self, surface: pygame.Surface) -> None:
-        mx, my = self._popup_pos
-        px = min(mx + 8, _W - _POPUP_W - 4)
-        py = min(my + 8, _H - _POPUP_H - 4)
-        popup = pygame.Rect(px, py, _POPUP_W, _POPUP_H)
-
-        bg = pygame.Surface((_POPUP_W, _POPUP_H), pygame.SRCALPHA)
-        bg.fill((20, 20, 50, 230))
-        surface.blit(bg, popup.topleft)
-        pygame.draw.rect(surface, _ORANGE, popup, 1, border_radius=4)
-
-        title = get_font(15).render(self._scenario.name_pl, True, _ORANGE)
-        surface.blit(title, (px + 8, py + 8))
-        pygame.draw.line(surface, _DIM, (px + 8, py + 30), (px + _POPUP_W - 8, py + 30))
-
-        font = get_font(11)
-        lines = _wrap_text(self._scenario.hint_pl, font, _POPUP_W - 16)
-        for i, line in enumerate(lines[:6]):
-            lbl = font.render(line, True, _WHITE)
-            surface.blit(lbl, (px + 8, py + 36 + i * 16))
-
-        close = get_font(10).render("[PPM] zamknij", True, _DIM)
-        surface.blit(close, (px + 8, py + _POPUP_H - 16))
+        clear, confirm = self._buttons()
+        draw_button(surface, clear.topleft, "Wyczyść", "secondary")
+        kind = "primary" if self._canvas.is_valid() else "disabled"
+        draw_button(surface, confirm.topleft, "Zatwierdź", kind, keycap="Enter")
 
     def is_done(self) -> bool:
         return self._done

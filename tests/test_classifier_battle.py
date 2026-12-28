@@ -199,3 +199,219 @@ def test_game_factory_for_18_returns_callable(tmp_path):
     factory = scene._game_factory_for(18)
     assert callable(factory), "_game_factory_for(18) must return a callable"
     pygame.quit()
+
+
+# ── Batch 5: round bar, finishing, Enter, the canvas inset (module 4 polish) ──
+
+import pygame as _pg  # noqa: E402
+import pytest  # noqa: E402
+
+from cognitive_data_arcade.engine.i18n import PL  # noqa: E402
+from cognitive_data_arcade.profile.manager import ProfileManager  # noqa: E402
+
+
+@pytest.fixture
+def pm(tmp_path):
+    _pg.init()
+    return ProfileManager(tmp_path / "profile.json")
+
+
+def _key(key: int) -> _pg.event.Event:
+    return _pg.event.Event(_pg.KEYDOWN, key=key, mod=0, unicode="")
+
+
+def _click(pos: tuple[int, int], button: int = 1) -> _pg.event.Event:
+    return _pg.event.Event(_pg.MOUSEBUTTONDOWN, button=button, pos=pos)
+
+
+def _full_line(canvas) -> list[tuple[int, int]]:
+    r = canvas.plot_rect
+    return [(r.centerx, r.y + i * r.h // 20) for i in range(21)]
+
+
+def _round(idx: int = 0):
+    from cognitive_data_arcade.games.classifier_battle.phase_draw import PhaseDrawScene
+    from cognitive_data_arcade.games.classifier_battle.scenarios import SCENARIOS
+
+    return PhaseDrawScene(SCENARIOS[idx], idx, 7, 0, [])
+
+
+def _play_to_session(pm):
+    scene = _round()
+    for _ in range(5):
+        scene._canvas._polyline = _full_line(scene._canvas)
+        scene._confirm()
+        result = scene.next_scene()
+        result._advance()
+        scene = result.next_scene()
+    scene._pm, scene._strings = pm, PL
+    return scene
+
+
+def _traced(scene):
+    from tools.gallery import CANVAS_SIZE, TracingCanvas
+
+    canvas = TracingCanvas(CANVAS_SIZE)
+    scene.draw(canvas)
+    return canvas
+
+
+def test_game_starts_in_round_one(pm):
+    from cognitive_data_arcade.games.classifier_battle.game import ClassifierBattleScene
+    from cognitive_data_arcade.games.classifier_battle.phase_draw import PhaseDrawScene
+
+    game = ClassifierBattleScene(pm, PL)
+    assert isinstance(game._current, PhaseDrawScene)
+    assert game._current._round_idx == 0
+
+
+def test_replay_starts_round_one_of_a_new_session(pm):
+    from cognitive_data_arcade.games.classifier_battle.phase_draw import PhaseDrawScene
+
+    session = _play_to_session(pm)
+    session.draw(_pg.Surface((1024, 768)))
+    session.handle_event(_click(session.replay_rect().center))
+    nxt = session.next_scene()
+    assert isinstance(nxt, PhaseDrawScene)
+    assert nxt._round_idx == 0 and nxt._session_score == 0 and nxt._round_results == []
+
+
+@pytest.mark.parametrize("how", ["click", "enter"])
+def test_finish_opens_the_session_summary(pm, how):
+    from cognitive_data_arcade.ui.session_summary import SessionSummaryScene
+
+    session = _play_to_session(pm)
+    session.draw(_pg.Surface((1024, 768)))
+    if how == "click":
+        session.handle_event(_click(session.finish_rect().center))
+    else:
+        session.handle_event(_key(_pg.K_RETURN))
+    assert session.is_done()
+    assert isinstance(session.next_scene(), SessionSummaryScene)
+
+
+def test_enter_confirms_only_a_valid_line(pm):
+    from cognitive_data_arcade.games.classifier_battle.phase_round_result import (
+        PhaseRoundResultScene,
+    )
+
+    scene = _round()
+    scene.handle_event(_key(_pg.K_RETURN))
+    assert not scene.is_done()
+    scene._canvas._polyline = _full_line(scene._canvas)
+    scene.handle_event(_key(_pg.K_RETURN))
+    assert isinstance(scene.next_scene(), PhaseRoundResultScene)
+
+
+def test_enter_moves_to_the_next_round(pm):
+    from cognitive_data_arcade.games.classifier_battle.phase_draw import PhaseDrawScene
+
+    scene = _round()
+    scene._canvas._polyline = _full_line(scene._canvas)
+    scene._confirm()
+    result = scene.next_scene()
+    result.handle_event(_key(_pg.K_RETURN))
+    assert isinstance(result.next_scene(), PhaseDrawScene)
+    assert result.next_scene()._round_idx == 1
+
+
+def test_one_enter_moves_one_screen(pm):
+    from cognitive_data_arcade.games.classifier_battle.game import ClassifierBattleScene
+    from cognitive_data_arcade.games.classifier_battle.phase_round_result import (
+        PhaseRoundResultScene,
+    )
+
+    game = ClassifierBattleScene(pm, PL)
+    game._current._canvas._polyline = _full_line(game._current._canvas)
+    game.handle_event(_key(_pg.K_RETURN))
+    game.update(0)
+    assert isinstance(game._current, PhaseRoundResultScene)
+    assert not game._current.is_done()
+
+
+def test_no_point_is_cut():
+    import numpy as np
+
+    from cognitive_data_arcade.engine import colors
+    from cognitive_data_arcade.games.classifier_battle.widgets import DrawCanvas
+    from cognitive_data_arcade.ui.round_bar import CARD
+
+    _pg.init()
+    canvas = DrawCanvas(CARD)
+    canvas.load_data(np.array([[0.0, 0.0], [1.0, 1.0]]), np.array([0, 1]))
+    surf = _pg.Surface((1024, 768))
+    canvas.draw(surf)
+    r = canvas.plot_rect
+    for (x, y), color in (((r.left, r.top), colors.PUZZLE), ((r.right, r.bottom), colors.LAB)):
+        assert tuple(surf.get_at((x, y)))[:3] == color
+        assert canvas.rect.contains(_pg.Rect(x - 7, y - 7, 14, 14))
+
+
+def test_line_is_judged_where_it_is_drawn():
+    from cognitive_data_arcade.games.classifier_battle.widgets import DrawCanvas
+    from cognitive_data_arcade.ui.round_bar import CARD
+
+    canvas = DrawCanvas(CARD)
+    canvas._polyline = _full_line(canvas)
+    xs = [x for x, _ in canvas.polyline_normalised]
+    assert all(abs(x - 0.5) <= 0.01 for x in xs)
+
+
+def test_click_that_closes_the_hint_does_nothing_else(pm):
+    scene = _round()
+    scene._canvas._polyline = _full_line(scene._canvas)
+    scene.draw(_pg.Surface((1024, 768)))
+    scene.handle_event(_click((300, 300), button=3))
+    assert scene._popup_visible
+    scene.handle_event(_click(scene.confirm_rect().center))
+    assert not scene._popup_visible
+    assert not scene.is_done()
+
+
+def test_extreme_values_stay_in_the_column(pm):
+    from cognitive_data_arcade.games.classifier_battle.phase_round_result import (
+        PhaseRoundResultScene,
+        RoundDisplay,
+    )
+    from cognitive_data_arcade.games.classifier_battle.scenarios import SCENARIOS, generate_data
+    from cognitive_data_arcade.ui.round_bar import BAR_H, COLUMN
+    from tools.gallery import _patched
+
+    X, y = generate_data(SCENARIOS[1], 7)
+    display = RoundDisplay(
+        scenario=SCENARIOS[1],
+        player_acc=1.0,
+        clf_accs={"liniowy": 1.0, "knn": 1.0, "drzewo": 1.0},
+        score=150,
+        polyline_norm=[(0.5, 0.0), (0.5, 1.0)],
+        X=X,
+        y=y,
+    )
+    with _patched():
+        canvas = _traced(PhaseRoundResultScene(display, 4, 7, 600, []))
+    for b in canvas.blits:
+        x, top, w, _ = b.rect
+        if x >= COLUMN.x and top >= BAR_H:
+            assert x + w <= COLUMN.right, b.text
+
+
+def test_reader_path_shows_how_to_play(pm):
+    from cognitive_data_arcade.ui.game_launcher import game_factory_for
+    from cognitive_data_arcade.ui.how_to_play_scene import HowToPlayScene
+
+    assert isinstance(game_factory_for(18, pm, PL)(), HowToPlayScene)
+
+
+def test_reader_path_skips_how_to_play_when_intros_are_off(pm):
+    from cognitive_data_arcade.ui.game_launcher import game_factory_for
+    from cognitive_data_arcade.ui.how_to_play_scene import HowToPlayScene
+
+    pm.set_seen_intro(True)
+    assert not isinstance(game_factory_for(18, pm, PL)(), HowToPlayScene)
+
+
+def test_hints_name_the_new_colours():
+    from cognitive_data_arcade.games.classifier_battle.scenarios import SCENARIOS
+
+    for sc in SCENARIOS:
+        assert "czerwon" not in sc.hint_pl and "niebiesk" not in sc.hint_pl

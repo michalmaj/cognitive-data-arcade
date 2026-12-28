@@ -521,6 +521,15 @@ _POLISHED_GAME_SCREENS = {
         "ha-summary",
     ),
     "prediction_slider": ("ps-a", "ps-b", "ps-b-confirmed", "ps-c", "ps-summary"),
+    "classifier_battle": (
+        "cb-draw",
+        "cb-draw-line",
+        "cb-draw-short",
+        "cb-draw-hint",
+        "cb-result",
+        "cb-result-last",
+        "cb-session",
+    ),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.

@@ -105,3 +105,25 @@ def test_empty_cell_draws_nothing() -> None:
     draw_table(canvas, (40, 300), _COLS, [("1", "", "98%", "98")])
     assert "" not in [b.text for b in canvas.blits]
     assert len(canvas.blits) == len(_COLS) + 3
+
+
+def test_button_row_ends_at_the_right_edge() -> None:
+    from cognitive_data_arcade.ui.round_bar import button_row
+    from cognitive_data_arcade.ui.widgets import button_size
+
+    rects = button_row([("Wyczyść", None), ("Zatwierdź", "Enter")], 984, 600)
+    assert rects[1].right == 984 and rects[1].size == button_size("Zatwierdź", "Enter")
+    assert rects[0].right == rects[1].left - 10 and rects[0].y == rects[1].y == 600
+
+
+def test_paragraph_wraps_inside_its_width() -> None:
+    from cognitive_data_arcade.ui.round_bar import draw_paragraph
+
+    canvas = _traced()
+    text = "Oddzielone chmury to idealne dane dla klasyfikatora liniowego — prosta linia wystarczy."
+    bottom = draw_paragraph(canvas, text, (700, 100), 280)
+    assert len(canvas.blits) >= 2
+    assert all(b.rect[0] == 700 and b.rect[0] + b.rect[2] <= 980 for b in canvas.blits)
+    from cognitive_data_arcade.engine.fonts import get_font_px
+
+    assert bottom == 100 + len(canvas.blits) * get_font_px(14).get_linesize()

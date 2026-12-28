@@ -15,6 +15,7 @@ import pygame
 from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.ui.phase_bar import BAR_H
+from cognitive_data_arcade.ui.widgets import button_size, wrap_text
 
 __all__ = [
     "BAR_H",
@@ -23,14 +24,16 @@ __all__ = [
     "FOOTER_Y",
     "TABLE_ROW_H",
     "Column",
+    "button_row",
+    "draw_paragraph",
     "column_edges",
     "dot_centers",
     "draw_round_bar",
     "draw_table",
 ]
 
-CARD = pygame.Rect(24, 64, 656, 648)  # the plot or chart card of a round screen
-COLUMN = pygame.Rect(696, 64, 304, 648)  # the side column of a round screen
+CARD = pygame.Rect(24, 64, 632, 648)  # the plot or chart card of a round screen
+COLUMN = pygame.Rect(672, 64, 328, 648)  # the side column of a round screen
 FOOTER_Y = 740  # the centre of the footer hint row
 
 TABLE_ROW_H = 28
@@ -46,6 +49,8 @@ _SCORE_GAP = 6
 _HEADER_PX = 13
 _CELL_PX = 14
 _COL_GAP = 16
+_BUTTON_GAP = 10
+_PARAGRAPH_PX = 14
 
 
 def dot_centers(total: int) -> list[tuple[int, int]]:
@@ -141,3 +146,33 @@ def draw_table(
             _blit_cell(surface, cell_font.render(cell, True, color), edge, col.align, y)
         y += TABLE_ROW_H
     return pygame.Rect(x, pos[1], right - x, y - pos[1])
+
+
+def button_row(buttons: Sequence[tuple[str, str | None]], right: int, y: int) -> list[pygame.Rect]:
+    """Rects for (label, keycap) buttons in one row ending at *right*, 10 px apart."""
+    rects: list[pygame.Rect] = []
+    x = right
+    for label, keycap in reversed(buttons):
+        w, h = button_size(label, keycap)
+        x -= w
+        rects.append(pygame.Rect(x, y, w, h))
+        x -= _BUTTON_GAP
+    return rects[::-1]
+
+
+def draw_paragraph(
+    surface: pygame.Surface,
+    text: str,
+    pos: tuple[int, int],
+    width: int,
+    *,
+    px: int = _PARAGRAPH_PX,
+    color: colors.RGB = colors.TEXT_2,
+) -> int:
+    """Draw *text* wrapped to *width* from *pos*; returns the y under its last line."""
+    font = get_font_px(px)
+    x, y = pos
+    for line in wrap_text(text, font, width):
+        surface.blit(font.render(line, True, color), (x, y))
+        y += font.get_linesize()
+    return y

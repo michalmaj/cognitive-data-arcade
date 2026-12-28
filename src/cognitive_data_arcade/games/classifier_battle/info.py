@@ -9,24 +9,28 @@ def get_game_info(strings: Strings) -> GameInfo:
         return GameInfo(
             title="Classifier Battle",
             description_lines=[
-                "Narysuj granicę między klasami punktów na wykresie.",
-                "Porównaj swoją dokładność z KNN, regresją logistyczną i drzewem.",
+                "Narysuj granicę między dwiema klasami punktów na wykresie.",
+                "Po każdej rundzie porównasz swoją dokładność z regresją logistyczną, "
+                "KNN i drzewem decyzyjnym.",
                 "5 rund — od prostych chmur po splecione półksiężyce.",
             ],
             key_bindings=[
                 ("LPM + przeciągnij", "narysuj granicę"),
-                ("PPM na ekranie", "podpowiedź o danych"),
+                ("PPM", "podpowiedź o scenariuszu"),
+                ("Enter", "zatwierdź / dalej"),
             ],
         )
     return GameInfo(
         title="Classifier Battle",
         description_lines=[
             "Draw a decision boundary between two classes of points.",
-            "Compare your accuracy against KNN, logistic regression, and decision tree.",
+            "After each round, compare your accuracy against logistic regression, "
+            "KNN and a decision tree.",
             "5 rounds — from simple blobs to interleaved moons.",
         ],
         key_bindings=[
-            ("LMB + drag", "draw boundary"),
-            ("RMB on canvas", "dataset hint"),
+            ("LMB + drag", "draw the boundary"),
+            ("Right-click", "hint about the scenario"),
+            ("Enter", "confirm / next"),
         ],
     )

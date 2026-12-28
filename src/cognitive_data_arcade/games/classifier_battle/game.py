@@ -3,7 +3,7 @@ from __future__ import annotations
 import pygame
 
 from cognitive_data_arcade.engine.scene import Scene
-from cognitive_data_arcade.games.classifier_battle.phase_intro import PhaseIntroScene
+from cognitive_data_arcade.games.classifier_battle.phase_draw import start_session
 
 
 class ClassifierBattleScene(Scene):
@@ -12,7 +12,7 @@ class ClassifierBattleScene(Scene):
     def __init__(self, pm=None, strings=None) -> None:
         self._pm = pm
         self._strings = strings
-        self._current: Scene = PhaseIntroScene()
+        self._current: Scene = start_session()
 
     def handle_event(self, event: pygame.event.Event) -> None:
         self._current.handle_event(event)
