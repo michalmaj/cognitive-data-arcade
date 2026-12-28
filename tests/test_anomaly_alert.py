@@ -513,3 +513,18 @@ def test_how_to_play_uses_typographic_minus_and_dash():
     pl = get_game_info(PL)
     assert any("45" in line for line in pl.description_lines)
     assert ("Enter", "zatwierdź / dalej") in pl.key_bindings
+
+
+def test_finish_hands_the_summary_to_the_game_loop(pm):
+    from cognitive_data_arcade.engine.pause import PausableGame
+    from cognitive_data_arcade.games.anomaly_alert.game import AnomalyAlertScene
+    from cognitive_data_arcade.games.anomaly_alert.info import get_game_info
+    from cognitive_data_arcade.ui.session_summary import SessionSummaryScene
+
+    game = AnomalyAlertScene(pm, PL)
+    wrapper = PausableGame(game, get_game_info(PL), lambda: game, PL, pm)
+    game._current = _play_to_session(pm)
+    wrapper.handle_event(_key(pygame.K_RETURN))
+    wrapper.update(0)
+    assert wrapper.is_done()
+    assert isinstance(wrapper.next_scene(), SessionSummaryScene)

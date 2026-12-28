@@ -415,3 +415,19 @@ def test_hints_name_the_new_colours():
 
     for sc in SCENARIOS:
         assert "czerwon" not in sc.hint_pl and "niebiesk" not in sc.hint_pl
+
+
+def test_finish_hands_the_summary_to_the_game_loop(pm):
+    from cognitive_data_arcade.engine.pause import PausableGame
+    from cognitive_data_arcade.games.classifier_battle.game import ClassifierBattleScene
+    from cognitive_data_arcade.games.classifier_battle.info import get_game_info
+    from cognitive_data_arcade.ui.session_summary import SessionSummaryScene
+
+    game = ClassifierBattleScene(pm, PL)
+    wrapper = PausableGame(game, get_game_info(PL), lambda: game, PL, pm)
+    game._current = _play_to_session(pm)
+    wrapper.handle_event(_key(_pg.K_RETURN))
+    wrapper.update(0)
+    assert wrapper.is_done()
+    assert isinstance(wrapper.next_scene(), SessionSummaryScene)
+
