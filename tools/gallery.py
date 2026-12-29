@@ -400,6 +400,7 @@ def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         *_batch3_entries(),
         *_batch4_entries(),
         *_batch5_entries(),
+        *_batch6_entries(),
     ]
     for lesson in LESSONS:
 
@@ -1607,6 +1608,220 @@ def _batch5_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("aa-round-hint", aa_hint, one),
         ("aa-result", aa_result, one),
         ("aa-session", aa_session, one),
+    ]
+
+
+# ── Batch 6: module 5 ("Język i NLP"), the four round games ──
+
+# The round games are Polish-only in-game.
+_BATCH6_SLUGS = (
+    "ec-round",
+    "ec-round-tagged",
+    "ec-round-hint",
+    "ec-round-long",
+    "ec-result",
+    "ec-result-beat",
+    "ec-session",
+    "ss-neighbors",
+    "ss-neighbors-selected",
+    "ss-odd",
+    "ss-bridge",
+    "ss-analogy",
+    "ss-hint",
+    "ss-feedback-partial",
+    "ss-feedback-wrong",
+    "ss-session",
+    "td-name",
+    "td-assign",
+    "td-intruder",
+    "td-hint",
+    "td-feedback-wrong",
+    "td-feedback-assign",
+    "td-feedback-intruder",
+    "td-session",
+)
+_EC_HINT_AT = (300, 600)  # inside the sentence area and off every chip, before and after
+_EC_TAGGED_TEXT = "Badani nie wyrazili zadowolenia z przebiegu sesji."
+
+
+def _ec_sentences() -> list[Any]:
+    """Eight fixed sentences: the first of each trap, then the second negation and irony."""
+    from cognitive_data_arcade.games.emotion_classifier.sentences import SENTENCE_BANK
+
+    traps = ("clear_pos", "clear_neg", "negation", "intensity", "irony", "mixed")
+    picked = [next(s for s in SENTENCE_BANK if s.trap == t) for t in traps]
+    for trap in ("negation", "irony"):
+        picked.append([s for s in SENTENCE_BANK if s.trap == trap][1])
+    return picked
+
+
+def _ec_round(idx: int = 0, sentences: list[Any] | None = None) -> Any:
+    from cognitive_data_arcade.games.emotion_classifier.phase_round import PhaseRoundScene
+
+    return PhaseRoundScene(sentences or _ec_sentences(), idx, 0, [])
+
+
+def _ec_tagged_round() -> Any:
+    sentences = _ec_sentences()
+    idx = next(i for i, s in enumerate(sentences) if s.text == _EC_TAGGED_TEXT)
+    scene = _ec_round(idx, sentences)
+    scene._tagged = {"zadowolenia": "negative"}
+    scene._verdict = "negative"
+    return scene
+
+
+def _shown(scene: Any) -> Any:
+    """The screen a confirmed answer leads to: the scene itself, or the one it hands over."""
+    if scene.is_done() and scene.next_scene() is not None:
+        return scene.next_scene()
+    return scene
+
+
+def _ss_mission(idx: int) -> Any:
+    from cognitive_data_arcade.games.semantic_space.missions import build_session
+    from cognitive_data_arcade.games.semantic_space.phase_mission import PhaseMissionScene
+
+    random.seed(_B5_SEED)  # the analogy options are shuffled
+    return PhaseMissionScene(build_session(), idx, 0, [])
+
+
+def _td_mission(idx: int) -> Any:
+    from cognitive_data_arcade.games.topic_detective.missions import build_session
+    from cognitive_data_arcade.games.topic_detective.phase_mission import PhaseMissionScene
+
+    random.seed(_B5_SEED)  # the intruder chips are shuffled
+    return PhaseMissionScene(build_session(), idx, 0, [])
+
+
+def _batch6_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
+    """Every screen of module 5's round games, with the states a student meets."""
+    one: tuple[int | None, ...] = (None,)
+
+    def ec_hint(pm: object, s: object) -> object:
+        scene = _ec_round()
+        _right_click(scene, _EC_HINT_AT)
+        return scene
+
+    def ec_long(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.emotion_classifier.sentences import SENTENCE_BANK
+
+        sentences = _ec_sentences()
+        sentences[0] = max(SENTENCE_BANK, key=lambda x: len(x.text))
+        return _ec_round(0, sentences)
+
+    def ec_result(pm: object, s: object) -> object:
+        scene = _ec_round()
+        scene._submit()
+        return scene.next_scene()
+
+    def ec_result_beat(pm: object, s: object) -> object:
+        scene = _ec_tagged_round()
+        scene._submit()
+        return scene.next_scene()
+
+    def ec_session(pm: object, s: object) -> object:
+        sentences = _ec_sentences()
+        scene = _ec_round(0, sentences)
+        for sentence in sentences:
+            scene._verdict = sentence.truth
+            scene._submit()
+            result = scene.next_scene()
+            result._advance()
+            scene = result.next_scene()
+        scene._pm, scene._strings = pm, s
+        return scene
+
+    def ss_selected(pm: object, s: object) -> object:
+        scene = _ss_mission(0)
+        scene._selected = set(scene._mission.answers[:2])
+        return scene
+
+    def ss_hint(pm: object, s: object) -> object:
+        scene = _ss_mission(0)
+        _right_click(scene, _HINT_AT)
+        return scene
+
+    def ss_partial(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.semantic_space.word_data import WORDS
+
+        scene = _ss_mission(0)
+        m = scene._mission
+        wrong = next(w for w in WORDS if w not in m.answers and w != m.target)
+        scene._selected = set(m.answers[:2]) | {wrong}
+        scene._submit()
+        return _shown(scene)
+
+    def ss_wrong(pm: object, s: object) -> object:
+        scene = _ss_mission(1)
+        scene._selected = {"radosc"}
+        scene._submit()
+        return _shown(scene)
+
+    def ss_session(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.semantic_space.missions import build_session
+        from cognitive_data_arcade.games.semantic_space.phase_result import PhaseResultScene
+
+        outcome = [(True, 30), (False, 0), (False, 15), (True, 20), (True, 25), (False, 0),
+                   (True, 30), (False, 0)]  # fmt: skip
+        results = [
+            {"type": m.type, "correct": ok, "score": pts}
+            for m, (ok, pts) in zip(build_session(), outcome, strict=True)
+        ]
+        random.seed(_B5_SEED)  # the insight is drawn at random
+        return PhaseResultScene(session_score=135, round_results=results, pm=pm, strings=s)
+
+    def td_hint(pm: object, s: object) -> object:
+        scene = _td_mission(0)
+        _right_click(scene, _HINT_AT)
+        return scene
+
+    def td_answer(idx: int, answer: str | None = None) -> SceneFactory:
+        def make(pm: object, s: object) -> object:
+            scene = _td_mission(idx)
+            scene._selected = {answer or scene._mission.answer}
+            scene._submit()
+            return _shown(scene)
+
+        return make
+
+    def td_session(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.topic_detective.missions import build_session
+        from cognitive_data_arcade.games.topic_detective.phase_result import PhaseResultScene
+
+        outcome = [(True, 15), (True, 15), (False, 0), (True, 20), (False, 0), (True, 20),
+                   (True, 25), (False, 0)]  # fmt: skip
+        results = [
+            {"type": m.type, "correct": ok, "score": pts}
+            for m, (ok, pts) in zip(build_session(), outcome, strict=True)
+        ]
+        random.seed(_B5_SEED)
+        return PhaseResultScene(session_score=110, round_results=results, pm=pm, strings=s)
+
+    return [
+        ("ec-round", lambda pm, s: _ec_round(), one),
+        ("ec-round-tagged", lambda pm, s: _ec_tagged_round(), one),
+        ("ec-round-hint", ec_hint, one),
+        ("ec-round-long", ec_long, one),
+        ("ec-result", ec_result, one),
+        ("ec-result-beat", ec_result_beat, one),
+        ("ec-session", ec_session, one),
+        ("ss-neighbors", lambda pm, s: _ss_mission(0), one),
+        ("ss-neighbors-selected", ss_selected, one),
+        ("ss-odd", lambda pm, s: _ss_mission(1), one),
+        ("ss-bridge", lambda pm, s: _ss_mission(4), one),
+        ("ss-analogy", lambda pm, s: _ss_mission(6), one),
+        ("ss-hint", ss_hint, one),
+        ("ss-feedback-partial", ss_partial, one),
+        ("ss-feedback-wrong", ss_wrong, one),
+        ("ss-session", ss_session, one),
+        ("td-name", lambda pm, s: _td_mission(0), one),
+        ("td-assign", lambda pm, s: _td_mission(3), one),
+        ("td-intruder", lambda pm, s: _td_mission(6), one),
+        ("td-hint", td_hint, one),
+        ("td-feedback-wrong", td_answer(0, "nauka"), one),
+        ("td-feedback-assign", td_answer(3), one),
+        ("td-feedback-intruder", td_answer(6), one),
+        ("td-session", td_session, one),
     ]
 
 
