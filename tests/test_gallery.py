@@ -341,7 +341,6 @@ _BATCH1_SLUGS = (
     "tt-bigrams",
     "tt-custom",
     "tt-summary",
-    "hvm-intro",
     "hvm-classify",
     "hvm-classify-reveal",
     "hvm-detect",
@@ -381,7 +380,6 @@ _POLISHED_GAME_SCREENS = {
     ),
     "text_tokenizer": ("tt-phases", "tt-token", "tt-bigrams", "tt-custom", "tt-summary"),
     "human_vs_model": (
-        "hvm-intro",
         "hvm-classify",
         "hvm-classify-reveal",
         "hvm-detect",

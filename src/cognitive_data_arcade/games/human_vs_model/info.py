@@ -9,26 +9,24 @@ def get_game_info(strings: Strings) -> GameInfo:
         return GameInfo(
             title="Human vs Model",
             description_lines=[
-                "Zmierz się z modelem językowym na zadaniach NLP.",
-                "3 fazy: klasyfikacja, detekcja AI, uzupełnianie zdań.",
-                "Pobij AI na trudnych przypadkach i zdobądź bonus!",
+                "Zmierz się z modelem językowym w 9 rundach i trzech zadaniach:",
+                "klasyfikacja sentymentu, wykrywanie tekstu człowieka, uzupełnianie zdań.",
+                "Pobij AI na trudnych przypadkach — za to jest bonus.",
             ],
             key_bindings=[
                 ("Klik", "wybierz odpowiedź"),
-                ("Spacja", "następna runda"),
-                ("Esc", "pauza"),
+                ("Enter", "następna runda / zakończ"),
             ],
         )
     return GameInfo(
         title="Human vs Model",
         description_lines=[
-            "Compete against a language model on NLP tasks.",
-            "3 phases: classification, AI detection, sentence completion.",
-            "Beat the AI on hard cases to earn bonus points!",
+            "Compete against a language model in 9 rounds and three tasks:",
+            "sentiment classification, spotting the human text, completing sentences.",
+            "Beat the AI on hard cases — that earns a bonus.",
         ],
         key_bindings=[
             ("Click", "select answer"),
-            ("Space", "next round"),
-            ("Esc", "pause"),
+            ("Enter", "next round / finish"),
         ],
     )

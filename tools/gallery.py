@@ -432,8 +432,8 @@ def _batch1_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
     from cognitive_data_arcade.games.human_vs_model.phase_classify import PhaseClassifyScene
     from cognitive_data_arcade.games.human_vs_model.phase_complete import PhaseCompleteScene
     from cognitive_data_arcade.games.human_vs_model.phase_detect import PhaseDetectScene
-    from cognitive_data_arcade.games.human_vs_model.phase_intro import PhaseIntroScene
     from cognitive_data_arcade.games.human_vs_model.phase_result import PhaseResultScene
+    from cognitive_data_arcade.games.human_vs_model.session import RoundRecord
     from cognitive_data_arcade.games.text_tokenizer.scene import TextTokenizerLabScene
     from cognitive_data_arcade.games.text_tokenizer.widgets import _PRESETS as TT_PRESETS
     from cognitive_data_arcade.games.word_weight_factory.corpus import _PRESETS as WWF_PRESETS
@@ -520,6 +520,18 @@ def _batch1_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         scene._state.text = _LONG_TEXT
         scene._result = scene._recompute()
 
+    hvm_records = [
+        RoundRecord("Klasyfikacja", True, False, 15),
+        RoundRecord("Klasyfikacja", True, True, 10),
+        RoundRecord("Klasyfikacja", False, True, 0),
+        RoundRecord("Detekcja", True, False, 30),
+        RoundRecord("Detekcja", False, False, 0),
+        RoundRecord("Detekcja", True, False, 30),
+        RoundRecord("Uzupełnianie", True, False, 45),
+        RoundRecord("Uzupełnianie", False, True, 0),
+        RoundRecord("Uzupełnianie", True, True, 30),
+    ]
+
     def revealed(
         scene_cls: Any, challenges: list[Any], answer_of: Callable[[Any], str]
     ) -> SceneFactory:
@@ -562,7 +574,6 @@ def _batch1_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("tt-bigrams", tt(tt_bigrams), one),
         ("tt-custom", tt(tt_custom), (None, pygame.K_RIGHT, pygame.K_RIGHT)),
         ("tt-summary", tt(), (None, pygame.K_q)),
-        ("hvm-intro", lambda pm, s: PhaseIntroScene(), (None, pygame.K_SPACE, pygame.K_SPACE)),
         ("hvm-classify", lambda pm, s: PhaseClassifyScene(CLASSIFY_CHALLENGES, 0, 0, 0), one),
         (
             "hvm-classify-reveal",
@@ -581,7 +592,7 @@ def _batch1_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
             revealed(PhaseCompleteScene, COMPLETE_CHALLENGES, lambda ch: ch.answer),
             one,
         ),
-        ("hvm-result", lambda pm, s: PhaseResultScene(120, 3, pm, s), one),
+        ("hvm-result", lambda pm, s: PhaseResultScene(160, 4, pm, s, records=hvm_records), one),
     ]
 
 
