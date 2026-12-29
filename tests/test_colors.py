@@ -58,13 +58,6 @@ def test_purple_text_passes_aa_on_dark_panels(bg: tuple[int, int, int]) -> None:
     assert contrast_ratio(colors.PURPLE, bg) >= 4.5
 
 
-def test_emotion_classifier_buttons_keep_white_label_readable() -> None:
-    from cognitive_data_arcade.games.emotion_classifier import phase_round, phase_session_result
-
-    for mod in (phase_round, phase_session_result):
-        assert contrast_ratio(colors.WHITE, mod._BUTTON_FILL) >= 4.5
-
-
 def test_engine_contrast_ratio_matches_wcag_extremes() -> None:
     assert colors.contrast_ratio((0, 0, 0), (255, 255, 255)) == pytest.approx(21.0)
     assert colors.contrast_ratio((99, 102, 241), (99, 102, 241)) == pytest.approx(1.0)

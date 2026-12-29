@@ -551,6 +551,15 @@ _POLISHED_GAME_SCREENS = {
         "aa-result",
         "aa-session",
     ),
+    "emotion_classifier": (
+        "ec-round",
+        "ec-round-tagged",
+        "ec-round-hint",
+        "ec-round-long",
+        "ec-result",
+        "ec-result-beat",
+        "ec-session",
+    ),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.

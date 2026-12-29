@@ -5,33 +5,29 @@ import random
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    PURPLE as _PURPLE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.games.emotion_classifier.phase_round import (
+    ENTER_KEYS,
+    TOTAL_ROUNDS,
+    TRAP_TITLES,
+)
+from cognitive_data_arcade.ui.lab_panel import EYEBROW_GAP, draw_card, draw_key_value
+from cognitive_data_arcade.ui.round_bar import (
+    CARD,
+    COLUMN,
+    Column,
+    button_row,
+    draw_column_marks,
+    draw_paragraph,
+    draw_round_bar,
+    draw_table,
+    percent_chart,
+)
+from cognitive_data_arcade.ui.widgets import draw_button, draw_eyebrow
 
-_W, _H = 1024, 768
-_PANEL = (18, 18, 42)
-_BUTTON_FILL = (146, 84, 171)  # darker than PURPLE so the white label passes AA
-_AMBER = (240, 165, 0)
-_GREY = (80, 80, 100)
-
+TITLE = "Emotion Classifier — wyniki sesji"
 _CATEGORIES = ["clear", "negation", "intensity", "irony", "mixed"]
 _CAT_LABELS = {
     "clear": "Łatwe",
@@ -40,20 +36,30 @@ _CAT_LABELS = {
     "irony": "Ironia",
     "mixed": "Mieszany",
 }
-_BAR_COLORS = {
-    "clear": _GREEN,
-    "negation": _RED,
-    "intensity": _AMBER,
-    "irony": _PURPLE,
-    "mixed": (52, 152, 219),
-}
 _AHA_INSIGHTS = [
-    "Negacja to kryptonit leksykonu -- ML radzi sobie lepiej.",
+    "Negacja to kryptonit leksykonu — ML radzi sobie lepiej.",
     "Ironia wymaga rozumienia kontekstu, którego leksykon nie ma.",
     "Intensywność słów to coś więcej niż ich obecność.",
-    "Prawdziwy NLP to nie słownik -- to model rozumiejący sens.",
+    "Prawdziwy NLP to nie słownik — to model rozumiejący sens.",
     "Leksykon to prosta heurystyka. ML to uogólnienie z kontekstu.",
 ]
+_PAD = 16
+_X = COLUMN.x + _PAD
+_RIGHT = COLUMN.right - _PAD
+_CARD_X = CARD.x + _PAD
+_CHART_SIZE = (CARD.w - 2 * _PAD, 210)
+_BUTTON_H = 44
+_BUTTON_GAP = 10
+_SECTION_GAP = 24
+_COLUMNS = (
+    Column("Runda", 56, "left"),
+    Column("Pułapka", 200, "left"),
+    Column("Leksykon", 80, "left"),
+    Column("Ty", 60, "left"),
+    Column("Pkt", 56, "right"),
+)
+_LEXICON_COL = 2
+_PLAYER_COL = 3
 
 
 def _calc_stats(round_results: list[dict]) -> dict[str, tuple[int, int]]:
@@ -79,22 +85,35 @@ class PhaseSessionResultScene(Scene):
         self._done = False
         self._next: Scene | None = None
         self._insight = random.choice(_AHA_INSIGHTS)
+        self._chart: pygame.Surface | None = None
+
+    def finish_rect(self) -> pygame.Rect:
+        return button_row([("Zakończ", "Enter")], _RIGHT, COLUMN.bottom - _PAD - _BUTTON_H)[0]
+
+    def replay_rect(self) -> pygame.Rect:
+        y = COLUMN.bottom - _PAD - 2 * _BUTTON_H - _BUTTON_GAP
+        return button_row([("Zagraj ponownie", None)], _RIGHT, y)[0]
 
     def handle_event(self, event: pygame.event.Event) -> None:
-        if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_SPACE:
-                self._advance()
-            elif event.key == pygame.K_ESCAPE:
-                if not self._done and self._pm is not None:
-                    self._next = self._build_next_scene()
-                self._done = True
+        if self._done:
+            return
+        if event.type == pygame.KEYDOWN and event.key in ENTER_KEYS:
+            self._finish()
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            self._advance()
+            if self.finish_rect().collidepoint(event.pos):
+                self._finish()
+            elif self.replay_rect().collidepoint(event.pos):
+                self._replay()
 
-    def _advance(self) -> None:
-        from cognitive_data_arcade.games.emotion_classifier.phase_intro import PhaseIntroScene
+    def _replay(self) -> None:
+        from cognitive_data_arcade.games.emotion_classifier.phase_round import start_session
 
-        self._next = PhaseIntroScene()
+        self._next = start_session()
+        self._done = True
+
+    def _finish(self) -> None:
+        """End the session: the shared summary with points and badges comes next."""
+        self._next = self._build_next_scene() if self._pm is not None else None
         self._done = True
 
     def _build_next_scene(self) -> Scene:
@@ -135,77 +154,62 @@ class PhaseSessionResultScene(Scene):
     def update(self, dt_ms: float = 0.0) -> None:
         pass
 
-    def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title = get_font(22).render("Koniec sesji!", True, _WHITE)
-        surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
+    def _beaten(self) -> int:
+        return sum(1 for r in self._round_results if r.get("beat_lexicon", False))
 
-        score_lbl = get_font(36).render(f"{self._session_score} pkt", True, _AMBER)
-        surface.blit(score_lbl, (_W // 2 - score_lbl.get_width() // 2, 72))
-
-        sub = get_font(13).render("Ile razy pobiłeś leksykon?", True, _DIM)
-        surface.blit(sub, (_W // 2 - sub.get_width() // 2, 118))
-
-        self._draw_bar_chart(surface, 150)
-
-        insight_lbl = get_font(14).render(self._insight, True, _AMBER)
-        surface.blit(insight_lbl, (_W // 2 - insight_lbl.get_width() // 2, 560))
-
-        play_btn = pygame.Rect(_W // 2 - 160, _H - 80, 320, 50)
-        pygame.draw.rect(surface, _BUTTON_FILL, play_btn, border_radius=8)
-        play_lbl = get_font(16).render("GRAJ PONOWNIE (Spacja)", True, _WHITE)
-        surface.blit(
-            play_lbl,
-            (
-                play_btn.centerx - play_lbl.get_width() // 2,
-                play_btn.centery - play_lbl.get_height() // 2,
-            ),
-        )
-
-    def _draw_bar_chart(self, surface: pygame.Surface, top: int) -> None:
+    def _percents(self) -> list[float | None]:
         stats = _calc_stats(self._round_results)
-        chart_w = _W - 160
-        bar_area_h = 320
-        chart_x = 80
-        n = len(_CATEGORIES)
-        bar_w = chart_w // (n * 2 + 1)
-        bar_gap = bar_w
-        max_h = bar_area_h - 50
-        bottom = top + bar_area_h - 20
+        return [100.0 * b / t if t else None for b, t in (stats[c] for c in _CATEGORIES)]
 
-        pygame.draw.line(surface, _GREY, (chart_x, top + 10), (chart_x, bottom))
-        pygame.draw.line(surface, _GREY, (chart_x, bottom), (chart_x + chart_w, bottom))
-
-        font10 = get_font(10)
-        for pct in (0, 25, 50, 75, 100):
-            y = bottom - int(pct / 100 * max_h)
-            pygame.draw.line(surface, (40, 40, 60), (chart_x, y), (chart_x + chart_w, y))
-            pct_lbl = font10.render(f"{pct}%", True, _DIM)
-            surface.blit(
-                pct_lbl, (chart_x - pct_lbl.get_width() - 4, y - pct_lbl.get_height() // 2)
+    def _rows(self) -> list[tuple[str, ...]]:
+        return [
+            (
+                str(i + 1),
+                TRAP_TITLES.get(r["trap"], r["trap"]),
+                "",
+                "",
+                str(r.get("round_score", 0)),
             )
+            for i, r in enumerate(self._round_results)
+        ]
 
-        for i, cat in enumerate(_CATEGORIES):
-            beat, total = stats[cat]
-            pct = beat / total if total > 0 else 0
-            bar_h = int(pct * max_h)
-            bx = chart_x + bar_gap + i * (bar_w + bar_gap)
-            by = bottom - bar_h
+    def draw(self, surface: pygame.Surface) -> None:
+        surface.fill(colors.CANVAS)
+        draw_round_bar(
+            surface, TITLE, TOTAL_ROUNDS - 1, TOTAL_ROUNDS, self._session_score, finished=True
+        )
+        self._draw_card(surface)
+        self._draw_column(surface)
 
-            color = _BAR_COLORS[cat]
-            if bar_h > 0:
-                pygame.draw.rect(surface, color, (bx, by, bar_w, bar_h))
-            pygame.draw.rect(surface, color, (bx, bottom - 2, bar_w, 2))
+    def _draw_card(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, CARD, "Pobity leksykon według pułapki")
+        if self._chart is None:
+            labels = [_CAT_LABELS[c] for c in _CATEGORIES]
+            self._chart = percent_chart(labels, self._percents(), _CHART_SIZE)
+        surface.blit(self._chart, (_CARD_X, y))
+        y += _CHART_SIZE[1] + _SECTION_GAP
+        draw_table(surface, (_CARD_X, y), _COLUMNS, self._rows(), key_col=4)
+        lexicon = [r.get("lexicon_ok") for r in self._round_results]
+        player = [r.get("player_ok") for r in self._round_results]
+        draw_column_marks(surface, (_CARD_X, y), _COLUMNS, _LEXICON_COL, lexicon)
+        draw_column_marks(surface, (_CARD_X, y), _COLUMNS, _PLAYER_COL, player)
 
-            cat_lbl = font10.render(_CAT_LABELS[cat], True, _DIM)
-            surface.blit(cat_lbl, (bx + bar_w // 2 - cat_lbl.get_width() // 2, bottom + 6))
+    def _draw_column(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, COLUMN, "Wynik sesji")
+        y = draw_key_value(surface, (_X, y), f"{self._session_score} pkt").bottom + 8
+        font = get_font_px(15)
+        n = self._beaten()
+        times = "raz" if n == 1 else "razy"
+        beaten = font.render(f"Pobity leksykon: {n} {times}", True, colors.TEXT_2)
+        surface.blit(beaten, (_X, y))
+        y += font.get_linesize() + _SECTION_GAP
 
-            if total > 0:
-                pct_text = font10.render(f"{int(pct * 100)}%", True, color)
-                surface.blit(
-                    pct_text, (bx + bar_w // 2 - pct_text.get_width() // 2, max(top + 10, by - 14))
-                )
+        draw_eyebrow(surface, (_X, y), "Wniosek")
+        y += EYEBROW_GAP
+        draw_paragraph(surface, self._insight, (_X, y), _RIGHT - _X)
+
+        draw_button(surface, self.replay_rect().topleft, "Zagraj ponownie", "secondary")
+        draw_button(surface, self.finish_rect().topleft, "Zakończ", "primary", keycap="Enter")
 
     def is_done(self) -> bool:
         return self._done

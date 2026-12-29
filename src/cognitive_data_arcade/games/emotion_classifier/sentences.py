@@ -99,7 +99,7 @@ SENTENCE_BANK: list[Sentence] = [
         "clear_neg",
         {"powolny": -1, "błędów": -1},
         "negative",
-        "Dwa łagodnie negatywne słowa. Suma = -2.",
+        "Dwa łagodnie negatywne słowa. Suma = −2.",
     ),
     Sentence(
         "Wyniki są koszmarnie słabe i nie nadają się do analizy.",
@@ -134,7 +134,7 @@ SENTENCE_BANK: list[Sentence] = [
         "clear_neg",
         {"tragicznie": -2, "błędna": -1},
         "negative",
-        "Dwa negatywne słowa. Suma = -3.",
+        "Dwa negatywne słowa. Suma = −3.",
     ),
     Sentence(
         "Wyniki są fatalne i wymagają poważnych poprawek.",
@@ -155,7 +155,7 @@ SENTENCE_BANK: list[Sentence] = [
         "clear_neg",
         {"słabe": -1, "problemów": -1},
         "negative",
-        "Dwa łagodnie negatywne słowa. Suma = -2.",
+        "Dwa łagodnie negatywne słowa. Suma = −2.",
     ),
     # ── negation ───────────────────────────────────────────────────────────────
     Sentence(
@@ -170,7 +170,7 @@ SENTENCE_BANK: list[Sentence] = [
         "negation",
         {"fatalne": -2},
         "negative",
-        "Leksykon widzi 'fatalne' (-2) i mówi NEGATYWNY. Ale 'nie fatalne' to coś innego.",
+        "Leksykon widzi 'fatalne' (−2) i mówi NEGATYWNY. Ale 'nie fatalne' to coś innego.",
     ),
     Sentence(
         "Metoda nie okazała się tak użyteczna jak oczekiwano.",
@@ -191,7 +191,7 @@ SENTENCE_BANK: list[Sentence] = [
         "negation",
         {"trudności": -1},
         "positive",
-        "Leksykon widzi 'trudności' (-1) = NEGATYWNY. 'Nie wskazywali na trudności' to dobra wiadomość.",
+        "Leksykon widzi 'trudności' (−1) = NEGATYWNY. 'Nie wskazywali na trudności' to dobra wiadomość.",
     ),
     Sentence(
         "Eksperyment nie skończył się sukcesem.",
@@ -212,21 +212,21 @@ SENTENCE_BANK: list[Sentence] = [
         "negation",
         {"błędów": -1},
         "positive",
-        "Leksykon widzi 'błędów' (-1) = NEGATYWNY. 'Nie popełniono błędów' = dobry wynik.",
+        "Leksykon widzi 'błędów' (−1) = NEGATYWNY. 'Nie popełniono błędów' = dobry wynik.",
     ),
     Sentence(
         "Dane nie wykazują żadnych problemów z jakością.",
         "negation",
         {"problemów": -1},
         "positive",
-        "Leksykon wykrywa 'problemów' (-1). Ale brak problemów to dobra wiadomość.",
+        "Leksykon wykrywa 'problemów' (−1). Ale brak problemów to dobra wiadomość.",
     ),
     Sentence(
         "Model nie wypadł słabo na zbiorze testowym.",
         "negation",
         {"słabo": -1},
         "positive",
-        "Leksykon widzi 'słabo' (-1) = NEGATYWNY. 'Nie wypadł słabo' = wypadł dobrze.",
+        "Leksykon widzi 'słabo' (−1) = NEGATYWNY. 'Nie wypadł słabo' = wypadł dobrze.",
     ),
     Sentence(
         "Hipoteza nie została potwierdzona -- wyniki są rozczarowujące.",
@@ -276,7 +276,7 @@ SENTENCE_BANK: list[Sentence] = [
         "intensity",
         {"błędami": -1},
         "neutral",
-        "'Drobnymi błędami' to łagodna krytyka. Leksykon widzi tylko 'błędami' (-1).",
+        "'Drobnymi błędami' to łagodna krytyka. Leksykon widzi tylko 'błędami' (−1).",
     ),
     Sentence(
         "Wyniki są w porządku, choć doskonale to nie jest.",
@@ -290,7 +290,7 @@ SENTENCE_BANK: list[Sentence] = [
         "intensity",
         {"doskonale": 2, "fatalnie": -2},
         "neutral",
-        "Leksykon sumuje 2+(-2) = 0 = NEUTRALNY. Trafił -- ale to zbieg okoliczności.",
+        "Leksykon sumuje 2+(−2) = 0 = NEUTRALNY. Trafił — ale to zbieg okoliczności.",
     ),
     Sentence(
         "Model jest nieźły, zdecydowanie nie genialny.",
@@ -319,7 +319,7 @@ SENTENCE_BANK: list[Sentence] = [
         "irony",
         {"świetna": 2, "błąd": -1, "brawo": 1},
         "negative",
-        "Leksykon widzi 'świetna' (+2), 'błąd' (-1), 'brawo' (+1) = +2 = POZYTYWNY. To ironia -- sens jest negatywny.",
+        "Leksykon widzi 'świetna' (+2), 'błąd' (−1), 'brawo' (+1) = +2 = POZYTYWNY. To ironia — sens jest negatywny.",
     ),
     Sentence(
         "No brawo, znowu zepsuliśmy eksperyment przez nieuwagę.",
@@ -340,7 +340,7 @@ SENTENCE_BANK: list[Sentence] = [
         "irony",
         {"genialne": 2},
         "negative",
-        "Leksykon raduje się 'genialne' (+2). To sarkazm -- sens jest negatywny.",
+        "Leksykon raduje się 'genialne' (+2). To sarkazm — sens jest negatywny.",
     ),
     Sentence(
         "Świetnie -- 90 procent danych utracono przez awarię dysku.",
@@ -397,35 +397,35 @@ SENTENCE_BANK: list[Sentence] = [
         "mixed",
         {"dobry": 1, "błędów": -1},
         "neutral",
-        "Leksykon sumuje +1+(-1) = 0 = NEUTRALNY. Trafił -- ale z innych powodów.",
+        "Leksykon sumuje +1+(−1) = 0 = NEUTRALNY. Trafił — ale z innych powodów.",
     ),
     Sentence(
         "Eksperyment był trudny, ale zakończył się sukcesem.",
         "mixed",
         {"trudny": -1, "sukcesem": 2},
         "positive",
-        "Leksykon sumuje -1+2 = +1 = POZYTYWNY. Tu trafił. 'Trudny' to kontekst, nie ocena.",
+        "Leksykon sumuje −1+2 = +1 = POZYTYWNY. Tu trafił. 'Trudny' to kontekst, nie ocena.",
     ),
     Sentence(
         "Model jest świetny do małych zbiorów, ale fatalny przy dużych.",
         "mixed",
         {"świetny": 2, "fatalny": -2},
         "neutral",
-        "Leksykon sumuje +2+(-2) = 0 = NEUTRALNY. Przypadkowo trafił.",
+        "Leksykon sumuje +2+(−2) = 0 = NEUTRALNY. Przypadkowo trafił.",
     ),
     Sentence(
         "Badanie było trudne i nie przyniosło spektakularnych wyników.",
         "mixed",
         {"trudne": -1},
         "negative",
-        "Leksykon widzi 'trudne' (-1) = NEGATYWNY. Trafił, ale brakuje kontekstu o słabych wynikach.",
+        "Leksykon widzi 'trudne' (−1) = NEGATYWNY. Trafił, ale brakuje kontekstu o słabych wynikach.",
     ),
     Sentence(
         "Czas reakcji był nieźły, jednak uczestnicy byli rozczarowani procedurą.",
         "mixed",
         {"nieźły": 1, "rozczarowani": -1},
         "neutral",
-        "Leksykon sumuje +1+(-1) = 0 = NEUTRALNY. Trafił -- mieszane sygnały w zdaniu.",
+        "Leksykon sumuje +1+(−1) = 0 = NEUTRALNY. Trafił — mieszane sygnały w zdaniu.",
     ),
     Sentence(
         "Świetna metodologia, fatalnie wykonana.",

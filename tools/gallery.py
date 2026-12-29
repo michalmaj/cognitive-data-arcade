@@ -1711,6 +1711,7 @@ def _batch6_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
 
     def ec_result(pm: object, s: object) -> object:
         scene = _ec_round()
+        scene._verdict = scene._sentence.truth
         scene._submit()
         return scene.next_scene()
 
