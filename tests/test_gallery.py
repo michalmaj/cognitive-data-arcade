@@ -571,6 +571,16 @@ _POLISHED_GAME_SCREENS = {
         "ss-feedback-wrong",
         "ss-session",
     ),
+    "topic_detective": (
+        "td-name",
+        "td-assign",
+        "td-intruder",
+        "td-hint",
+        "td-feedback-wrong",
+        "td-feedback-assign",
+        "td-feedback-intruder",
+        "td-session",
+    ),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.

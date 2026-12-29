@@ -38,6 +38,7 @@ _POLISHED = (
     "anomaly_alert",
     "emotion_classifier",
     "semantic_space",
+    "topic_detective",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (
