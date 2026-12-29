@@ -29,6 +29,7 @@ __all__ = [
     "column_edges",
     "dot_centers",
     "draw_column_marks",
+    "draw_option",
     "draw_round_bar",
     "draw_table",
     "percent_chart",
@@ -54,6 +55,8 @@ _COL_GAP = 16
 _BUTTON_GAP = 10
 _PARAGRAPH_PX = 14
 _MARK = 14
+_OPTION_PX = 15
+_OPTION_RADIUS = 8
 _CHART_DPI = 100
 
 
@@ -239,3 +242,28 @@ def percent_chart(
     ax.tick_params(axis="x", labelcolor=mpl_color(colors.TEXT_2), length=0)
     fig.set_layout_engine("tight", pad=0.4)
     return figure_to_surface(fig, size)
+
+
+def draw_option(
+    surface: pygame.Surface,
+    rect: pygame.Rect,
+    label: str,
+    *,
+    selected: bool = False,
+    mark: bool | None = None,
+) -> pygame.Rect | None:
+    """One answer to choose: SURFACE_2, or ACCENT_BG with an ACCENT_LIGHT border when
+    *selected*; a check or cross at its right when *mark* is set. Returns the mark rect.
+    """
+    fill = colors.ACCENT_BG if selected else colors.SURFACE_2
+    border = colors.ACCENT_LIGHT if selected else colors.LINE
+    pygame.draw.rect(surface, fill, rect, border_radius=_OPTION_RADIUS)
+    pygame.draw.rect(surface, border, rect, 2 if selected else 1, border_radius=_OPTION_RADIUS)
+    font = get_font_px(_OPTION_PX, "medium" if selected else "regular")
+    text = font.render(fit_text(font, label, rect.w - 2 * _OPTION_PX - _MARK), True, colors.TEXT)
+    surface.blit(text, (rect.x + 14, rect.centery - text.get_height() // 2))
+    if mark is None:
+        return None
+    mark_rect = pygame.Rect(rect.right - 12 - _MARK, rect.centery - _MARK // 2, _MARK, _MARK)
+    draw_mark(surface, mark_rect, mark)
+    return mark_rect

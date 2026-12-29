@@ -13,6 +13,7 @@ from cognitive_data_arcade.ui.round_bar import (
     column_edges,
     dot_centers,
     draw_column_marks,
+    draw_option,
     draw_round_bar,
     draw_table,
     percent_chart,
@@ -151,3 +152,13 @@ def test_column_marks_sit_in_their_rows() -> None:
 def test_percent_chart_has_the_requested_size() -> None:
     chart = percent_chart(["Łatwe", "Negacja", "Ironia"], [50.0, None, 100.0], (400, 200))
     assert chart.get_size() == (400, 200)
+
+
+def test_option_draws_its_label_and_mark_inside() -> None:
+    canvas = _traced()
+    rect = pygame.Rect(100, 100, 280, 40)
+    mark = draw_option(canvas, rect, "Sport", selected=True, mark=True)
+    assert mark is not None and rect.contains(mark) and mark.right <= rect.right - 8
+    blit = next(b for b in canvas.blits if b.text == "Sport")
+    assert rect.contains(pygame.Rect(blit.rect))
+    assert draw_option(canvas, rect, "Nauka") is None

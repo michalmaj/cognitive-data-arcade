@@ -9,26 +9,28 @@ def get_game_info(strings: Strings) -> GameInfo:
         return GameInfo(
             title="Semantic Space Explorer",
             description_lines=[
-                "Eksploruj mapę semantyczną 50 polskich słów.",
-                "8 misji: sąsiedzi, intruz, most, analogia wektorowa.",
-                "Odkryj, jak embeddingi kodują znaczenie geometrycznie.",
+                "Mapa 50 polskich słów: im bliżej i w tym samym klastrze, tym bardziej podobne.",
+                "8 misji: znajdź sąsiadów, wskaż intruza, znajdź most między klastrami, "
+                "rozwiąż analogię wektorową.",
+                "Po każdej misji zobaczysz poprawną odpowiedź na mapie.",
             ],
             key_bindings=[
-                ("Klik na węzeł", "zaznacz słowo"),
-                ("Spacja", "zatwierdź odpowiedź"),
-                ("Esc", "pauza"),
+                ("Klik na słowo", "wybierz słowo"),
+                ("Enter", "zatwierdź / dalej"),
+                ("PPM", "podpowiedź"),
             ],
         )
     return GameInfo(
         title="Semantic Space Explorer",
         description_lines=[
-            "Explore a semantic map of 50 Polish words.",
-            "8 missions: neighbors, odd-one-out, bridge, vector analogy.",
-            "Discover how embeddings encode meaning geometrically.",
+            "A map of 50 Polish words: the closer and in the same cluster, the more similar.",
+            "8 missions: find neighbours, spot the odd one out, find a bridge between clusters, "
+            "solve a vector analogy.",
+            "After each mission you see the right answer on the map.",
         ],
         key_bindings=[
-            ("Click node", "select word"),
-            ("Space", "submit answer"),
-            ("Esc", "pause"),
+            ("Click a word", "select the word"),
+            ("Enter", "confirm / next"),
+            ("RMB", "hint"),
         ],
     )

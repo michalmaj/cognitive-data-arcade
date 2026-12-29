@@ -1,4 +1,4 @@
-"""Tests for PR3 Task 1: per-decision visual feedback."""
+"""Tests for PR3 Task 1: per-decision visual feedback (Semantic Space, in place since batch 6)."""
 
 from __future__ import annotations
 
@@ -10,38 +10,31 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 import pygame
 
 
-def test_submit_enters_feedback_scene() -> None:
-    """After submit, next scene is PhaseFeedbackScene."""
-    pygame.init()
+def _submitted():
     from cognitive_data_arcade.games.semantic_space.missions import build_session
-    from cognitive_data_arcade.games.semantic_space.phase_feedback import PhaseFeedbackScene
     from cognitive_data_arcade.games.semantic_space.phase_mission import PhaseMissionScene
 
+    pygame.init()
     missions = build_session()
     scene = PhaseMissionScene(missions, round_idx=0, session_score=0, round_results=[])
-    m = missions[0]
-    # inject a valid answer selection
-    if hasattr(m, "answers") and m.answers:
-        scene._selected = {m.answers[0]}
-    else:
-        scene._selected = set()
+    scene._selected = set(missions[0].answers)
     scene._submit()
-    nxt = scene.next_scene()
-    assert isinstance(nxt, PhaseFeedbackScene)
+    return scene
 
 
-def test_feedback_advances_after_delay() -> None:
-    """PhaseFeedbackScene.is_done() becomes True after 1500 ms."""
-    pygame.init()
-    from cognitive_data_arcade.games.semantic_space.phase_feedback import PhaseFeedbackScene
+def test_submit_shows_feedback_in_place() -> None:
+    """After submit, the same scene shows the result: it is revealed, not done."""
+    scene = _submitted()
+    assert scene._revealed
+    assert not scene.is_done()
+    assert scene._round_result == {"type": "neighbors", "correct": True, "score": 30}
 
-    fb = PhaseFeedbackScene(
-        is_correct=True,
-        score=30,
-        answers=["model"],
-        mission_type="analogy",
-        next_scene_factory=lambda: None,
-    )
-    assert not fb.is_done()
-    fb.update(1501)
-    assert fb.is_done()
+
+def test_feedback_waits_for_dalej() -> None:
+    """No timer: the reveal stays until the student moves on."""
+    scene = _submitted()
+    scene.update(60_000)
+    assert not scene.is_done()
+    scene._advance()
+    assert scene.is_done()
+    assert scene.next_scene() is not None

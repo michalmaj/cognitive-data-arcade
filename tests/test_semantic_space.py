@@ -117,36 +117,6 @@ def test_game_scene_instantiates():
     assert scene.next_scene() is None
 
 
-def test_phase_intro_renders():
-    import pygame
-
-    pygame.init()
-    from cognitive_data_arcade.games.semantic_space.phase_intro import PhaseIntroScene
-
-    scene = PhaseIntroScene()
-    surf = pygame.Surface((1024, 720))
-    assert not scene.is_done()
-    scene.draw(surf)  # must not raise
-    assert scene.next_scene() is None
-
-
-def test_phase_intro_advances_on_space():
-    import pygame
-
-    pygame.init()
-    from cognitive_data_arcade.games.semantic_space.phase_intro import PhaseIntroScene
-
-    scene = PhaseIntroScene()
-    # 3 slides: first 2 advance slide index, 3rd triggers scene transition
-    for _ in range(3):
-        ev = pygame.event.Event(
-            pygame.KEYDOWN, {"key": pygame.K_SPACE, "mod": 0, "unicode": " ", "scancode": 0}
-        )
-        scene.handle_event(ev)
-    assert scene.is_done()
-    assert scene.next_scene() is not None
-
-
 def test_phase_mission_renders():
     import pygame
 
@@ -225,3 +195,301 @@ def test_menu_has_lesson_24():
 
     nums = [n for n, _ in _LESSONS]
     assert 24 in nums
+
+
+# ── Batch 6: readable map, feedback in place, round-game look ──
+
+import re  # noqa: E402
+
+import pygame  # noqa: E402
+import pytest  # noqa: E402
+
+from cognitive_data_arcade.engine.i18n import PL  # noqa: E402
+from cognitive_data_arcade.profile.manager import ProfileManager  # noqa: E402
+
+
+@pytest.fixture
+def pm(tmp_path):
+    pygame.init()
+    return ProfileManager(tmp_path / "profile.json")
+
+
+def _key(key: int) -> pygame.event.Event:
+    return pygame.event.Event(pygame.KEYDOWN, key=key, mod=0, unicode="")
+
+
+def _click(pos: tuple[int, int], button: int = 1) -> pygame.event.Event:
+    return pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=button, pos=pos)
+
+
+def _mission(idx: int):
+    from cognitive_data_arcade.games.semantic_space.missions import build_session
+    from cognitive_data_arcade.games.semantic_space.phase_mission import PhaseMissionScene
+
+    pygame.init()
+    return PhaseMissionScene(build_session(), idx, 0, [])
+
+
+def _node(word: str) -> tuple[int, int]:
+    from cognitive_data_arcade.games.semantic_space.map_layout import node_positions
+
+    return node_positions()[word]
+
+
+def _traced(scene):
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    with _patched():
+        canvas = TracingCanvas(CANVAS_SIZE)
+        scene.draw(canvas)
+    return canvas
+
+
+def _texts(scene) -> list[str]:
+    return [b.text for b in _traced(scene).blits]
+
+
+def _column_texts(scene) -> list[str]:
+    from cognitive_data_arcade.ui.round_bar import COLUMN
+
+    return [b.text for b in _traced(scene).blits if COLUMN.contains(pygame.Rect(b.rect))]
+
+
+def _play_to_session(pm):
+    from cognitive_data_arcade.games.semantic_space.phase_mission import start_session
+
+    pygame.init()
+    scene = start_session()
+    for _ in range(8):
+        m = scene._mission
+        scene._selected = set(m.answers if m.type == "neighbors" else m.answers[:1])
+        scene._submit()
+        scene._advance()
+        scene = scene.next_scene()
+    scene._pm, scene._strings = pm, PL
+    return scene
+
+
+def test_labels_never_overlap_on_the_real_data():
+    from cognitive_data_arcade.engine.fonts import get_font_px
+    from cognitive_data_arcade.games.semantic_space.map_layout import (
+        MAP_RECT,
+        NODE_R,
+        node_positions,
+        place_labels,
+    )
+    from cognitive_data_arcade.games.semantic_space.word_data import WORDS
+
+    pygame.init()
+    positions = node_positions()
+    plates = place_labels(positions, get_font_px(13))
+    assert set(plates) == set(WORDS)
+    boxes = {
+        w: pygame.Rect(x - NODE_R, y - NODE_R, 2 * NODE_R, 2 * NODE_R)
+        for w, (x, y) in positions.items()
+    }
+    words = list(plates)
+    for i, a in enumerate(words):
+        assert MAP_RECT.contains(plates[a]), a
+        for b in words[i + 1 :]:
+            assert not plates[a].colliderect(plates[b]), (a, b)
+        for other, box in boxes.items():
+            if other != a:
+                assert not plates[a].colliderect(box), (a, other)
+
+
+def test_cluster_colours_are_tokens():
+    from cognitive_data_arcade.engine import colors
+    from cognitive_data_arcade.games.semantic_space.map_layout import CLUSTER_COLORS
+    from cognitive_data_arcade.games.semantic_space.word_data import CLUSTERS
+
+    assert {
+        "emocje": colors.mix(colors.ACCENT_LIGHT, colors.ERROR, 0.5),
+        "zwierzeta": colors.DONE,
+        "nauka": colors.LAB,
+        "jedzenie": colors.PUZZLE,
+        "sport": colors.ACCENT_LIGHT,
+    } == CLUSTER_COLORS
+    assert all("color" not in c for c in CLUSTERS.values())
+
+
+@pytest.mark.parametrize("kind", ["odd_one_out", "analogy"])
+def test_click_selects_and_does_not_submit(kind):
+    scene = _mission(1 if kind == "odd_one_out" else 6)
+    scene.draw(pygame.Surface((1024, 768)))
+    if kind == "odd_one_out":
+        scene.handle_event(_click(_node("kot")))
+        assert scene._selected == {"kot"}
+    else:
+        rect, opt = scene.option_rects()[0]
+        scene.handle_event(_click(rect.center))
+        assert scene._selected == {opt}
+    assert not scene._revealed and not scene.is_done()
+
+
+def test_selection_limits_hold():
+    scene = _mission(0)
+    scene.draw(pygame.Surface((1024, 768)))
+    for word in ("spokoj", "szczescie"):
+        scene.handle_event(_click(_node(word)))
+    scene.handle_event(_key(pygame.K_RETURN))
+    assert not scene._revealed  # two of three
+    scene.handle_event(_click(_node("milosc")))
+    scene.handle_event(_click(_node("kot")))
+    assert scene._selected == {"spokoj", "szczescie", "milosc"}
+
+    odd = _mission(1)
+    odd.draw(pygame.Surface((1024, 768)))
+    odd.handle_event(_click(_node("pies")))  # not one of the four candidates
+    assert odd._selected == set()
+
+
+def test_target_is_not_selectable():
+    scene = _mission(0)
+    scene.draw(pygame.Surface((1024, 768)))
+    scene.handle_event(_click(_node("radosc")))
+    assert scene._selected == set()
+
+
+def test_bridge_shows_no_target():
+    scene = _mission(4)
+    assert not any("wynik" in t for t in _column_texts(scene))
+
+
+def test_submit_reveals_in_place_and_waits():
+    from cognitive_data_arcade.games.semantic_space.phase_mission import PhaseMissionScene
+
+    scene = _mission(0)
+    scene._selected = {"spokoj", "szczescie", "milosc"}
+    scene.handle_event(_key(pygame.K_RETURN))
+    assert scene._revealed and not scene.is_done()
+    scene.update(10_000)
+    assert not scene.is_done()
+    scene.handle_event(_key(pygame.K_RETURN))
+    assert scene.is_done()
+    nxt = scene.next_scene()
+    assert isinstance(nxt, PhaseMissionScene) and nxt._round_idx == 1
+    assert nxt._session_score == 30
+
+
+def test_partial_neighbours_read_czesciowo():
+    scene = _mission(0)
+    scene._selected = {"spokoj", "szczescie", "kot"}
+    scene._submit()
+    texts = _column_texts(scene)
+    assert "Częściowo" in texts
+    assert any(re.fullmatch(r"0,\d\d", t) for t in texts), texts
+
+
+def test_one_enter_moves_one_screen(pm):
+    from cognitive_data_arcade.games.semantic_space.game import SemanticSpaceScene
+
+    game = SemanticSpaceScene(pm, PL)
+    first = game._current
+    first._selected = {"spokoj", "szczescie", "milosc"}
+    game.handle_event(_key(pygame.K_RETURN))
+    game.update(0)
+    assert game._current is first and first._revealed and not first.is_done()
+
+
+def test_click_that_closes_the_hint_does_nothing_else():
+    scene = _mission(1)
+    scene.draw(pygame.Surface((1024, 768)))
+    scene.handle_event(_click((300, 300), button=3))
+    assert scene._hint_visible
+    scene.handle_event(_click(_node("kot")))
+    assert not scene._hint_visible
+    assert scene._selected == set()
+
+
+def test_hint_shows_the_mission_hint():
+    scene = _mission(0)
+    scene.handle_event(_click((300, 300), button=3))
+    joined = " ".join(_texts(scene))
+    assert scene._mission.hint_pl.split()[0] in joined
+
+
+def test_game_starts_in_round_one(pm):
+    from cognitive_data_arcade.games.semantic_space.game import SemanticSpaceScene
+    from cognitive_data_arcade.games.semantic_space.phase_mission import PhaseMissionScene
+
+    game = SemanticSpaceScene(pm, PL)
+    assert isinstance(game._current, PhaseMissionScene)
+    assert game._current._round_idx == 0
+
+
+def test_replay_starts_round_one_of_a_new_session(pm):
+    from cognitive_data_arcade.games.semantic_space.phase_mission import PhaseMissionScene
+
+    session = _play_to_session(pm)
+    session.draw(pygame.Surface((1024, 768)))
+    session.handle_event(_click(session.replay_rect().center))
+    nxt = session.next_scene()
+    assert isinstance(nxt, PhaseMissionScene)
+    assert nxt._round_idx == 0 and nxt._round_results == [] and nxt._session_score == 0
+
+
+@pytest.mark.parametrize("how", ["click", "enter"])
+def test_finish_opens_the_session_summary(pm, how):
+    from cognitive_data_arcade.ui.session_summary import SessionSummaryScene
+
+    session = _play_to_session(pm)
+    session.draw(pygame.Surface((1024, 768)))
+    if how == "click":
+        session.handle_event(_click(session.finish_rect().center))
+    else:
+        session.handle_event(_key(pygame.K_RETURN))
+    assert session.is_done()
+    assert isinstance(session.next_scene(), SessionSummaryScene)
+
+
+def test_finish_hands_the_summary_to_the_game_loop(pm):
+    from cognitive_data_arcade.engine.pause import PausableGame
+    from cognitive_data_arcade.games.semantic_space.game import SemanticSpaceScene
+    from cognitive_data_arcade.games.semantic_space.info import get_game_info
+    from cognitive_data_arcade.ui.session_summary import SessionSummaryScene
+
+    game = SemanticSpaceScene(pm, PL)
+    wrapper = PausableGame(game, get_game_info(PL), lambda: game, PL, pm)
+    game._current = _play_to_session(pm)
+    wrapper.handle_event(_key(pygame.K_RETURN))
+    wrapper.update(0)
+    assert wrapper.is_done()
+    assert isinstance(wrapper.next_scene(), SessionSummaryScene)
+
+
+def test_session_screen_stays_inside(pm):
+    from cognitive_data_arcade.ui.round_bar import BAR_H, CARD, COLUMN
+
+    session = _play_to_session(pm)
+    canvas = _traced(session)
+    for b in canvas.blits:
+        rect = pygame.Rect(b.rect)
+        if rect.bottom <= BAR_H:
+            continue
+        assert CARD.contains(rect) or COLUMN.contains(rect), (b.text, b.rect)
+    texts = [b.text for b in canvas.blits]
+    assert "Zakończ" in texts and "Zagraj ponownie" in texts
+
+
+def test_hints_use_typographic_signs():
+    from cognitive_data_arcade.games.semantic_space.missions import build_session
+
+    for m in build_session():
+        assert " -- " not in m.hint_pl and "dynamika " not in m.hint_pl, m.hint_pl
+        assert not re.search(r"(?<![\w])-\d", m.hint_pl), m.hint_pl
+
+
+def test_reader_path_shows_how_to_play(pm):
+    from cognitive_data_arcade.ui.game_launcher import game_factory_for
+    from cognitive_data_arcade.ui.how_to_play_scene import HowToPlayScene
+
+    assert isinstance(game_factory_for(24, pm, PL)(), HowToPlayScene)
+
+
+def test_reader_path_skips_how_to_play_when_intros_are_off(pm):
+    from cognitive_data_arcade.ui.game_launcher import game_factory_for
+    from cognitive_data_arcade.ui.how_to_play_scene import HowToPlayScene
+
+    pm.set_seen_intro(True)
+    assert not isinstance(game_factory_for(24, pm, PL)(), HowToPlayScene)

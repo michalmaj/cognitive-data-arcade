@@ -560,6 +560,17 @@ _POLISHED_GAME_SCREENS = {
         "ec-result-beat",
         "ec-session",
     ),
+    "semantic_space": (
+        "ss-neighbors",
+        "ss-neighbors-selected",
+        "ss-odd",
+        "ss-bridge",
+        "ss-analogy",
+        "ss-hint",
+        "ss-feedback-partial",
+        "ss-feedback-wrong",
+        "ss-session",
+    ),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.

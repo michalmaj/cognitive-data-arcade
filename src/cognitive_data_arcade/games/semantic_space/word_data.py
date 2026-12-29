@@ -4,11 +4,11 @@ from __future__ import annotations
 import math
 
 CLUSTERS: dict[str, dict] = {
-    "emocje": {"color": (155, 89, 182), "label": "Emocje"},
-    "zwierzeta": {"color": (39, 174, 96), "label": "Zwierzęta"},
-    "nauka": {"color": (52, 152, 219), "label": "Nauka"},
-    "jedzenie": {"color": (230, 126, 34), "label": "Jedzenie"},
-    "sport": {"color": (231, 76, 60), "label": "Sport"},
+    "emocje": {"label": "Emocje"},
+    "zwierzeta": {"label": "Zwierzęta"},
+    "nauka": {"label": "Nauka"},
+    "jedzenie": {"label": "Jedzenie"},
+    "sport": {"label": "Sport"},
 }
 
 WORDS: dict[str, dict] = {
