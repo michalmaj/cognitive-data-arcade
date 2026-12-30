@@ -29,7 +29,7 @@ TITLE = "Misinformation Spread — wyniki sesji"
 
 _AHA_LOW = (
     "Sieć bezskalowa z super-hubem jest prawie nie do obronienia. "
-    "Hub zaraził wszystkich, zanim była szansa zareagować."
+    "Zanim zaczęła się runda fact-checkera, hub dotarł już do prawie połowy sieci."
 )
 _AHA_MID = (
     "Widzisz rosnącą asymetrię? W rundzie 3 spreader miał przewagę — "

@@ -467,3 +467,21 @@ def test_info_names_enter():
     from cognitive_data_arcade.games.misinformation.info import get_game_info
 
     assert "Enter" in [k for k, _ in get_game_info(PL).key_bindings]
+
+
+def test_act_column_rounds_like_the_record():
+    scene = _act(0, "factchecker")
+    nodes = scene._graph.nodes
+    for i, node in enumerate(nodes):
+        node.state = "I" if i < 7 else "S"
+    frac = 7 / len(nodes)
+    texts = _texts(scene)
+    assert f"{int(frac * 100)}% sieci" in texts
+
+
+def test_low_insight_matches_the_head_start():
+    from cognitive_data_arcade.games.misinformation.phase_result import insight_for
+    from cognitive_data_arcade.games.misinformation.session import ActRecord
+
+    low = insight_for([ActRecord(2, "factchecker", 20, 0, 3)])
+    assert "wszystkich" not in low

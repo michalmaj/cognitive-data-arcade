@@ -221,12 +221,12 @@ class PhaseActScene(Scene):
         y = draw_stat_bar(surface, clock.bottom, left_ms / total_ms, colors.ACCENT_LIGHT)
 
         infected = infected_frac(self._graph)
-        y = draw_stat(surface, y, "Zarażone", f"{infected * 100:.0f}% sieci")
+        y = draw_stat(surface, y, "Zarażone", f"{int(infected * 100)}% sieci")
         y = draw_stat_bar(surface, y, infected, colors.ERROR)
 
         if self._start is not None:
             protected = protected_frac(self._start, self._graph)
-            y = draw_stat(surface, y, "Ochronieni", f"{protected * 100:.0f}% zdrowych")
+            y = draw_stat(surface, y, "Ochronieni", f"{int(protected * 100)}% zdrowych")
             y = draw_stat_bar(surface, y, protected, colors.DONE)
 
         y = draw_stat(surface, y, "Kliknięcia", str(self._clicks)) + SECTION_GAP
