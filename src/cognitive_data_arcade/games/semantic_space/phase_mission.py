@@ -62,7 +62,7 @@ _LABEL_PX = 13
 _LABEL_PAD = 2
 _HIT_R = NODE_R + 6
 _RING_R = NODE_R + 4
-_MARK = 14
+_MARK = 2 * NODE_R  # a reveal mark fills its node's box
 _OPTION_H = 40
 _OPTION_GAP = 8
 _FORMULA_PX = 20
@@ -338,10 +338,16 @@ class PhaseMissionScene(Scene):
         return marks
 
     def _draw_map_marks(self, surface: pygame.Surface) -> None:
+        """Each mark replaces its node's dot, so it stays inside the node's box.
+
+        Labels never enter a node's box (``place_labels``), so a mark can neither cut a
+        label nor cover another node.
+        """
         for key, ok in self._map_marks():
-            x, y = self._node_pos[key]
-            rect = pygame.Rect(x + NODE_R - 2, y - NODE_R - _MARK + 2, _MARK, _MARK)
-            pygame.draw.rect(surface, colors.CANVAS, rect.inflate(4, 4), border_radius=4)
+            center = self._node_pos[key]
+            pygame.draw.circle(surface, colors.CANVAS, center, NODE_R)
+            rect = pygame.Rect(0, 0, _MARK, _MARK)
+            rect.center = center
             draw_mark(surface, rect, ok)
 
     def _draw_legend(self, surface: pygame.Surface) -> None:

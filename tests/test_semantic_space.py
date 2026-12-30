@@ -493,3 +493,32 @@ def test_reader_path_skips_how_to_play_when_intros_are_off(pm):
 
     pm.set_seen_intro(True)
     assert not isinstance(game_factory_for(24, pm, PL)(), HowToPlayScene)
+
+
+@pytest.mark.parametrize("idx", range(8))
+def test_reveal_marks_leave_labels_and_other_nodes_alone(monkeypatch, idx):
+    from cognitive_data_arcade.games.semantic_space import phase_mission
+    from cognitive_data_arcade.games.semantic_space.map_layout import NODE_R
+
+    drawn = []
+    monkeypatch.setattr(phase_mission, "draw_mark", lambda surface, rect, ok: drawn.append(rect))
+    scene = _mission(idx)
+    # Mark every node: the right answers get checks, every other word a cross.
+    scene._selected = set(scene._node_pos) - {scene._mission.target}
+    scene._revealed = True
+    scene._draw_map(pygame.Surface((1024, 768)))
+    plates = scene._plates()
+    boxes = {
+        w: pygame.Rect(x - NODE_R, y - NODE_R, 2 * NODE_R, 2 * NODE_R)
+        for w, (x, y) in scene._node_pos.items()
+    }
+    if scene._mission.type == "analogy":
+        assert drawn == []
+        return
+    assert drawn
+    for rect in drawn:
+        own = next((w for w, box in boxes.items() if box.collidepoint(rect.center)), None)
+        assert own is not None, f"mark {rect} is not on a node"
+        assert boxes[own].contains(rect), own
+        hit = [w for w, p in plates.items() if p.colliderect(rect)]
+        assert hit == [], (own, hit)
