@@ -551,7 +551,69 @@ _COURSE: tuple[tuple[tuple[int, str, LessonType, str, str], ...], ...] = (
 # (Polish goals, English goals). Each goal is an infinitive phrase with no final period,
 # shown under "Czego się nauczysz" / "What you'll learn" and, after the game, under
 # "Sprawdź, czy umiesz" / "Check that you can".
-_GOALS: dict[int, tuple[tuple[str, str, str], tuple[str, str, str]]] = {}
+_GOALS: dict[int, tuple[tuple[str, str, str], tuple[str, str, str]]] = {
+    # ── Module 1 ──
+    1: (
+        (
+            "Rozpoznawać trzy cechy big data: ilość, szybkość i różnorodność danych",
+            "Czytać sieć pojęć, w której węzły to idee, a krawędzie to ich powiązania",
+            "Rozumieć, dlaczego duża ilość danych zmienia metody analizy",
+        ),
+        (
+            "Recognise the three Vs of big data: volume, velocity and variety",
+            "Read a concept network: nodes are ideas, edges link related ones",
+            "Understand why large amounts of data change how we analyse them",
+        ),
+    ),
+    2: (
+        (
+            "Zmierzyć własny czas reakcji i poznać etapy, z których się składa",
+            "Wyjaśniać, dlaczego dla czasów reakcji mediana jest lepsza niż średnia",
+            "Odczytywać z histogramu kształt rozkładu i wartości odstające",
+        ),
+        (
+            "Measure your own reaction time and the stages it is made of",
+            "Explain why the median beats the mean for reaction times",
+            "Read a histogram's shape and spot the outliers in it",
+        ),
+    ),
+    3: (
+        (
+            "Rozumieć, co zapisuje log zdarzeń i po co jest każda jego kolumna",
+            "Dobierać format danych (CSV, JSON, HDF5) do potrzeb badania",
+            "Przewidywać, jak decyzje o zapisie danych wpływają na późniejszą analizę",
+        ),
+        (
+            "Understand what an event log records and what each column is for",
+            "Choose a data format (CSV, JSON, HDF5) that suits a study",
+            "Foresee how choices about saving data affect the later analysis",
+        ),
+    ),
+    4: (
+        (
+            "Rozpoznawać typowe błędy w danych: duplikaty, wartości niemożliwe, braki",
+            "Stosować kryteria wykluczenia prób, np. odpowiedzi szybszych niż 100 ms",
+            "Decydować, co zrobić z błędnym wierszem, i zapisywać powód tej decyzji",
+        ),
+        (
+            "Spot typical data errors: duplicates, impossible values, gaps",
+            "Apply trial exclusion rules, e.g. responses faster than 100 ms",
+            "Decide what to do with a faulty row and record why",
+        ),
+    ),
+    6: (
+        (
+            "Rozumieć, po co przegląda się dane, zanim testuje się hipotezy",
+            "Opisywać rozkład medianą, rozrzutem i wykresem, a nie samą średnią",
+            "Sprawdzać, jak liczba prób, wielkość efektu i szum zmieniają wynik",
+        ),
+        (
+            "Understand why you explore data before testing hypotheses",
+            "Describe a distribution with its median, spread and a plot",
+            "See how sample size, effect size and noise change the result",
+        ),
+    ),
+}
 
 
 def _goals_of(num: int) -> tuple[tuple[str, ...], tuple[str, ...]]:
