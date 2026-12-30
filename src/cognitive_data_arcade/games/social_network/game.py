@@ -1,3 +1,9 @@
+"""Social Network Simulator: build a network, compare it with a generated one, run SIR.
+
+The lab look: a title bar with "Q zakończ", the student's network and the comparison
+network in two cards, and the build and epidemic tools in a panel underneath.
+"""
+
 from __future__ import annotations
 
 import copy
@@ -5,7 +11,8 @@ import math
 
 import pygame
 
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.social_network.graph import (
     Graph,
@@ -16,53 +23,94 @@ from cognitive_data_arcade.games.social_network.graph import (
     periphery_node_index,
     sir_step,
 )
+from cognitive_data_arcade.games.social_network.net_view import (
+    NODE_R,
+    draw_network,
+    draw_sir_legend,
+)
+from cognitive_data_arcade.ui.lab_panel import draw_card
+from cognitive_data_arcade.ui.phase_bar import SUMMARY_HINT, draw_title_bar, title_finish_at
+from cognitive_data_arcade.ui.round_bar import FOOTER_Y
+from cognitive_data_arcade.ui.widgets import (
+    BUTTON_H,
+    ButtonKind,
+    button_size,
+    draw_button,
+    draw_key_hints,
+    draw_segmented,
+    draw_slider,
+    draw_summary_panel,
+    segmented_layout,
+    wrap_text,
+)
 
-_W, _H = 1024, 768
-_TOP_H = 50
-_BOT_H = 150
-_MID_X = 512
-_NET_H = _H - _TOP_H - _BOT_H  # 520
+TITLE = "Social Network Simulator"
+
+LEFT_CARD = pygame.Rect(24, 64, 476, 456)
+RIGHT_CARD = pygame.Rect(524, 64, 476, 456)
+TOOLS = pygame.Rect(24, 536, 976, 188)
+
 _MAX_NODES = 30
-_NODE_RADIUS = 10
-_HUB_RADIUS = 14
+_NODE_RADIUS = NODE_R
 _P_INFECT = 0.4
 _P_RECOVER = 0.25
 _SIR_TICK_MS = 300.0
 _RNG_P = 0.3
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    BLUE as _BLUE,
-)
-from cognitive_data_arcade.engine.colors import DIM, readable_on
+_PAD = 16
+_HEADER_H = 40  # the eyebrow strip at the top of a network card
+_METRICS_H = 36  # the metrics strip at the bottom of a network card
+_GEN_INSET = 40  # the generated network's circle stays this far inside its card
+_ROW_GAP = 8
+_BTN_GAP = 8
+_TEXT_PX = 14
+_HINT_PX = 13
+_SLIDER_W = 120
+_GROUP_GAP = 24  # between the build and the epidemic group
+_SUMMARY_AUTO_MS = 10_000
 
-_PANEL_BG = (13, 17, 23)
-_DIVIDER = (44, 62, 80)
-_TOP_BG = (26, 26, 46)
-_BOT_BG = (17, 24, 39)
-
-_S_COLOR = (120, 120, 140)
-_I_COLOR = (231, 76, 60)
-_R_COLOR = (39, 174, 96)
-_EDGE_COLOR = (44, 62, 80)
-_BTN_ACTIVE = (44, 62, 80)
-_BTN_INACT = (26, 26, 46)
-_BTN_TEXT = (200, 200, 200)
-_AMBER = (230, 126, 34)
-_GREEN_BTN = (39, 174, 96)
-_GREY_TEXT = (100, 100, 100)
-
-_BOT_Y = _TOP_H + _NET_H  # 570
+_LABEL_RANDOM = "Losowa"
+_LABEL_SCALE_FREE = "Bezskalowa"
+_TYPE_LABELS = {"RANDOM": "sieć losowa", "SCALE-FREE": "sieć bezskalowa"}
+_MODES = ("add_node", "add_edge")
+_MODE_LABELS = ["Węzeł", "Krawędź"]
+_MODE_HINTS = {
+    "add_node": "kliknij w sieci, aby dodać węzeł",
+    "add_edge": "kliknij dwa węzły, aby je połączyć",
+}
+_EMPTY_LEFT = "Kliknij tutaj, aby dodać pierwszy węzeł."
+_EMPTY_RIGHT = "Kliknij „Losowa” albo „Bezskalowa”, żeby wygenerować sieć z tą samą liczbą węzłów."
+_FOOTER = [("LPM", "węzeł / połączenie"), (("←", "→"), "p zarażenia"), ("Q", "zakończ")]
 
 
-def _node_color(state: str) -> tuple[int, int, int]:
-    if state == "I":
-        return _I_COLOR
-    if state == "R":
-        return _R_COLOR
-    return _S_COLOR
+def net_area(card: pygame.Rect) -> pygame.Rect:
+    """Where a card's network is drawn: the card minus its eyebrow and metrics strips."""
+    return pygame.Rect(card.x + 8, card.y + _HEADER_H, card.w - 16, card.h - _HEADER_H - _METRICS_H)
+
+
+def _build_group() -> pygame.Rect:
+    return pygame.Rect(TOOLS.x, TOOLS.y, LEFT_CARD.w, TOOLS.h)
+
+
+def _spread_group() -> pygame.Rect:
+    return pygame.Rect(RIGHT_CARD.x, TOOLS.y, RIGHT_CARD.w, TOOLS.h)
+
+
+def _row(labels: list[str], x: int, y: int) -> list[pygame.Rect]:
+    rects = []
+    for label in labels:
+        w, h = button_size(label)
+        rects.append(pygame.Rect(x, y, w, h))
+        x += w + _BTN_GAP
+    return rects
+
+
+def _share(graph: Graph, state: str) -> float:
+    return sum(1 for nd in graph.nodes if nd.state == state) / (len(graph.nodes) or 1) * 100
+
+
+def _fmt_p(value: float) -> str:
+    return f"{value:.1f}".replace(".", ",")
 
 
 class SocialNetworkScene(Scene):
@@ -90,24 +138,25 @@ class SocialNetworkScene(Scene):
         self._summary_timer: float = 0.0
         self._session_start_ms: int = pygame.time.get_ticks()
 
-        pygame.font.init()
-        self._font_sm = get_font(22)
-        self._font_btn = get_font(18)  # button labels must fit 80-150 px wide buttons
-        self._font_md = get_font(28)
-        self._font_lg = get_font(36)
-
-        _by = _BOT_Y + 15
-        self._btn_add_node = pygame.Rect(10, 10, 90, 30)
-        self._btn_add_edge = pygame.Rect(110, 10, 90, 30)
-        self._btn_random = pygame.Rect(270, 10, 80, 30)
-        self._btn_scale_free = pygame.Rect(360, 10, 100, 30)
-        self._btn_clear = pygame.Rect(530, 10, 80, 30)
-        self._btn_hub = pygame.Rect(10, _by, 120, 36)
-        self._btn_periphery = pygame.Rect(140, _by, 150, 36)
-        self._btn_step = pygame.Rect(310, _by, 80, 36)
-        self._btn_auto = pygame.Rect(400, _by, 80, 36)
-        self._btn_reset_spread = pygame.Rect(490, _by, 120, 36)
-        self._slider_rect = pygame.Rect(650, _by, 200, 30)
+        build, spread = _build_group(), _spread_group()
+        row1 = build.y + 16 + 26  # under the group's eyebrow
+        row2 = row1 + BUTTON_H + _ROW_GAP
+        self._seg_track, segs = segmented_layout(_MODE_LABELS, (build.x + _PAD, row1))
+        self._seg_track.centery = row1 + BUTTON_H // 2
+        for seg in segs:
+            seg.centery = self._seg_track.centery
+        self._seg_node, self._seg_edge = segs
+        self._btn_random, self._btn_scale_free, self._btn_clear = _row(
+            [_LABEL_RANDOM, _LABEL_SCALE_FREE, "Wyczyść"], build.x + _PAD, row2
+        )
+        self._btn_hub, self._btn_periphery, self._btn_reset_spread = _row(
+            ["Od huba", "Od peryferium", "Reset epidemii"], spread.x + _PAD, row1
+        )
+        self._btn_step, self._btn_auto = _row(["Krok", "Auto"], spread.x + _PAD, row2)
+        slider_x = self._btn_auto.right + _GROUP_GAP
+        self._slider_pos = (slider_x, row2 + 2)
+        self._slider_rect = pygame.Rect(slider_x - 8, row2, _SLIDER_W + 16, BUTTON_H)
+        self._legend_pos = (spread.x + _PAD, row2 + BUTTON_H + 12)
 
     # ------------------------------------------------------------------
     # Scene protocol
@@ -161,7 +210,7 @@ class SocialNetworkScene(Scene):
     def handle_event(self, event: pygame.event.Event) -> None:
         if self._show_summary:
             if event.type in (pygame.MOUSEBUTTONDOWN, pygame.KEYDOWN):
-                self._summary_timer = 10_001
+                self._summary_timer = _SUMMARY_AUTO_MS + 1
                 self._done_session = True
             return
 
@@ -170,35 +219,42 @@ class SocialNetworkScene(Scene):
         elif event.type == pygame.KEYDOWN:
             self._on_key(event.key)
 
+    def _open_summary(self) -> None:
+        self._show_summary = True
+        self._summary_timer = 0.0
+
     def _on_click(self, pos: tuple[int, int]) -> None:
         mx, my = pos
 
-        # Always-active top bar buttons
+        if title_finish_at(pos):
+            self._open_summary()
+            return
+        # Always active
         if self._btn_clear.collidepoint(mx, my):
             self._clear()
             return
 
         if self._state == "build":
-            if self._btn_add_node.collidepoint(mx, my):
+            if self._seg_node.collidepoint(mx, my):
                 self._mode = "add_node"
                 self._selected_node = None
                 return
-            if self._btn_add_edge.collidepoint(mx, my):
+            if self._seg_edge.collidepoint(mx, my):
                 self._mode = "add_edge"
                 self._selected_node = None
                 return
             if self._btn_random.collidepoint(mx, my) and self._left.nodes:
                 n = len(self._left.nodes)
-                self._right = generate_random(n, _RNG_P, _MID_X, _W - _MID_X)
+                self._right = generate_random(n, _RNG_P, *self._gen_panel())
                 self._right_type = "RANDOM"
                 return
             if self._btn_scale_free.collidepoint(mx, my) and self._left.nodes:
                 n = len(self._left.nodes)
-                self._right = generate_scale_free(n, 2, _MID_X, _W - _MID_X)
+                self._right = generate_scale_free(n, 2, *self._gen_panel())
                 self._right_type = "SCALE-FREE"
                 return
 
-        # Bottom bar spread buttons
+        # Epidemic buttons
         if self._btn_hub.collidepoint(mx, my) and self._state == "build":
             self._start_spread(from_hub=True)
             return
@@ -217,22 +273,26 @@ class SocialNetworkScene(Scene):
 
         # Slider
         if self._slider_rect.collidepoint(mx, my):
-            frac = (mx - self._slider_rect.x) / self._slider_rect.width
-            step = round(frac * 8)
-            self._p_infect = max(0.1, min(0.9, (step + 1) * 0.1))
+            frac = (mx - self._slider_pos[0]) / _SLIDER_W
+            step = round(min(1.0, max(0.0, frac)) * 8)
+            self._p_infect = max(0.1, min(0.9, round((step + 1) * 0.1, 1)))
             return
 
-        # Left panel — build mode only
-        if self._state == "build" and 0 <= mx < _MID_X and _TOP_H <= my < _TOP_H + _NET_H:
+        # The student's network — build mode only
+        if self._state == "build" and net_area(LEFT_CARD).collidepoint(mx, my):
             if self._mode == "add_node":
                 self._add_node(float(mx), float(my))
             elif self._mode == "add_edge":
                 self._click_edge(mx, my)
 
+    @staticmethod
+    def _gen_panel() -> tuple[int, int]:
+        """The generators' (panel_x, panel_w): their circle is centred in the right card."""
+        return RIGHT_CARD.x + _GEN_INSET, RIGHT_CARD.w - 2 * _GEN_INSET
+
     def _on_key(self, key: int) -> None:
         if key == pygame.K_q:
-            self._show_summary = True
-            self._summary_timer = 0.0
+            self._open_summary()
         elif key == pygame.K_LEFT:
             self._p_infect = max(0.1, round(self._p_infect - 0.1, 1))
         elif key == pygame.K_RIGHT:
@@ -357,155 +417,117 @@ class SocialNetworkScene(Scene):
     # Drawing
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        self._draw_top_bar(surface)
-        self._draw_left_panel(surface)
-        self._draw_right_panel(surface)
-        pygame.draw.line(surface, _DIVIDER, (_MID_X, _TOP_H), (_MID_X, _TOP_H + _NET_H), 2)
-        self._draw_bottom_bar(surface)
+        surface.fill(colors.CANVAS)
+        draw_title_bar(surface, TITLE)
+        self._draw_left_card(surface)
+        self._draw_right_card(surface)
+        self._draw_build_group(surface)
+        self._draw_spread_group(surface)
+        draw_key_hints(surface, (surface.get_width() // 2, FOOTER_Y), _FOOTER)
         if self._show_summary:
-            self._draw_summary(surface)
+            draw_summary_panel(
+                surface, f"{TITLE} — podsumowanie", self._summary_lines(), SUMMARY_HINT
+            )
 
-    def _draw_summary(self, surface: pygame.Surface) -> None:
-        w, h = surface.get_width(), surface.get_height()
-        overlay = pygame.Surface((w, h), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 200))
-        surface.blit(overlay, (0, 0))
-
-        panel_w, panel_h = 560, 280
-        px = (w - panel_w) // 2
-        py = (h - panel_h) // 2
-        pygame.draw.rect(surface, (14, 14, 36), (px, py, panel_w, panel_h), border_radius=10)
-        pygame.draw.rect(surface, (70, 70, 130), (px, py, panel_w, panel_h), 2, border_radius=10)
-
-        elapsed_s = (pygame.time.get_ticks() - self._session_start_ms) // 1000
-        mins, secs = divmod(elapsed_s, 60)
-
-        font_h = get_font(24)
-        font_b = get_font(20)
-        font_hint = get_font(14)
-        lines = [
-            ("Social Network Simulator - Podsumowanie", font_h, (200, 200, 240)),
-            (f"Czas sesji: {mins}m {secs}s", font_b, (160, 160, 200)),
-            (f"Kroków SIR: {self._sir_steps_run}", font_b, (160, 160, 200)),
-            (f"Max zarażonych: {self._max_i_left:.0f}%", font_b, (160, 160, 200)),
-            ("", font_b, (0, 0, 0)),
-            ("Naciśnij dowolny klawisz lub kliknij", font_hint, (90, 90, 120)),
+    def _summary_lines(self) -> list[str]:
+        seconds = max(0, pygame.time.get_ticks() - self._session_start_ms) // 1000
+        return [
+            f"Czas sesji: {seconds // 60} min {seconds % 60} s",
+            f"Kroki SIR: {self._sir_steps_run}",
+            f"Maks. zarażonych (Twoja sieć): {self._max_i_left:.0f}%",
         ]
-        y = py + 20
-        for text, font, color in lines:
-            if not text:
-                y += 10
-                continue
-            s = font.render(text, True, color)
-            surface.blit(s, (px + panel_w // 2 - s.get_width() // 2, y))
-            y += font.get_height() + 8
 
-    def _draw_button(
-        self,
-        surface: pygame.Surface,
-        rect: pygame.Rect,
-        label: str,
-        active: bool,
-        color: tuple[int, int, int] = _BTN_TEXT,
+    # --- network cards ------------------------------------------------------------
+
+    def _card_header(
+        self, surface: pygame.Surface, card: pygame.Rect, eyebrow: str, info: str
     ) -> None:
-        bg = _BTN_ACTIVE if active else _BTN_INACT
-        pygame.draw.rect(surface, bg, rect, border_radius=3)
-        border = color if active else _GREY_TEXT
-        pygame.draw.rect(surface, border, rect, 1, border_radius=3)
-        # Unselected buttons stay clickable, so their label uses readable DIM, not the border grey.
-        txt = self._font_btn.render(label, True, readable_on(color, bg) if active else DIM)
-        surface.blit(txt, txt.get_rect(center=rect.center))
+        draw_card(surface, card, eyebrow)
+        if info:
+            text = get_font_px(_HINT_PX).render(info, True, colors.TEXT_2)
+            surface.blit(text, (card.right - _PAD - text.get_width(), card.y + 14))
 
-    def _draw_top_bar(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _TOP_BG, (0, 0, _W, _TOP_H))
-        in_build = self._state == "build"
-        self._draw_button(
-            surface, self._btn_add_node, "+ Węzeł", in_build and self._mode == "add_node", _BLUE
-        )
-        self._draw_button(
-            surface, self._btn_add_edge, "- Krawędź", in_build and self._mode == "add_edge", _BLUE
-        )
-        self._draw_button(
-            surface, self._btn_random, "Random", in_build and bool(self._left.nodes), _AMBER
-        )
-        self._draw_button(
-            surface, self._btn_scale_free, "Scale-free", in_build and bool(self._left.nodes), _AMBER
-        )
-        self._draw_button(surface, self._btn_clear, "Wyczyść", True, (192, 57, 43))
+    def _draw_empty(self, surface: pygame.Surface, card: pygame.Rect, message: str) -> None:
+        font = get_font_px(_TEXT_PX)
+        area = net_area(card)
+        lines = wrap_text(message, font, area.w - 2 * _PAD)
+        y = area.centery - len(lines) * font.get_linesize() // 2
+        for line in lines:
+            text = font.render(line, True, colors.TEXT_3)
+            surface.blit(text, (area.centerx - text.get_width() // 2, y))
+            y += font.get_linesize()
 
-    def _draw_network(self, surface: pygame.Surface, graph: Graph, is_left: bool = True) -> None:
-        hub_idx = hub_node_index(graph) if graph.nodes else -1
-        for a, b in graph.edges:
-            na, nb = graph.nodes[a], graph.nodes[b]
-            pygame.draw.line(
-                surface, _EDGE_COLOR, (int(na.x), int(na.y)), (int(nb.x), int(nb.y)), 1
-            )
-        for i, nd in enumerate(graph.nodes):
-            r = _HUB_RADIUS if i == hub_idx else _NODE_RADIUS
-            color = _node_color(nd.state)
-            pygame.draw.circle(surface, color, (int(nd.x), int(nd.y)), r)
-            if is_left and self._selected_node == i:
-                pygame.draw.circle(surface, _BLUE, (int(nd.x), int(nd.y)), r + 3, 2)
+    def _draw_metrics(
+        self, surface: pygame.Surface, card: pygame.Rect, graph: Graph, max_i: float
+    ) -> None:
+        text = f"krok {self._step_count} · maks. I {max_i:.0f}% · R {_share(graph, 'R'):.0f}%"
+        rendered = get_font_px(_TEXT_PX).render(text, True, colors.TEXT)
+        y = card.bottom - _METRICS_H + (_METRICS_H - rendered.get_height()) // 2 - 4
+        surface.blit(rendered, (card.x + _PAD, y))
 
-    def _draw_left_panel(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _PANEL_BG, (0, _TOP_H, _MID_X, _NET_H))
-        header = self._font_sm.render(
-            f"TWOJA SIEĆ   węzły: {len(self._left.nodes)}/{_MAX_NODES}   "
-            f"krawędzie: {len(self._left.edges)}",
-            True,
-            _BLUE,
-        )
-        surface.blit(header, (8, _TOP_H + 6))
-        self._draw_network(surface, self._left, is_left=True)
+    @staticmethod
+    def _hub(graph: Graph) -> int | None:
+        return hub_node_index(graph) if graph.edges else None
 
-    def _draw_right_panel(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _PANEL_BG, (_MID_X, _TOP_H, _MID_X, _NET_H))
+    def _draw_left_card(self, surface: pygame.Surface) -> None:
+        info = f"węzły {len(self._left.nodes)} / {_MAX_NODES} · krawędzie {len(self._left.edges)}"
+        self._card_header(surface, LEFT_CARD, "Twoja sieć", info)
+        if not self._left.nodes:
+            self._draw_empty(surface, LEFT_CARD, _EMPTY_LEFT)
+            return
+        draw_network(surface, self._left, hub=self._hub(self._left), hover=self._selected_node)
+        self._draw_metrics(surface, LEFT_CARD, self._left, self._max_i_left)
+
+    def _draw_right_card(self, surface: pygame.Surface) -> None:
+        self._card_header(surface, RIGHT_CARD, "Porównanie", _TYPE_LABELS.get(self._right_type, ""))
         if self._right is None:
-            hint = self._font_sm.render(
-                "Kliknij Random lub Scale-free żeby wygenerować sieć", True, DIM
-            )
-            surface.blit(hint, hint.get_rect(center=(_MID_X + _MID_X // 2, _TOP_H + _NET_H // 2)))
-        else:
-            label = self._font_md.render(f"SIEĆ {self._right_type}", True, _AMBER)
-            surface.blit(label, (_MID_X + 8, _TOP_H + 6))
-            self._draw_network(surface, self._right, is_left=False)
+            self._draw_empty(surface, RIGHT_CARD, _EMPTY_RIGHT)
+            return
+        draw_network(surface, self._right, hub=self._hub(self._right))
+        self._draw_metrics(surface, RIGHT_CARD, self._right, self._max_i_right)
 
-    def _draw_bottom_bar(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _BOT_BG, (0, _BOT_Y, _W, _BOT_H))
-        in_build = self._state == "build"
-        in_spread = self._state == "spread"
-        self._draw_button(surface, self._btn_hub, "Od huba", in_build, _I_COLOR)
-        self._draw_button(surface, self._btn_periphery, "Od peryferium", in_build, _S_COLOR)
-        self._draw_button(surface, self._btn_step, "Krok", in_spread, _GREEN_BTN)
-        auto_label = "Auto [ON]" if self._auto_play else "Auto"
-        self._draw_button(surface, self._btn_auto, auto_label, in_spread, _GREEN_BTN)
-        self._draw_button(surface, self._btn_reset_spread, "Reset spreadu", in_spread, _AMBER)
+    # --- tools --------------------------------------------------------------------
 
-        # p_infect slider
-        lbl = self._font_sm.render(f"p_infect: {self._p_infect:.1f}", True, _BTN_TEXT)
-        # Right of the slider: above it the label would straddle the bottom panel edge.
+    @staticmethod
+    def _button(surface: pygame.Surface, rect: pygame.Rect, label: str, kind: ButtonKind) -> None:
+        draw_button(surface, rect.topleft, label, kind)
+
+    def _draw_build_group(self, surface: pygame.Surface) -> None:
+        draw_card(surface, _build_group(), "Budowa")
+        building = self._state == "build"
+        draw_segmented(
+            surface,
+            self._seg_track,
+            [self._seg_node, self._seg_edge],
+            _MODE_LABELS,
+            _MODES.index(self._mode),
+        )
+        hint = get_font_px(_HINT_PX).render(_MODE_HINTS[self._mode], True, colors.TEXT_3)
         surface.blit(
-            lbl, (self._slider_rect.right + 10, self._slider_rect.centery - lbl.get_height() // 2)
+            hint, (self._seg_track.right + 12, self._seg_track.centery - hint.get_height() // 2)
         )
-        pygame.draw.rect(surface, _BTN_ACTIVE, self._slider_rect, border_radius=3)
-        fill_w = int(self._slider_rect.width * (self._p_infect - 0.1) / 0.8)
-        fill_rect = pygame.Rect(
-            self._slider_rect.x, self._slider_rect.y, fill_w, self._slider_rect.height
+        gen: ButtonKind = "secondary" if building and self._left.nodes else "disabled"
+        self._button(surface, self._btn_random, _LABEL_RANDOM, gen)
+        self._button(surface, self._btn_scale_free, _LABEL_SCALE_FREE, gen)
+        self._button(surface, self._btn_clear, "Wyczyść", "secondary")
+
+    def _draw_spread_group(self, surface: pygame.Surface) -> None:
+        draw_card(surface, _spread_group(), "Epidemia")
+        building = self._state == "build"
+        start: ButtonKind = "secondary" if building and self._left.nodes else "disabled"
+        run: ButtonKind = "disabled" if building else "secondary"
+        self._button(surface, self._btn_hub, "Od huba", start)
+        self._button(surface, self._btn_periphery, "Od peryferium", start)
+        self._button(surface, self._btn_reset_spread, "Reset epidemii", run)
+        self._button(surface, self._btn_step, "Krok", run)
+        auto: ButtonKind = "primary" if self._auto_play and not building else run
+        self._button(surface, self._btn_auto, "Auto", auto)
+        draw_slider(
+            surface,
+            self._slider_pos,
+            _SLIDER_W,
+            (self._p_infect - 0.1) / 0.8,
+            "p zarażenia",
+            _fmt_p(self._p_infect),
         )
-        pygame.draw.rect(surface, _AMBER, fill_rect, border_radius=3)
-
-        # Metrics row
-        my = _BOT_Y + 70
-        n_left = len(self._left.nodes) or 1
-        r_left = sum(1 for nd in self._left.nodes if nd.state == "R") / n_left * 100
-        metrics_l = f"krok: {self._step_count}   max I: {self._max_i_left:.0f}%   R: {r_left:.0f}%"
-        surface.blit(self._font_sm.render(metrics_l, True, _BTN_TEXT), (10, my))
-
-        if self._right is not None:
-            n_right = len(self._right.nodes) or 1
-            r_right = sum(1 for nd in self._right.nodes if nd.state == "R") / n_right * 100
-            metrics_r = (
-                f"krok: {self._step_count}   max I: {self._max_i_right:.0f}%   R: {r_right:.0f}%"
-            )
-            surface.blit(self._font_sm.render(metrics_r, True, _BTN_TEXT), (_MID_X + 10, my))
+        draw_sir_legend(surface, self._legend_pos)

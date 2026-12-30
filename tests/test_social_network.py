@@ -125,29 +125,6 @@ def test_menu_has_lesson_27():
     assert 27 in lesson_nums
 
 
-def test_button_labels_fit_inside_their_buttons():
-    import pygame
-
-    pygame.init()
-    from cognitive_data_arcade.games.social_network.game import SocialNetworkScene
-
-    s = SocialNetworkScene()
-    pairs = [
-        (s._btn_add_node, "+ Węzeł"),
-        (s._btn_add_edge, "- Krawędź"),
-        (s._btn_random, "Random"),
-        (s._btn_scale_free, "Scale-free"),
-        (s._btn_clear, "Wyczyść"),
-        (s._btn_hub, "Od huba"),
-        (s._btn_periphery, "Od peryferium"),
-        (s._btn_step, "Krok"),
-        (s._btn_auto, "Auto"),
-        (s._btn_reset_spread, "Reset spreadu"),
-    ]
-    for rect, label in pairs:
-        assert s._font_btn.size(label)[0] <= rect.w - 8, label
-
-
 def test_sir_step_with_rng_is_reproducible_and_leaves_global_random_alone():
     import random
 
@@ -208,3 +185,178 @@ def test_legend_names_the_three_states():
         net_view.draw_sir_legend(canvas, (24, 700), r_label="sprostowany")
     texts = [b.text for b in canvas.blits]
     assert texts == ["S podatny", "I zarażony", "R sprostowany"]
+
+
+# --- the lab look (batch 7) ----------------------------------------------------------
+
+
+def _pm(tmp_path):
+    import pygame
+
+    from cognitive_data_arcade.profile.manager import ProfileManager
+
+    pygame.init()
+    return ProfileManager(tmp_path / "profile.json")
+
+
+def _click(pos, button=1):
+    import pygame
+
+    return pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=button, pos=pos)
+
+
+def _key(key):
+    import pygame
+
+    return pygame.event.Event(pygame.KEYDOWN, key=key, mod=0, unicode="")
+
+
+def _traced(scene):
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    with _patched():
+        canvas = TracingCanvas(CANVAS_SIZE)
+        scene.draw(canvas)
+    return canvas
+
+
+def _texts(scene):
+    return [b.text for b in _traced(scene).blits]
+
+
+def _scene():
+    import pygame
+
+    from cognitive_data_arcade.games.social_network.game import SocialNetworkScene
+
+    pygame.init()
+    return SocialNetworkScene()
+
+
+def _built():
+    from tools.gallery import _sn_built
+
+    return _sn_built()
+
+
+def test_click_in_the_left_network_area_adds_a_node():
+    from cognitive_data_arcade.games.social_network.game import LEFT_CARD, net_area
+
+    s = _scene()
+    s.handle_event(_click(net_area(LEFT_CARD).center))
+    assert len(s._left.nodes) == 1
+
+
+def test_click_outside_it_adds_none():
+    from cognitive_data_arcade.games.social_network.game import RIGHT_CARD, TOOLS
+
+    s = _scene()
+    s.handle_event(_click(RIGHT_CARD.center))
+    s.handle_event(_click((TOOLS.right - 8, TOOLS.bottom - 8)))
+    assert s._left.nodes == []
+
+
+def test_mode_switch_selects_edge_mode():
+    s = _scene()
+    s._add_node(150.0, 200.0)
+    s._add_node(300.0, 200.0)
+    s.handle_event(_click(s._seg_edge.center))
+    assert s._mode == "add_edge"
+    s.handle_event(_click((150, 200)))
+    s.handle_event(_click((300, 200)))
+    assert s._left.edges == [(0, 1)]
+
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    ("button", "label"), [("random", "sieć losowa"), ("scale", "sieć bezskalowa")]
+)
+def test_generators_build_a_comparison_network_with_the_same_size(button, label):
+    s = _scene()
+    for x in (150, 250, 350):
+        s._add_node(float(x), 200.0)
+    rect = s._btn_random if button == "random" else s._btn_scale_free
+    s.handle_event(_click(rect.center))
+    assert s._right is not None and len(s._right.nodes) == 3
+    assert label in _texts(s)
+
+
+def test_epidemic_tools_follow_the_state():
+    s = _built()
+    s.handle_event(_click(s._btn_step.center))
+    assert s._step_count == 0
+    s.handle_event(_click(s._btn_hub.center))
+    assert s._state == "spread"
+    s.handle_event(_click(s._btn_step.center))
+    assert s._step_count == 1
+    right_before = s._right
+    s.handle_event(_click(s._btn_random.center))
+    assert s._right is right_before
+
+
+@pytest.mark.parametrize("how", ["key", "click"])
+def test_finish_opens_the_summary_panel(how):
+    import pygame
+
+    from cognitive_data_arcade.ui.phase_bar import _finish_rect
+
+    s = _built()
+    if how == "key":
+        s.handle_event(_key(pygame.K_q))
+    else:
+        s.handle_event(_click(_finish_rect().center))
+    assert s._show_summary
+    texts = " | ".join(_texts(s))
+    for part in ("Czas sesji", "Kroki SIR", "Maks. zarażonych (Twoja sieć)"):
+        assert part in texts
+
+
+def test_summary_then_a_key_opens_the_session_summary(tmp_path):
+    import pygame
+
+    from cognitive_data_arcade.engine.i18n import PL
+    from cognitive_data_arcade.games.social_network.game import SocialNetworkScene
+    from cognitive_data_arcade.ui.session_summary import SessionSummaryScene
+
+    pm = _pm(tmp_path)
+    s = SocialNetworkScene(pm, PL)
+    s.handle_event(_key(pygame.K_q))
+    s.handle_event(_key(pygame.K_SPACE))
+    assert s.is_done()
+    assert isinstance(s.next_scene(), SessionSummaryScene)
+
+
+def test_no_english_labels():
+    from tools.gallery import _sn_built
+
+    s = _sn_built()
+    epidemic = _sn_built()
+    epidemic._start_spread(True)
+    epidemic._do_sir_step()
+    for scene in (s, epidemic):
+        for text in _texts(scene):
+            for word in ("Random", "Scale-free", "p_infect", "RANDOM", "SCALE"):
+                assert word not in text, text
+
+
+def test_screen_text_stays_inside():
+    import pygame
+
+    from cognitive_data_arcade.games.social_network.game import LEFT_CARD, RIGHT_CARD, TOOLS
+    from cognitive_data_arcade.ui.phase_bar import BAR_H
+
+    zones = [pygame.Rect(0, 0, 1024, BAR_H), LEFT_CARD, RIGHT_CARD, TOOLS,
+             pygame.Rect(0, 728, 1024, 40)]  # fmt: skip
+    for scene in (_scene(), _built()):
+        for blit in _traced(scene).blits:
+            assert any(z.contains(blit.rect) for z in zones), (blit.text, blit.rect)
+
+
+def test_lesson_27_task_names_the_new_buttons():
+    from cognitive_data_arcade.lessons.lesson_27 import CONTENT
+
+    tasks = " ".join(CONTENT["pl"]["tasks"])
+    assert "Wygeneruj sieć losową i bezskalową" in tasks
+    assert "Random i Scale-free" not in tasks

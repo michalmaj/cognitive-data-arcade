@@ -17,7 +17,7 @@ CONTENT: dict[str, dict[str, list[str]]] = {
         ],
         "tasks": [
             "Zbuduj sieć z jednym centralnym hubem (gwiazda) i uruchom spread od huba. Potem zbuduj łańcuch i uruchom od peryferium. Porównaj szybkość rozprzestrzeniania — co decyduje o różnicy?",
-            "Wygeneruj sieć Random i Scale-free dla tej samej liczby węzłów. Uruchom spread od huba na obu jednocześnie. Która epidemia osiąga szczyt szybciej? Dlaczego?",
+            "Wygeneruj sieć losową i bezskalową dla tej samej liczby węzłów. Uruchom spread od huba na obu jednocześnie. Która epidemia osiąga szczyt szybciej? Dlaczego?",
             "Pomyśl o realnym scenariuszu gdzie usunięcie hubów spowalnia spread (np. szczepienia influencerów, zamknięcie węzłów kolejowych). Co stałoby się po usunięciu huba ze sieci przed uruchomieniem epidemii?",
         ],
     },
