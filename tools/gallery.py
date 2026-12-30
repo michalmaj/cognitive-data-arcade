@@ -401,6 +401,7 @@ def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         *_batch4_entries(),
         *_batch5_entries(),
         *_batch6_entries(),
+        *_batch7_entries(),
     ]
     for lesson in LESSONS:
 
@@ -1834,6 +1835,366 @@ def _batch6_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("td-feedback-assign", td_answer(3), one),
         ("td-feedback-intruder", td_answer(6), one),
         ("td-session", td_session, one),
+    ]
+
+
+_BATCH7_SLUGS = (
+    "sn-empty",
+    "sn-built",
+    "sn-epidemic",
+    "sn-summary",
+    "mi-spreader",
+    "mi-factchecker",
+    "mi-result-spreader",
+    "mi-result-factchecker",
+    "mi-session",
+    "rb-user",
+    "rb-curator",
+    "rb-algo",
+    "rb-act-result",
+    "rb-session",
+    "bbs-applicant",
+    "bbs-applicant-result",
+    "bbs-engineer",
+    "bbs-regulator",
+    "bbs-regulator-chosen",
+    "bbs-session",
+    "ywtd-prereq-missing",
+    "ywtd-prereq-ready",
+    "ywtd-reveal",
+    "ywtd-profile",
+    "ywtd-connection",
+    "ywtd-result",
+    "at-domain",
+    "at-act",
+    "at-consequences",
+    "at-judge",
+    "at-verdict",
+    "at-session",
+)
+# A 3 x 4 grid inside the left network area, before and after the restyle.
+_SN_NODES = [(130 + 90 * c, 170 + 90 * r) for r in range(3) for c in range(4)]
+_SN_EDGES = [(0, 1), (1, 2), (2, 3), (0, 4), (1, 5), (2, 6), (3, 7), (4, 5), (5, 6),
+             (6, 7), (4, 8), (5, 9), (6, 10), (7, 11), (5, 10)]  # fmt: skip
+
+
+def _sn_built() -> Any:
+    from cognitive_data_arcade.games.social_network.game import SocialNetworkScene
+
+    random.seed(_B5_SEED)
+    scene = SocialNetworkScene()
+    for x, y in _SN_NODES:
+        scene._add_node(float(x), float(y))
+    for a, b in _SN_EDGES:
+        scene._left.edges.append((a, b))
+        scene._left.nodes[a].degree += 1
+        scene._left.nodes[b].degree += 1
+    scene._on_click(scene._btn_random.center)
+    return scene
+
+
+def _mi_act(act: str) -> Any:
+    from cognitive_data_arcade.games.misinformation.networks import ROUNDS
+    from cognitive_data_arcade.games.misinformation.phase_act import PhaseActScene
+
+    random.seed(_B5_SEED)
+    return PhaseActScene(ROUNDS[0], 0, act, [])
+
+
+def _rb_state() -> Any:
+    from cognitive_data_arcade.games.recommendation_bubble.game_state import (
+        GameState,
+        diversity,
+        profile_from_clicks,
+    )
+
+    state = GameState()
+    clicks = {"SPORT": 6, "POLITYKA": 2, "NAUKA": 1, "MUZYKA": 1, "MODA": 0}
+    state.bubble = profile_from_clicks(clicks)
+    state.diversity_act1 = diversity(state.bubble)
+    return state
+
+
+def _bbs_state() -> Any:
+    from cognitive_data_arcade.games.bias_blind_spot.game_state import (
+        STARTING_BIAS,
+        GameState,
+        compute_score_engineer,
+    )
+
+    state = GameState(act1_choice="zipcode", act1_correct=True)
+    state.bias_rounds = [21.0, 14.0, 9.0]
+    state.accuracy_rounds = [0.76, 0.71, 0.58]
+    state.regulator_choice = "calibration"
+    state.score_engineer = compute_score_engineer(STARTING_BIAS - 9.0, 0.58)
+    return state
+
+
+def _ywtd_state() -> Any:
+    from cognitive_data_arcade.games.you_were_the_dataset.game_state import GameState
+    from cognitive_data_arcade.games.you_were_the_dataset.synthetic_data import (
+        SYNTHETIC_PROFILE,
+    )
+
+    return GameState(profile=SYNTHETIC_PROFILE)
+
+
+def _at_state(domain: str = "hiring") -> Any:
+    """A state after the first card of each act, with the deltas applied as the game does."""
+    from cognitive_data_arcade.games.architects_trial.domain_data import DOMAIN_DATA
+    from cognitive_data_arcade.games.architects_trial.game_state import GameState
+
+    state = GameState(domain=domain)
+    for act in (1, 2, 3):
+        card = DOMAIN_DATA[domain][f"act{act}_cards"][0]
+        state.decisions.append(card.key)
+        state.fairness_score = min(100, max(0, state.fairness_score + card.fairness_delta))
+        state.compliance_score = min(100, max(0, state.compliance_score + card.compliance_delta))
+        state.effectiveness_score = min(
+            100, max(0, state.effectiveness_score + card.effectiveness_delta)
+        )
+    return state
+
+
+def _batch7_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
+    """Every screen of module 6's games, with the states a student meets."""
+    one: tuple[int | None, ...] = (None,)
+
+    def sn_empty(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.social_network.game import SocialNetworkScene
+
+        return SocialNetworkScene()
+
+    def sn_epidemic(pm: object, s: object) -> object:
+        scene = _sn_built()
+        scene._start_spread(True)
+        for _ in range(3):
+            scene._do_sir_step()
+        scene._auto_play = True
+        return scene
+
+    def sn_summary(pm: object, s: object) -> object:
+        scene = _sn_built()
+        scene._on_key(pygame.K_q)
+        return scene
+
+    def mi_result(act: str) -> SceneFactory:
+        def make(pm: object, s: object) -> object:
+            scene = _mi_act(act)
+            scene._end_act()
+            return scene.next_scene()
+
+        return make
+
+    def mi_session(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.misinformation.phase_result import PhaseResultScene
+
+        random.seed(_B5_SEED)
+        return PhaseResultScene([80, 62, 70, 48, 60, 31])
+
+    def rb_user(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.recommendation_bubble.phase_user import PhaseUserScene
+
+        scene = PhaseUserScene(_rb_state())
+        scene._clicks = {"SPORT": 6, "POLITYKA": 2, "NAUKA": 1, "MUZYKA": 1, "MODA": 0}
+        return scene
+
+    def rb_curator(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.recommendation_bubble.phase_curator import (
+            PhaseCuratorScene,
+        )
+
+        return PhaseCuratorScene(_rb_state())
+
+    def rb_algo(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.recommendation_bubble.phase_algo import PhaseAlgoScene
+
+        return PhaseAlgoScene(_rb_state())
+
+    def rb_act_result(pm: object, s: object) -> object:
+        scene = rb_user(pm, s)
+        scene._finalise()
+        return scene.next_scene()
+
+    def rb_session(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.recommendation_bubble.phase_result import (
+            PhaseResultScene,
+        )
+
+        state = _rb_state()
+        state.curator_slots = ["SPORT", "POLITYKA", "NAUKA", "MUZYKA", "MODA", "SPORT"]
+        state.diversity_act2 = 0.67
+        state.score_curator = 66
+        state.algo_clicked_cats = ["SPORT"] * 7 + ["POLITYKA", "NAUKA"]
+        state.score_algo = 7 * 120 + 40 + 25
+        state.diversity_act3 = 1 - 7 / 9
+        return PhaseResultScene(state)
+
+    def bbs_applicant(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.bias_blind_spot.game_state import GameState
+        from cognitive_data_arcade.games.bias_blind_spot.phase_applicant import (
+            PhaseApplicantScene,
+        )
+
+        return PhaseApplicantScene(GameState())
+
+    def bbs_applicant_result(pm: object, s: object) -> object:
+        scene = bbs_applicant(pm, s)
+        scene._choice_idx = 1
+        scene._answered = True
+        scene._revealed = True
+        scene._state.act1_choice = "zipcode"
+        scene._state.act1_correct = True
+        return scene
+
+    def bbs_engineer(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.bias_blind_spot.game_state import GameState
+        from cognitive_data_arcade.games.bias_blind_spot.phase_engineer import (
+            PhaseEngineerScene,
+        )
+
+        scene = PhaseEngineerScene(GameState(act1_choice="zipcode", act1_correct=True))
+        scene._do_train()
+        return scene
+
+    def bbs_regulator(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.bias_blind_spot.phase_regulator import (
+            PhaseRegulatorScene,
+        )
+
+        return PhaseRegulatorScene(_bbs_state())
+
+    def bbs_regulator_chosen(pm: object, s: object) -> object:
+        scene = bbs_regulator(pm, s)
+        scene._chosen = "calibration"
+        scene._show_table = True
+        return scene
+
+    def bbs_session(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.bias_blind_spot.phase_result import PhaseResultScene
+
+        return PhaseResultScene(_bbs_state())
+
+    def ywtd_prereq(ready: bool) -> SceneFactory:
+        def make(pm: object, s: object) -> object:
+            from cognitive_data_arcade.games.you_were_the_dataset.game_state import GameState
+            from cognitive_data_arcade.games.you_were_the_dataset.phase_prerequisite import (
+                PhasePrerequisiteScene,
+            )
+
+            data_dir = Path(tempfile.mkdtemp(prefix="ywtd-gallery-"))
+            scene = PhasePrerequisiteScene(GameState(), {}, _data_dir=data_dir)
+            if ready:
+                scene._statuses = dict.fromkeys(scene._statuses, True)
+                scene._all_done = True
+                scene._continue_rect = pygame.Rect(1024 // 2 - 130, 768 - 90, 260, 50)
+            return scene
+
+        return make
+
+    def ywtd_reveal(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.you_were_the_dataset.phase_reveal import PhaseRevealScene
+
+        scene = PhaseRevealScene(_ywtd_state())
+        scene.update(20_000)
+        return scene
+
+    def ywtd_profile(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.you_were_the_dataset.phase_profile import (
+            PhaseProfileScene,
+        )
+
+        return PhaseProfileScene(_ywtd_state())
+
+    def ywtd_connection(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.you_were_the_dataset.phase_connection import (
+            PhaseConnectionScene,
+        )
+
+        scene = PhaseConnectionScene(_ywtd_state())
+        scene.update(20_000)
+        return scene
+
+    def ywtd_result(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.you_were_the_dataset.phase_result import PhaseResultScene
+
+        return PhaseResultScene(_ywtd_state())
+
+    def at_domain(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.architects_trial.game_state import GameState
+        from cognitive_data_arcade.games.architects_trial.phase_domain_picker import (
+            PhaseDomainPickerScene,
+        )
+
+        return PhaseDomainPickerScene(GameState())
+
+    def at_act(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.architects_trial.game_state import GameState
+        from cognitive_data_arcade.games.architects_trial.phase_act import PhaseActScene
+
+        return PhaseActScene(GameState(domain="hiring"), 1)
+
+    def at_consequences(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.architects_trial.phase_consequences import (
+            PhaseConsequencesScene,
+        )
+
+        scene = PhaseConsequencesScene(_at_state())
+        scene.update(5_000)
+        return scene
+
+    def at_judge(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.architects_trial.phase_tribunal import (
+            PhaseTribunalScene,
+        )
+
+        return PhaseTribunalScene(_at_state())
+
+    def at_verdict(pm: object, s: object) -> object:
+        scene = at_judge(pm, s)
+        for _ in range(3):
+            scene._respond(1)
+        scene.update(2_000)
+        return scene
+
+    def at_session(pm: object, s: object) -> object:
+        from cognitive_data_arcade.games.architects_trial.phase_result import PhaseResultScene
+
+        return PhaseResultScene(_at_state())
+
+    return [
+        ("sn-empty", sn_empty, one),
+        ("sn-built", lambda pm, s: _sn_built(), one),
+        ("sn-epidemic", sn_epidemic, one),
+        ("sn-summary", sn_summary, one),
+        ("mi-spreader", lambda pm, s: _mi_act("spreader"), one),
+        ("mi-factchecker", lambda pm, s: _mi_act("factchecker"), one),
+        ("mi-result-spreader", mi_result("spreader"), one),
+        ("mi-result-factchecker", mi_result("factchecker"), one),
+        ("mi-session", mi_session, one),
+        ("rb-user", rb_user, one),
+        ("rb-curator", rb_curator, one),
+        ("rb-algo", rb_algo, one),
+        ("rb-act-result", rb_act_result, one),
+        ("rb-session", rb_session, one),
+        ("bbs-applicant", bbs_applicant, one),
+        ("bbs-applicant-result", bbs_applicant_result, one),
+        ("bbs-engineer", bbs_engineer, one),
+        ("bbs-regulator", bbs_regulator, one),
+        ("bbs-regulator-chosen", bbs_regulator_chosen, one),
+        ("bbs-session", bbs_session, one),
+        ("ywtd-prereq-missing", ywtd_prereq(False), one),
+        ("ywtd-prereq-ready", ywtd_prereq(True), one),
+        ("ywtd-reveal", ywtd_reveal, one),
+        ("ywtd-profile", ywtd_profile, one),
+        ("ywtd-connection", ywtd_connection, one),
+        ("ywtd-result", ywtd_result, one),
+        ("at-domain", at_domain, one),
+        ("at-act", at_act, one),
+        ("at-consequences", at_consequences, one),
+        ("at-judge", at_judge, one),
+        ("at-verdict", at_verdict, one),
+        ("at-session", at_session, one),
     ]
 
 

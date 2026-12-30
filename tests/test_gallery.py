@@ -11,6 +11,7 @@ from tools.gallery import (
     _BATCH4_SLUGS,
     _BATCH5_SLUGS,
     _BATCH6_SLUGS,
+    _BATCH7_SLUGS,
     TextBlit,
     contrast_ratio,
     find_issues,
@@ -666,5 +667,12 @@ def test_batch5_gallery_entries_render(tmp_path) -> None:
 def test_batch6_gallery_entries_render(tmp_path) -> None:
     issues = render(tmp_path, "pl", only=list(_BATCH6_SLUGS))
     assert {k.split("/")[0] for k in issues} == set(_BATCH6_SLUGS)
+    errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
+    assert errors == []
+
+
+def test_batch7_gallery_entries_render(tmp_path) -> None:
+    issues = render(tmp_path, "pl", only=list(_BATCH7_SLUGS))
+    assert {k.split("/")[0] for k in issues} == set(_BATCH7_SLUGS)
     errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
     assert errors == []
