@@ -804,3 +804,20 @@ def test_info_names_enter():
     from cognitive_data_arcade.games.architects_trial.info import get_game_info
 
     assert "Enter" in [k for k, _ in get_game_info(PL).key_bindings]
+
+
+def test_decision_column_wraps_long_labels():
+    state = _state("hiring", (0, 0, 0), acts=2)  # act 2: "Ucz się na dotychczasowych…"
+    from cognitive_data_arcade.games.architects_trial.phase_act import PhaseActScene
+
+    texts = _texts(PhaseActScene(state, 3))
+    assert not any(t.endswith("…") for t in texts), texts
+
+
+@pytest.mark.parametrize("lang", ["pl", "en"])
+def test_how_to_play_items_are_whole_sentences(lang):
+    from cognitive_data_arcade.engine.i18n import EN
+    from cognitive_data_arcade.games.architects_trial.info import get_game_info
+
+    for line in get_game_info(PL if lang == "pl" else EN).description_lines:
+        assert line.rstrip()[-1] in ".?!:", line

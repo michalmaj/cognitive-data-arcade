@@ -5,7 +5,6 @@ from __future__ import annotations
 import pygame
 
 from cognitive_data_arcade.engine import colors
-from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.architects_trial.domain_data import DOMAIN_DATA
 from cognitive_data_arcade.games.architects_trial.game_state import DecisionCard, GameState
@@ -125,7 +124,6 @@ class PhaseActScene(Scene):
 
     def _draw_column(self, surface: pygame.Surface) -> None:
         y = draw_card(surface, COLUMN, "Twoje decyzje")
-        value_font = get_font_px(15)
         for i in range(_DECISION_ACTS):
             draw_eyebrow(surface, (X, y), ACT_NAMES[i])
             y += 20
@@ -137,8 +135,7 @@ class PhaseActScene(Scene):
                 value, color = "wybierasz teraz", colors.ACCENT_LIGHT
             else:
                 value, color = "—", colors.TEXT_3
-            rendered = value_font.render(fit_text(value_font, value, RIGHT - X), True, color)
-            y = surface.blit(rendered, (X, y)).bottom + _ROW_GAP
+            y = draw_paragraph(surface, value, (X, y), RIGHT - X, px=15, color=color) + _ROW_GAP
         draw_paragraph(surface, _LATER, (X, y), COL_W, px=13, color=colors.TEXT_3)
         draw_column_button(surface, _BUTTON, enabled=self._selected is not None)
 

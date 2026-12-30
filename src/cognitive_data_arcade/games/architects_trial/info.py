@@ -12,8 +12,9 @@ def get_game_info(strings: Strings) -> GameInfo:
                 "Projektujesz system AI dla instytucji publicznej. Najpierw wybierz domenę.",
                 "Trzy decyzje: dane, model i miara sukcesu. Wybierz kartę, potem zatwierdź.",
                 "Każda karta ma notkę: zielona pomaga, pomarańczowa to ryzyko, czerwona szkodzi.",
-                "Potem zobaczysz konsekwencje, a trzech sędziów oceni sprawiedliwość,",
-                "zgodność z prawem i skuteczność (0–100). Na końcu werdykt komisji.",
+                "Potem zobaczysz konsekwencje, a trzech sędziów oceni sprawiedliwość, "
+                "zgodność z prawem i skuteczność (0–100).",
+                "Na końcu poznasz werdykt komisji.",
             ],
             key_bindings=[
                 ("1 / 2 / 3", "wybór domeny lub decyzji"),
@@ -29,8 +30,9 @@ def get_game_info(strings: Strings) -> GameInfo:
             "You design an AI system for a public institution. First choose a domain.",
             "Three decisions: data, model and the measure of success. Pick a card, then confirm.",
             "Each card has a note: green helps, orange is a risk, red harms.",
-            "Then you see the consequences, and three judges score fairness,",
-            "legal compliance and effectiveness (0–100). Last comes the committee's verdict.",
+            "Then you see the consequences, and three judges score fairness, "
+            "legal compliance and effectiveness (0–100).",
+            "Last comes the committee's verdict.",
         ],
         key_bindings=[
             ("1 / 2 / 3", "choose a domain or a decision"),
