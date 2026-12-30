@@ -8,7 +8,7 @@ Visual refresh — engine-wide typography and a new main menu. Students said the
 
 ### Added
 
-- **What you'll learn** — students said the course had no clear goal. Every lesson now has three short learning goals in Polish and English, shown under "Czego się nauczysz" in the menu's lesson panel and on the how-to-play screen, and again after the game under "Sprawdź, czy umiesz" on the session summary, so the student can check what they took away. The goals are plain infinitive phrases written from each lesson's theory and game; the Markdown "Cele kształcenia" in `lessons/01–10` stay as the instructor-facing version.
+- **What you'll learn** — students said the course had no clear goal. Every lesson now has three short learning goals in Polish and English, shown under "Czego się nauczysz" in the menu's lesson panel and on the how-to-play screen, and again after the game under "Sprawdź się" on the session summary, so the student can check what they took away. The goals are plain infinitive phrases written from each lesson's theory and game; the Markdown "Cele kształcenia" in `lessons/01–10` stay as the instructor-facing version.
 
 ### Changed
 

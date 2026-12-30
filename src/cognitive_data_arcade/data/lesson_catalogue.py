@@ -550,7 +550,7 @@ _COURSE: tuple[tuple[tuple[int, str, LessonType, str, str], ...], ...] = (
 # Three student-facing learning goals per lesson, keyed by internal lesson number:
 # (Polish goals, English goals). Each goal is an infinitive phrase with no final period,
 # shown under "Czego się nauczysz" / "What you'll learn" and, after the game, under
-# "Sprawdź, czy umiesz" / "Check that you can".
+# "Sprawdź się" / "Check that you can".
 _GOALS: dict[int, tuple[tuple[str, str, str], tuple[str, str, str]]] = {
     # ── Module 1 ──
     1: (
@@ -567,12 +567,12 @@ _GOALS: dict[int, tuple[tuple[str, str, str], tuple[str, str, str]]] = {
     ),
     2: (
         (
-            "Zmierzyć własny czas reakcji i poznać etapy, z których się składa",
+            "Mierzyć własny czas reakcji i rozumieć, z jakich etapów się składa",
             "Wyjaśniać, dlaczego dla czasów reakcji mediana jest lepsza niż średnia",
             "Odczytywać z histogramu kształt rozkładu i wartości odstające",
         ),
         (
-            "Measure your own reaction time and the stages it is made of",
+            "Measure your own reaction time and understand the stages it is made of",
             "Explain why the median beats the mean for reaction times",
             "Read a histogram's shape and spot the outliers in it",
         ),
@@ -775,12 +775,12 @@ _GOALS: dict[int, tuple[tuple[str, str, str], tuple[str, str, str]]] = {
     20: (
         (
             "Rozumieć, czym jest anomalia i dlaczego bywa błędem albo odkryciem",
-            "Znać proste reguły wykrywania anomalii, np. 3σ od średniej",
+            "Stosować proste reguły wykrywania anomalii, np. 3σ od średniej",
             "Wyszukiwać nietypowe punkty, pamiętając o koszcie fałszywych alarmów",
         ),
         (
             "Understand what an anomaly is and why it can be an error or a discovery",
-            "Know simple anomaly rules, such as 3σ from the mean",
+            "Apply simple anomaly rules, such as 3σ from the mean",
             "Find odd points while keeping the cost of false alarms in mind",
         ),
     ),
@@ -920,12 +920,12 @@ _GOALS: dict[int, tuple[tuple[str, str, str], tuple[str, str, str]]] = {
     ),
     31: (
         (
-            "Zobaczyć, jakie dane zapisywały Twoje gry przez cały kurs",
+            "Rozpoznawać, jakie dane zbierały o Tobie gry przez cały kurs",
             "Odczytywać swój profil poznawczy policzony z własnych plików CSV",
             "Rozumieć, dlaczego dane behawioralne mogą zdradzić, kim jesteś",
         ),
         (
-            "See what data your games recorded throughout the course",
+            "Recognise what data the games collected about you during the course",
             "Read your cognitive profile computed from your own CSV files",
             "Understand why behavioural data can reveal who you are",
         ),

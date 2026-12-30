@@ -188,7 +188,7 @@ def test_menu_hintbar_items_are_9_key_label_pairs():
 def test_goal_headings() -> None:
     assert (PL.goals_heading, PL.goals_check_heading) == (
         "Czego się nauczysz",
-        "Sprawdź, czy umiesz",
+        "Sprawdź się",
     )
     assert (EN.goals_heading, EN.goals_check_heading) == (
         "What you'll learn",

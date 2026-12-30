@@ -116,3 +116,14 @@ def test_polish_goals_are_not_gendered(lesson) -> None:
 
     for g in lesson.goals("pl"):
         assert not re.search(r"\w(łeś|łaś)\b", g), g
+
+
+@_goal_params()
+def test_goals_read_under_both_headings(lesson) -> None:
+    """Each goal follows "Czego się nauczysz" / "What you'll learn" and still makes sense
+    under the summary's self-check: no perfective or stative verbs like "Zobaczyć",
+    "Zmierzyć", "Znać" or "Know"."""
+    awkward = {"pl": ("Znać", "Zobaczyć", "Zmierzyć"), "en": ("Know",)}
+    for lang, verbs in awkward.items():
+        for g in lesson.goals(lang):
+            assert g.split()[0].rstrip(",") not in verbs, (lang, g)
