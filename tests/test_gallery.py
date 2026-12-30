@@ -370,6 +370,15 @@ _POLISHED_GAME_SCREENS = {
         "mi-session",
     ),
     "recommendation_bubble": ("rb-user", "rb-curator", "rb-algo", "rb-act-result", "rb-session"),
+    "bias_blind_spot": (
+        "bbs-applicant",
+        "bbs-applicant-result",
+        "bbs-engineer",
+        "bbs-engineer-result",
+        "bbs-regulator",
+        "bbs-regulator-chosen",
+        "bbs-session",
+    ),
     "feature_hunter": (
         "fh-phase-a",
         "fh-phase-b",

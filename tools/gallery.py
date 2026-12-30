@@ -1856,6 +1856,7 @@ _BATCH7_SLUGS = (
     "bbs-applicant",
     "bbs-applicant-result",
     "bbs-engineer",
+    "bbs-engineer-result",
     "bbs-regulator",
     "bbs-regulator-chosen",
     "bbs-session",
@@ -2050,11 +2051,8 @@ def _batch7_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
 
     def bbs_applicant_result(pm: object, s: object) -> object:
         scene = bbs_applicant(pm, s)
-        scene._choice_idx = 1
-        scene._answered = True
-        scene._revealed = True
-        scene._state.act1_choice = "zipcode"
-        scene._state.act1_correct = True
+        scene._choice = "income"
+        scene._submit()
         return scene
 
     def bbs_engineer(pm: object, s: object) -> object:
@@ -2067,6 +2065,17 @@ def _batch7_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         scene._do_train()
         return scene
 
+    def bbs_engineer_result(pm: object, s: object) -> object:
+        scene = bbs_engineer(pm, s)
+        scene._next_round_or_finish()
+        scene._selected = {"zip_code", "debt_ratio"}
+        scene._do_train()
+        scene._next_round_or_finish()
+        scene._selected = {"income"}
+        scene._do_train()
+        scene._next_round_or_finish()
+        return scene
+
     def bbs_regulator(pm: object, s: object) -> object:
         from cognitive_data_arcade.games.bias_blind_spot.phase_regulator import (
             PhaseRegulatorScene,
@@ -2076,8 +2085,8 @@ def _batch7_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
 
     def bbs_regulator_chosen(pm: object, s: object) -> object:
         scene = bbs_regulator(pm, s)
-        scene._chosen = "calibration"
-        scene._show_table = True
+        scene._choice = "calibration"
+        scene._submit()
         return scene
 
     def bbs_session(pm: object, s: object) -> object:
@@ -2190,6 +2199,7 @@ def _batch7_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("bbs-applicant", bbs_applicant, one),
         ("bbs-applicant-result", bbs_applicant_result, one),
         ("bbs-engineer", bbs_engineer, one),
+        ("bbs-engineer-result", bbs_engineer_result, one),
         ("bbs-regulator", bbs_regulator, one),
         ("bbs-regulator-chosen", bbs_regulator_chosen, one),
         ("bbs-session", bbs_session, one),

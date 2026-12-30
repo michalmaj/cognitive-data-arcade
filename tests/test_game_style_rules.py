@@ -42,6 +42,7 @@ _POLISHED = (
     "social_network",
     "misinformation",
     "recommendation_bubble",
+    "bias_blind_spot",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (

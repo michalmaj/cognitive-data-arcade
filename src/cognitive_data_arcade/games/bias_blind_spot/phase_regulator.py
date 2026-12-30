@@ -1,205 +1,225 @@
-# src/cognitive_data_arcade/games/bias_blind_spot/phase_regulator.py
-"""Act 3 -- Regulator: choose fairness criterion, see consequence table."""
+"""Act 3, Regulator: pick a fairness criterion, confirm it, see what it costs."""
 
 from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import PURPLE
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.bias_blind_spot.game_state import CONSEQUENCE_TABLE, GameState
-
-_W, _H = 1024, 768
-_PANEL = (16, 20, 36)
-_GOLD = (243, 156, 18)
-
-_PANELS = [
-    {
-        "key": "parity",
-        "color": PURPLE,
-        "title": "Rzecznik równości",
-        "quote": (
-            "Wskaźnik zatwierdzenia gr. A: 71%, gr. B: 38%.",
-            "To dyskryminacja. Wymagam parytetu demograficznego.",
-        ),
-        "criterion": "Parytet demograficzny",
-    },
-    {
-        "key": "opportunity",
-        "color": (39, 174, 96),
-        "title": "Bank",
-        "quote": (
-            "Model ma 82% trafności.",
-            "Obniżenie progu dla gr. B zniszczy portfel kredytowy.",
-        ),
-        "criterion": "Równe szanse (FPR)",
-    },
-    {
-        "key": "calibration",
-        "color": (230, 126, 34),
-        "title": "Prawnik / EU AI Act",
-        "quote": (
-            "Kalibracja jest wymogiem prawnym.",
-            "Parytet i równe szanse nie mogą być egzekwowane naraz.",
-        ),
-        "criterion": "Kalibracja",
-    },
-]
-
-_PANEL_W = 290
-_PANEL_H = 200
-_PANEL_TOP = 80
-_PANEL_GAP = 22
-_PANEL_LEFT = (_W - 3 * _PANEL_W - 2 * _PANEL_GAP) // 2
-
-_TABLE_TOP = 330
-_TABLE_LEFT = 60
-
-_METRICS = ["parity", "opportunity", "calibration"]
-_METRIC_LABELS = ["Parytet dem.", "Równe szanse", "Kalibracja"]
-
-_AHA = (
-    "To nie bug -- twierdzenie matematyczne (Chouldechova 2017).",
-    "Nie istnieje algorytm spełniający wszystkie 3 kryteria naraz.",
-    "Ta decyzja jest polityczna, nie techniczna.",
+from cognitive_data_arcade.games.bias_blind_spot.labels import (
+    CRITERION_LABELS,
+    TOTAL_ACTS,
+    bar_title,
+)
+from cognitive_data_arcade.ui.lab_panel import EYEBROW_GAP, draw_card
+from cognitive_data_arcade.ui.round_bar import (
+    CARD,
+    COLUMN,
+    button_row,
+    draw_paragraph,
+    draw_round_bar,
+)
+from cognitive_data_arcade.ui.widgets import (
+    BUTTON_H,
+    draw_button,
+    draw_callout,
+    draw_eyebrow,
+    draw_mark,
 )
 
-_BTN_ADV = pygame.Rect(_W // 2 - 140, _H - 70, 280, 44)
+ACT = 3
+METRICS = ("parity", "opportunity", "calibration")
+_KEYS = {pygame.K_1: "parity", pygame.K_2: "opportunity", pygame.K_3: "calibration"}
+_ENTER = (pygame.K_RETURN, pygame.K_KP_ENTER)
+
+# The stakeholders' quotes are the game's teaching text; lesson 30 task 2 uses the criteria.
+_PANELS = (
+    (
+        "parity",
+        "Rzecznik równości",
+        "Wskaźnik zatwierdzenia gr. A: 71%, gr. B: 38%. To dyskryminacja. "
+        "Wymagam parytetu demograficznego.",
+    ),
+    (
+        "opportunity",
+        "Bank",
+        "Model ma 82% trafności. Obniżenie progu dla gr. B zniszczy portfel kredytowy.",
+    ),
+    (
+        "calibration",
+        "Prawnik / EU AI Act",
+        "Kalibracja jest wymogiem prawnym. Parytet i równe szanse nie mogą być egzekwowane naraz.",
+    ),
+)
+_AHA = (
+    "To nie bug — to twierdzenie matematyczne (Chouldechova 2017). Nie istnieje algorytm "
+    "spełniający wszystkie 3 kryteria naraz. Ta decyzja jest polityczna, nie techniczna."
+)
+_INSTRUCTION = (
+    "Każda strona chce innej definicji sprawiedliwości. Wybierz kryterium, które model ma spełniać."
+)
+
+_PAD = 16
+_X = COLUMN.x + _PAD
+_RIGHT = COLUMN.right - _PAD
+_TOP = CARD.y + _PAD + EYEBROW_GAP
+_GAP = 12
+_PANEL_H = (CARD.bottom - _PAD - _TOP - 2 * _GAP) // 3
+_INNER = 20
+_MARK = 16
+_ROW_H = 36
+_CALLOUT_H = 96
+_SECTION_GAP = 20
 
 
 class PhaseRegulatorScene(Scene):
     def __init__(self, state: GameState) -> None:
         self._state = state
-        self._chosen: str | None = None
+        self._choice: str | None = None
         self._show_table = False
         self._done = False
         self._next: Scene | None = None
 
-    def handle_event(self, event: pygame.event.Event) -> None:
-        if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
-            return
-        pos = event.pos
-        if self._show_table:
-            if _BTN_ADV.collidepoint(pos):
-                self._advance()
-            return
-        for i, p in enumerate(_PANELS):
-            pr = self._panel_rect(i)
-            if pr.collidepoint(pos):
-                self._chosen = p["key"]
-                self._state.regulator_choice = p["key"]
-                self._show_table = True
-                return
+    # --- geometry -------------------------------------------------------------
 
-    def update(self, dt_ms: float = 0.0) -> None:
-        pass
+    def _panel_rect(self, idx: int) -> pygame.Rect:
+        return pygame.Rect(
+            CARD.x + _PAD, _TOP + idx * (_PANEL_H + _GAP), CARD.w - 2 * _PAD, _PANEL_H
+        )
+
+    def _button_label(self) -> str:
+        return "Podsumowanie" if self._show_table else "Zatwierdź"
+
+    def _button_rect(self) -> pygame.Rect:
+        y = COLUMN.bottom - _PAD - BUTTON_H
+        return button_row([(self._button_label(), "Enter")], _RIGHT, y)[0]
+
+    # --- flow -----------------------------------------------------------------
+
+    def _submit(self) -> None:
+        """Confirm the chosen criterion and show its consequences on the same screen."""
+        if self._choice is None or self._show_table:
+            return
+        self._state.regulator_choice = self._choice
+        self._show_table = True
 
     def _advance(self) -> None:
-        if self._done:
+        if not self._show_table or self._done:
             return
         from cognitive_data_arcade.games.bias_blind_spot.phase_result import PhaseResultScene
 
         self._next = PhaseResultScene(self._state)
         self._done = True
 
-    def _panel_rect(self, idx: int) -> pygame.Rect:
-        x = _PANEL_LEFT + idx * (_PANEL_W + _PANEL_GAP)
-        return pygame.Rect(x, _PANEL_TOP, _PANEL_W, _PANEL_H)
+    def _press(self) -> None:
+        if self._show_table:
+            self._advance()
+        else:
+            self._submit()
 
-    def _draw_stakeholder_panels(self, surface: pygame.Surface) -> None:
-        f13 = get_font(13)
-        f11 = get_font(11)
-        for i, p in enumerate(_PANELS):
-            r = self._panel_rect(i)
-            is_chosen = self._chosen == p["key"]
-            bg = (20, 20, 30)
-            border = p["color"] if is_chosen else (60, 60, 80)
-            pygame.draw.rect(surface, bg, r, border_radius=8)
-            pygame.draw.rect(surface, border, r, 2 if is_chosen else 1, border_radius=8)
-
-            title_s = f13.render(p["title"], True, p["color"])
-            surface.blit(title_s, (r.x + 10, r.y + 10))
-
-            crit_s = f11.render(f"▶ {p['criterion']}", True, p["color"])
-            surface.blit(crit_s, (r.x + 10, r.y + 32))
-
-            y = r.y + 58
-            for line in p["quote"]:
-                ls = f11.render(line, True, _DIM)
-                surface.blit(ls, (r.x + 10, y))
-                y += 18
-
-    def _draw_consequence_table(self, surface: pygame.Surface) -> None:
-        if self._chosen is None:
+    def handle_event(self, event: pygame.event.Event) -> None:
+        if self._done:
             return
-        row = CONSEQUENCE_TABLE[self._chosen]
-        f13 = get_font(13)
-        f11 = get_font(11)
+        if event.type == pygame.KEYDOWN:
+            if event.key in _ENTER:
+                self._press()
+            elif event.key == pygame.K_SPACE and self._show_table:
+                self._advance()
+            elif event.key in _KEYS and not self._show_table:
+                self._choice = _KEYS[event.key]
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self._button_rect().collidepoint(event.pos):
+                self._press()
+                return
+            if self._show_table:
+                return
+            for i, (key, _, _) in enumerate(_PANELS):
+                if self._panel_rect(i).collidepoint(event.pos):
+                    self._choice = key
 
-        hdr = f13.render(f"KONSEKWENCJE -- wybór: {self._chosen.upper()}", True, _GOLD)
-        surface.blit(hdr, (_TABLE_LEFT, _TABLE_TOP))
+    def update(self, dt_ms: float = 0.0) -> None:
+        pass
 
-        y = _TABLE_TOP + 30
-        for metric, label in zip(_METRICS, _METRIC_LABELS):
-            ok = row[metric]
-            col = _GREEN if ok else _RED
-            status = "OK" if ok else "NARUSZONE"
-            ls = f11.render(f"{label}: {status}", True, col)
-            surface.blit(ls, (_TABLE_LEFT, y))
-            y += 22
-
-        acc_s = f11.render(f"Dokładność modelu: {row['accuracy'] * 100:.0f}%", True, _WHITE)
-        surface.blit(acc_s, (_TABLE_LEFT, y + 6))
-
-        ay = y + 36
-        for line in _AHA:
-            as_ = f11.render(line, True, _GOLD)
-            surface.blit(as_, (_TABLE_LEFT, ay))
-            ay += 18
-
-        pygame.draw.rect(surface, _PANEL, _BTN_ADV, border_radius=6)
-        pygame.draw.rect(surface, _WHITE, _BTN_ADV, 1, border_radius=6)
-        bl = f13.render("Przejdź do wyników  [klik]", True, _WHITE)
-        surface.blit(
-            bl,
-            (
-                _BTN_ADV.x + _BTN_ADV.w // 2 - bl.get_width() // 2,
-                _BTN_ADV.y + _BTN_ADV.h // 2 - bl.get_height() // 2,
-            ),
-        )
+    # --- draw -----------------------------------------------------------------
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title = get_font(20).render("Akt 3: Regulator -- wybierz kryterium", True, _WHITE)
-        surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
-
-        if not self._show_table:
-            instr = get_font(13).render(
-                "Kliknij panel interesariusza, aby wybrać jego kryterium.", True, _DIM
-            )
-            surface.blit(instr, (_W // 2 - instr.get_width() // 2, 58))
-
-        self._draw_stakeholder_panels(surface)
-
+        surface.fill(colors.CANVAS)
+        suffix = " — wynik" if self._show_table else ""
+        draw_round_bar(
+            surface, bar_title(ACT, suffix), ACT - 1, TOTAL_ACTS, self._state.score_engineer
+        )
         if self._show_table:
-            self._draw_consequence_table(surface)
+            self._draw_consequences(surface)
+        else:
+            self._draw_panels(surface)
+        self._draw_column(surface)
+
+    def _draw_panels(self, surface: pygame.Surface) -> None:
+        draw_card(surface, CARD, "Interesariusze · wybierz kryterium")
+        title_font = get_font_px(16, "semibold")
+        crit_font = get_font_px(14, "medium")
+        for i, (key, title, quote) in enumerate(_PANELS):
+            rect = self._panel_rect(i)
+            selected = key == self._choice
+            fill = colors.ACCENT_BG if selected else colors.SURFACE_2
+            border = colors.ACCENT_LIGHT if selected else colors.LINE
+            pygame.draw.rect(surface, fill, rect, border_radius=10)
+            pygame.draw.rect(surface, border, rect, 2 if selected else 1, border_radius=10)
+            x, width = rect.x + _INNER, rect.w - 2 * _INNER
+            head = title_font.render(f"{i + 1} · {title}", True, colors.TEXT)
+            y = surface.blit(head, (x, rect.y + 16)).bottom + 6
+            crit = crit_font.render(f"Kryterium: {CRITERION_LABELS[key]}", True, colors.TEXT_2)
+            y = surface.blit(crit, (x, y)).bottom + 10
+            draw_paragraph(surface, f"„{quote}”", (x, y), width, color=colors.TEXT_2)
+
+    def _draw_consequences(self, surface: pygame.Surface) -> None:
+        assert self._choice is not None
+        y = draw_card(surface, CARD, "Konsekwencje wyboru")
+        x, right = CARD.x + _PAD, CARD.right - _PAD
+        head = get_font_px(16, "semibold").render(
+            f"Wybrane kryterium: {CRITERION_LABELS[self._choice]}", True, colors.TEXT
+        )
+        y = surface.blit(head, (x, y)).bottom + 16
+        row = CONSEQUENCE_TABLE[self._choice]
+        font = get_font_px(15)
+        state_font = get_font_px(15, "medium")
+        for metric in METRICS:
+            ok = bool(row[metric])
+            pygame.draw.line(surface, colors.LINE, (x, y), (right, y))
+            cy = y + _ROW_H // 2
+            draw_mark(surface, pygame.Rect(x, cy - _MARK // 2, _MARK, _MARK), ok)
+            name = font.render(CRITERION_LABELS[metric], True, colors.TEXT)
+            surface.blit(name, (x + _MARK + 12, cy - name.get_height() // 2))
+            state = state_font.render("spełnione" if ok else "naruszone", True, colors.TEXT)
+            surface.blit(state, (right - state.get_width(), cy - state.get_height() // 2))
+            y += _ROW_H
+        pygame.draw.line(surface, colors.LINE, (x, y), (right, y))
+        accuracy = get_font_px(15, "medium").render(
+            f"Dokładność modelu: {row['accuracy'] * 100:.0f}%", True, colors.TEXT
+        )
+        y = surface.blit(accuracy, (x, y + 14)).bottom + _SECTION_GAP
+        draw_callout(surface, pygame.Rect(x, y, right - x, _CALLOUT_H), _AHA)
+
+    def _draw_column(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, COLUMN, "Rola")
+        role = get_font_px(20, "semibold").render("Regulator", True, colors.TEXT)
+        y = surface.blit(role, (_X, y)).bottom + 6
+        y = draw_paragraph(surface, _INSTRUCTION, (_X, y), _RIGHT - _X) + _SECTION_GAP
+        label = CRITERION_LABELS[self._choice] if self._choice else "—"
+        eyebrow = "Twój wybór" if self._show_table else "Wybrane kryterium"
+        draw_eyebrow(surface, (_X, y), eyebrow)
+        chosen = get_font_px(16, "semibold").render(label, True, colors.TEXT)
+        y = surface.blit(chosen, (_X, y + EYEBROW_GAP)).bottom + _SECTION_GAP
+        if not self._show_table:
+            draw_paragraph(
+                surface, "Klawisze 1 / 2 / 3 albo kliknięcie w kartę.", (_X, y), _RIGHT - _X, px=13
+            )
+        kind = "primary" if self._show_table or self._choice is not None else "disabled"
+        draw_button(
+            surface, self._button_rect().topleft, self._button_label(), kind, keycap="Enter"
+        )
 
     def is_done(self) -> bool:
         return self._done
