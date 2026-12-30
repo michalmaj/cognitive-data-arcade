@@ -326,3 +326,35 @@ def test_closing_the_analysis_returns_to_a_live_summary(tmp_path: Path) -> None:
     assert not scene.is_done()
     scene.handle_event(esc)
     assert isinstance(scene.next_scene(), LessonMenuScene)
+
+
+def test_go_no_go_and_n_back_mark_their_lessons(tmp_path: Path) -> None:
+    """The games send "gono" and "nback"; the summary must map those names to L09/L10."""
+    for task_name, expected_lesson in (("gono", 9), ("nback", 10)):
+        pm = ProfileManager(tmp_path / f"profile_{task_name}.json")
+        pygame.init()
+        SessionSummaryScene(
+            session=_make_session(task_name=task_name),
+            new_badge_ids=[],
+            profile_before=_make_profile(),
+            profile_after=_make_profile(),
+            strings=PL,
+            profile_manager=pm,
+        )
+        assert expected_lesson in pm.load().completed_lessons, (
+            f"{task_name} did not mark L{expected_lesson}"
+        )
+
+
+def test_every_task_name_a_game_sends_names_a_lesson() -> None:
+    """Each task_name literal in the game code must be known to the summary's maps."""
+    import re
+
+    from cognitive_data_arcade.ui.session_summary import _TASK_LESSON_MAP, _TITLE_ONLY_TASKS
+
+    src = Path(__file__).resolve().parents[1] / "src" / "cognitive_data_arcade"
+    pattern = re.compile(r'task_name\s*=\s*"([a-z_]+)"')
+    sent = {name for path in src.rglob("*.py") for name in pattern.findall(path.read_text())}
+    assert len(sent) == 31
+    unknown = sent - set(_TASK_LESSON_MAP) - set(_TITLE_ONLY_TASKS)
+    assert not unknown, f"task names with no lesson: {sorted(unknown)}"
