@@ -44,6 +44,7 @@ _POLISHED = (
     "recommendation_bubble",
     "bias_blind_spot",
     "you_were_the_dataset",
+    "architects_trial",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (

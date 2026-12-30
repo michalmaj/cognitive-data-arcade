@@ -33,14 +33,15 @@ def test_social_network_q_routes_to_session_summary(tmp_path: Path) -> None:
 
 def test_architects_trial_ends_with_session_summary(tmp_path: Path) -> None:
     pygame.init()
-    from cognitive_data_arcade.games.architects_trial.game import ArchitectsTrialScene
+    from cognitive_data_arcade.games.architects_trial.game_state import GameState
+    from cognitive_data_arcade.games.architects_trial.phase_result import PhaseResultScene
 
     pm = _pm(tmp_path)
-    game = ArchitectsTrialScene(pm, PL)
-    game._state.fairness_score = 80
-    game._state.compliance_score = 70
-    game._state.effectiveness_score = 60
-    game._done = True
-    game._next = game._build_next_scene()
-    assert isinstance(game.next_scene(), SessionSummaryScene)
+    state = GameState(domain="hiring")
+    state.fairness_score = 80
+    state.compliance_score = 70
+    state.effectiveness_score = 60
+    result = PhaseResultScene(state, pm, PL)
+    result.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=0))
+    assert isinstance(result.next_scene(), SessionSummaryScene)
     assert pm.load().arcade_points > 0

@@ -1,52 +1,52 @@
-# src/cognitive_data_arcade/games/architects_trial/phase_result.py
+"""The session result: the project, the verdict, the criteria and the three decisions."""
+
 from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    PURPLE as _PURPLE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.scene import Scene
+from cognitive_data_arcade.games.architects_trial.domain_data import DOMAIN_DATA
 from cognitive_data_arcade.games.architects_trial.game_state import GameState, compute_verdict
-
-_W, _H = 1024, 768
-_PANEL = (16, 20, 36)
-_GOLD = (243, 156, 18)
-_GREY = (60, 60, 80)
-
-_VERDICT_COLORS = {
-    "ZATWIERDZONY": (34, 197, 94),
-    "ZATWIERDZONY Z ZALECENIAMI": (167, 139, 250),
-    "ZAWIESZONY": (249, 115, 22),
-    "ODRZUCONY": (239, 68, 68),
-}
-
-_DOMAIN_TAGS = {
-    "social": "[Opieka społeczna]",
-    "hiring": "[Rekrutacja AI]",
-    "triage": "[Triage SOR]",
-}
+from cognitive_data_arcade.games.architects_trial.look import (
+    ACT_NAMES,
+    CARD_W,
+    CARD_X,
+    COL_W,
+    DOMAIN_NAMES,
+    PAD,
+    RIGHT,
+    SECTION_GAP,
+    X,
+    decision_label,
+    draw_criteria,
+    draw_session_bar,
+    draw_verdict,
+    text,
+)
+from cognitive_data_arcade.games.architects_trial.phase_tribunal import _AHA
+from cognitive_data_arcade.ui.lab_panel import EYEBROW_GAP, draw_card, draw_stat_row
+from cognitive_data_arcade.ui.round_bar import CARD, COLUMN, button_row, draw_paragraph
+from cognitive_data_arcade.ui.widgets import BUTTON_H, draw_button, draw_eyebrow
 
 _WORST_COMMENTS = {
     "fairness": "System wykazał nieproporcjonalny wpływ na grupy chronione.",
     "compliance": "Projekt nie spełnia pełnych wymagań regulacyjnych.",
     "effectiveness": "Skuteczność systemu pozostawia pole do poprawy.",
 }
+_REPLAY = "Każda domena ma inne pułapki. Zagraj ponownie i wybierz inną."
+# Enter finishes the session; Space does not, so the Space that passed the verdict
+# cannot also end the session.
+_FINISH_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER)
+_BUTTON_GAP = 10
+_DECISION_ROW = 28
 
 
 class PhaseResultScene(Scene):
-    def __init__(self, state: GameState) -> None:
+    def __init__(self, state: GameState, pm=None, strings=None) -> None:
         self._state = state
+        self._pm = pm
+        self._strings = strings
         self._verdict = compute_verdict(
             state.fairness_score, state.compliance_score, state.effectiveness_score
         )
@@ -59,89 +59,117 @@ class PhaseResultScene(Scene):
             key=lambda x: x[1],
         )
         self._comment = _WORST_COMMENTS[worst[0]]
-        self._btn_replay = pygame.Rect(_W // 2 - 220, _H - 70, 200, 44)
-        self._btn_menu = pygame.Rect(_W // 2 + 20, _H - 70, 200, 44)
         self._done = False
         self._next: Scene | None = None
 
-    def handle_event(self, event: pygame.event.Event) -> None:
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self._btn_replay.collidepoint(event.pos):
-                from cognitive_data_arcade.games.architects_trial.game import ArchitectsTrialScene
+    def _button_rects(self) -> tuple[pygame.Rect, pygame.Rect]:
+        """ "Zagraj ponownie" above "Zakończ", at the bottom of the column."""
+        finish_y = COLUMN.bottom - PAD - BUTTON_H
+        finish = button_row([("Zakończ", "Enter")], RIGHT, finish_y)[0]
+        replay_y = finish_y - BUTTON_H - _BUTTON_GAP
+        replay = button_row([("Zagraj ponownie", None)], RIGHT, replay_y)[0]
+        return replay, finish
 
-                self._next = ArchitectsTrialScene()
-                self._done = True
-            elif self._btn_menu.collidepoint(event.pos):
-                self._next = None
-                self._done = True
+    def handle_event(self, event: pygame.event.Event) -> None:
+        if self._done:
+            return
+        if event.type == pygame.KEYDOWN and event.key in _FINISH_KEYS:
+            self._finish()
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            replay, finish = self._button_rects()
+            if finish.collidepoint(event.pos):
+                self._finish()
+            elif replay.collidepoint(event.pos):
+                self._replay()
+
+    def _replay(self) -> None:
+        """A new session at the domain picker, so another domain can be tried."""
+        from cognitive_data_arcade.games.architects_trial.phase_domain_picker import (
+            start_session,
+        )
+
+        self._next = start_session()
+        self._done = True
+
+    def _finish(self) -> None:
+        """End the session: the shared summary with points and badges comes next."""
+        self._next = self._build_next_scene() if self._pm is not None else None
+        self._done = True
+
+    def _build_next_scene(self) -> Scene:
+        from cognitive_data_arcade.engine.badges import BadgeEngine, SessionResult
+        from cognitive_data_arcade.ui.session_summary import SessionSummaryScene
+
+        state = self._state
+        ap = min(
+            100,
+            (state.fairness_score + state.compliance_score + state.effectiveness_score) // 3,
+        )
+        session = SessionResult(
+            task_name="architects_trial",
+            participant_id=self._pm.load().device_uuid,
+            session_id="trial_session",
+            total_trials=1,
+            correct_trials=1 if self._verdict == "ZATWIERDZONY" else 0,
+            avg_reaction_time_ms=0.0,
+            min_reaction_time_ms=0.0,
+            max_reaction_time_ms=0.0,
+            arcade_points_earned=ap,
+            science_points_earned=0,
+        )
+        profile_before = self._pm.load()
+        new_badge_ids = BadgeEngine().evaluate(session, profile_before)
+        self._pm.add_ap(ap)
+        for bid in new_badge_ids:
+            self._pm.award_badge(bid)
+        return SessionSummaryScene(
+            session=session,
+            new_badge_ids=new_badge_ids,
+            profile_before=profile_before,
+            profile_after=self._pm.load(),
+            strings=self._strings,
+            profile_manager=self._pm,
+        )
 
     def update(self, dt_ms: float = 0.0) -> None:
         pass
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title = get_font(20).render("The Architect's Trial -- Wyniki", True, _WHITE)
-        surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
+        surface.fill(colors.CANVAS)
+        draw_session_bar(surface)
+        self._draw_card(surface)
+        self._draw_column(surface)
 
-        tag = _DOMAIN_TAGS.get(self._state.domain, "")
-        tag_s = get_font(13).render(tag, True, _DIM)
-        surface.blit(tag_s, (_W // 2 - tag_s.get_width() // 2, 60))
+    def _draw_card(self, surface: pygame.Surface) -> None:
+        state = self._state
+        right = CARD_X + CARD_W
+        y = draw_card(surface, CARD, "Projekt")
+        name = DOMAIN_NAMES.get(state.domain, "")
+        y = text(surface, (CARD_X, y), name, 20, weight="semibold") + 2
+        data = DOMAIN_DATA.get(state.domain)
+        if data is not None:
+            sub = f"{data['title']} · {data['institution']}"
+            y = text(surface, (CARD_X, y), sub, 14, colors.TEXT_3)
+        y += SECTION_GAP
+        draw_eyebrow(surface, (CARD_X, y), "Werdykt")
+        y = draw_verdict(surface, (CARD_X, y + EYEBROW_GAP), self._verdict, 22) + 6
+        y = draw_paragraph(surface, self._comment, (CARD_X, y), CARD_W, px=15) + SECTION_GAP
+        draw_eyebrow(surface, (CARD_X, y), "Kryteria")
+        y = draw_criteria(surface, CARD_X, right, y + EYEBROW_GAP, state) + SECTION_GAP - 14
+        draw_eyebrow(surface, (CARD_X, y), "Twoje decyzje")
+        y += EYEBROW_GAP
+        for act, key in enumerate(state.decisions[:3], start=1):
+            label = decision_label(state.domain, act, key)
+            draw_stat_row(surface, CARD_X, right, y, ACT_NAMES[act - 1], label)
+            y += _DECISION_ROW
 
-        verdict_color = _VERDICT_COLORS.get(self._verdict, _WHITE)
-        v_s = get_font(26).render(self._verdict, True, verdict_color)
-        surface.blit(v_s, (_W // 2 - v_s.get_width() // 2, 90))
-
-        for i in range(3):
-            pygame.draw.circle(surface, _GOLD, (_W // 2 - 30 + i * 30, 148), 10)
-
-        criteria = [
-            ("Fairness", self._state.fairness_score, (239, 68, 68)),
-            ("Compliance", self._state.compliance_score, (96, 165, 250)),
-            ("Skuteczność", self._state.effectiveness_score, (34, 197, 94)),
-        ]
-        bar_w, bar_h = 220, 20
-        bx = _W // 2 - (3 * bar_w + 2 * 24) // 2
-        by = 175
-        for i, (name, score, color) in enumerate(criteria):
-            x = bx + i * (bar_w + 24)
-            name_s = get_font(12).render(name, True, _DIM)
-            surface.blit(name_s, (x + bar_w // 2 - name_s.get_width() // 2, by))
-            pygame.draw.rect(
-                surface, (30, 35, 55), pygame.Rect(x, by + 18, bar_w, bar_h), border_radius=4
-            )
-            fill_w = int(bar_w * score / 100)
-            if fill_w > 0:
-                pygame.draw.rect(
-                    surface, color, pygame.Rect(x, by + 18, fill_w, bar_h), border_radius=4
-                )
-            sc_s = get_font(11).render(str(score), True, _WHITE)
-            surface.blit(sc_s, (x + bar_w // 2 - sc_s.get_width() // 2, by + 42))
-
-        comment_s = get_font(13).render(self._comment, True, _DIM)
-        surface.blit(comment_s, (_W // 2 - comment_s.get_width() // 2, 270))
-
-        pygame.draw.rect(surface, _PANEL, self._btn_replay, border_radius=6)
-        pygame.draw.rect(surface, _GREY, self._btn_replay, 1, border_radius=6)
-        rl = get_font(14).render("Zagraj -- inna domena", True, (180, 180, 200))
-        surface.blit(
-            rl,
-            (
-                self._btn_replay.x + (self._btn_replay.w - rl.get_width()) // 2,
-                self._btn_replay.y + (self._btn_replay.h - rl.get_height()) // 2,
-            ),
-        )
-
-        pygame.draw.rect(surface, _PANEL, self._btn_menu, border_radius=6)
-        pygame.draw.rect(surface, _PURPLE, self._btn_menu, 1, border_radius=6)
-        ml = get_font(14).render("Menu", True, _PURPLE)
-        surface.blit(
-            ml,
-            (
-                self._btn_menu.x + (self._btn_menu.w - ml.get_width()) // 2,
-                self._btn_menu.y + (self._btn_menu.h - ml.get_height()) // 2,
-            ),
-        )
+    def _draw_column(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, COLUMN, "Wniosek")
+        y = draw_paragraph(surface, _AHA, (X, y), COL_W, px=16, color=colors.TEXT) + 16
+        draw_paragraph(surface, _REPLAY, (X, y), COL_W, px=14, color=colors.TEXT_3)
+        replay, finish = self._button_rects()
+        draw_button(surface, replay.topleft, "Zagraj ponownie", "secondary")
+        draw_button(surface, finish.topleft, "Zakończ", "primary", keycap="Enter")
 
     def is_done(self) -> bool:
         return self._done

@@ -387,6 +387,14 @@ _POLISHED_GAME_SCREENS = {
         "ywtd-connection",
         "ywtd-result",
     ),
+    "architects_trial": (
+        "at-domain",
+        "at-act",
+        "at-consequences",
+        "at-judge",
+        "at-verdict",
+        "at-session",
+    ),
     "feature_hunter": (
         "fh-phase-a",
         "fh-phase-b",

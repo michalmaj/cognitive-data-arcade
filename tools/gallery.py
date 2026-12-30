@@ -2144,13 +2144,17 @@ def _batch7_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
             PhaseDomainPickerScene,
         )
 
-        return PhaseDomainPickerScene(GameState())
+        scene = PhaseDomainPickerScene(GameState())
+        scene._selected = 1
+        return scene
 
     def at_act(pm: object, s: object) -> object:
         from cognitive_data_arcade.games.architects_trial.game_state import GameState
         from cognitive_data_arcade.games.architects_trial.phase_act import PhaseActScene
 
-        return PhaseActScene(GameState(domain="hiring"), 1)
+        scene = PhaseActScene(GameState(domain="hiring"), 1)
+        scene._selected = 0
+        return scene
 
     def at_consequences(pm: object, s: object) -> object:
         from cognitive_data_arcade.games.architects_trial.phase_consequences import (

@@ -1,37 +1,42 @@
-# src/cognitive_data_arcade/games/architects_trial/phase_consequences.py
+"""Act 4: what each decision did after six months, then "Dalej"."""
+
 from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    BLUE as _BLUE,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    PURPLE as _PURPLE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.architects_trial.domain_data import DOMAIN_DATA
 from cognitive_data_arcade.games.architects_trial.game_state import GameState
+from cognitive_data_arcade.games.architects_trial.look import (
+    ACT_NAMES,
+    CARD_W,
+    CARD_X,
+    COL_W,
+    X,
+    column_button_rect,
+    decision_label,
+    draw_act_bar,
+    draw_column_button,
+    text,
+)
+from cognitive_data_arcade.ui.lab_panel import draw_card
+from cognitive_data_arcade.ui.round_bar import CARD, COLUMN, draw_paragraph
+from cognitive_data_arcade.ui.widgets import draw_eyebrow, wrap_text
 
-_W, _H = 1024, 768
-_PANEL = (16, 20, 36)
 _ADVANCE_AFTER = 1000
+_ADVANCE_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
+_BUTTON = "Dalej"
+_INTRO = "System działa od 6 miesięcy. Oto co się stało."
+_NEXT = (
+    "Za chwilę staniesz przed trybunałem. Trzech sędziów oceni projekt, każdy według "
+    "jednego kryterium: sprawiedliwości, zgodności z prawem i skuteczności."
+)
+_TEXT_PX = 15
+_BOX_PAD = 14
+_BOX_GAP = 12
+_BOX_RADIUS = 10
 
 
 class PhaseConsequencesScene(Scene):
@@ -41,10 +46,28 @@ class PhaseConsequencesScene(Scene):
         self._done = False
         self._next: Scene | None = None
         all_consequences = DOMAIN_DATA[state.domain]["act4_consequences"]
-        self._texts = [all_consequences[k] for k in state.decisions if k in all_consequences][:4]
+        # (act, decision key, consequence) for each decision that has one
+        self._items = [
+            (act, key, all_consequences[key])
+            for act, key in enumerate(state.decisions, start=1)
+            if key in all_consequences
+        ][:4]
+
+    @staticmethod
+    def _button_rect() -> pygame.Rect:
+        return column_button_rect(_BUTTON)
+
+    def _ready(self) -> bool:
+        return self._t >= _ADVANCE_AFTER
 
     def handle_event(self, event: pygame.event.Event) -> None:
-        if self._t >= _ADVANCE_AFTER and event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):
+        if self._done or not self._ready():
+            return
+        if (event.type == pygame.KEYDOWN and event.key in _ADVANCE_KEYS) or (
+            event.type == pygame.MOUSEBUTTONDOWN
+            and event.button == 1
+            and self._button_rect().collidepoint(event.pos)
+        ):
             self._advance()
 
     def _advance(self) -> None:
@@ -59,50 +82,33 @@ class PhaseConsequencesScene(Scene):
         self._t += dt_ms
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title = get_font(20).render("AKT 4 -- KONSEKWENCJE", True, _DIM)
-        surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
-
-        sub = get_font(16).render("System działa od 6 miesięcy. Oto co się stało.", True, _WHITE)
-        surface.blit(sub, (_W // 2 - sub.get_width() // 2, 80))
-
-        border_colors = [_RED, _BLUE, _GREEN, _RED]
-        y = 130
-        f13 = get_font(13)
-        for i, text in enumerate(self._texts):
-            block_h = 70
-            block = pygame.Rect(80, y, _W - 160, block_h)
-            pygame.draw.rect(surface, (18, 22, 38), block, border_radius=6)
-            pygame.draw.rect(
-                surface, border_colors[i % len(border_colors)], block, 2, border_radius=6
+        surface.fill(colors.CANVAS)
+        draw_act_bar(surface, 4)
+        y = draw_card(surface, CARD, "Pół roku później")
+        y = text(surface, (CARD_X, y), _INTRO, 18, weight="semibold") + 16
+        font = get_font_px(_TEXT_PX)
+        inner_w = CARD_W - 2 * _BOX_PAD
+        for act, key, consequence in self._items:
+            lines = wrap_text(consequence, font, inner_w)
+            h = 2 * _BOX_PAD + 20 + len(lines) * font.get_linesize()
+            box = pygame.Rect(CARD_X, y, CARD_W, h)
+            pygame.draw.rect(surface, colors.SURFACE_2, box, border_radius=_BOX_RADIUS)
+            pygame.draw.rect(surface, colors.LINE, box, 1, border_radius=_BOX_RADIUS)
+            label = decision_label(self._state.domain, act, key)
+            draw_eyebrow(
+                surface, (box.x + _BOX_PAD, box.y + _BOX_PAD), f"{ACT_NAMES[act - 1]} · {label}"
             )
-            pygame.draw.rect(
-                surface,
-                border_colors[i % len(border_colors)],
-                pygame.Rect(80, y, 4, block_h),
-                border_radius=6,
-            )
-            words = text.split()
-            line, ty = "", y + 12
-            for w in words:
-                cand = (line + " " + w).strip()
-                if f13.size(cand)[0] <= _W - 200:
-                    line = cand
-                else:
-                    if line:
-                        ls = f13.render(line, True, _WHITE)
-                        surface.blit(ls, (96, ty))
-                        ty += 18
-                    line = w
-            if line:
-                ls = f13.render(line, True, _WHITE)
-                surface.blit(ls, (96, ty))
-            y += block_h + 12
+            ty = box.y + _BOX_PAD + 20
+            for line in lines:
+                surface.blit(font.render(line, True, colors.TEXT), (box.x + _BOX_PAD, ty))
+                ty += font.get_linesize()
+            y = box.bottom + _BOX_GAP
+        self._draw_column(surface)
 
-        if self._t >= _ADVANCE_AFTER:
-            hint = get_font(13).render("[Spacja] -- staje przed komisją", True, _PURPLE)
-            surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 50))
+    def _draw_column(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, COLUMN, "Co dalej")
+        draw_paragraph(surface, _NEXT, (X, y), COL_W)
+        draw_column_button(surface, _BUTTON, enabled=self._ready())
 
     def is_done(self) -> bool:
         return self._done
