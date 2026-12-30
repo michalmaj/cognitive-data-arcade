@@ -369,6 +369,7 @@ _POLISHED_GAME_SCREENS = {
         "mi-result-factchecker",
         "mi-session",
     ),
+    "recommendation_bubble": ("rb-user", "rb-curator", "rb-algo", "rb-act-result", "rb-session"),
     "feature_hunter": (
         "fh-phase-a",
         "fh-phase-b",

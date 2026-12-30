@@ -1,66 +1,77 @@
+"""Act 2, Kurator: swap up to 5 slots of the queue to make it more diverse."""
+
 from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import readable_on
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.recommendation_bubble.game_state import (
-    CAT_COLORS,
     CATEGORIES,
     GameState,
     curated_profile,
     diversity,
     generate_slots,
 )
+from cognitive_data_arcade.games.recommendation_bubble.look import (
+    DIVERSITY_NOTE,
+    PAD,
+    TOP,
+    diversity_text,
+    done_rect,
+    draw_act_bar,
+    draw_clock,
+    draw_done,
+    draw_key_stat,
+    draw_label,
+    draw_role,
+    draw_stat,
+    draw_tile,
+    grid_rect,
+)
+from cognitive_data_arcade.ui.lab_panel import draw_card
+from cognitive_data_arcade.ui.round_bar import CARD
 
-_W, _H = 1024, 768
-_PANEL = (20, 14, 30)
-_C_CURATOR = (39, 174, 96)
-_C_SEL = (243, 156, 18)
-
+ACT = 2
 _ACT_SECS = 45.0
 _MAX_SWAPS = 5
-_SLOT_W, _SLOT_H = 290, 80
-_SLOT_COLS = 2
-_GRID_X = (_W - _SLOT_COLS * _SLOT_W - 20) // 2
-_GRID_Y = 160
+_N_SLOTS = 6
+_SLOT_H = 80
+_SLOT_GAP = 12
+_PROMPT_Y = TOP + 3 * _SLOT_H + 2 * _SLOT_GAP + 24
+_CHIP_H = 44
+_CHIP_GAP = 8
+_INSTRUCTION = "Kliknij slot, a potem nową kategorię. Zróżnicuj kolejkę."
 
 
 def _slot_rect(idx: int) -> pygame.Rect:
-    col = idx % _SLOT_COLS
-    row = idx // _SLOT_COLS
-    return pygame.Rect(
-        _GRID_X + col * (_SLOT_W + 20),
-        _GRID_Y + row * (_SLOT_H + 14),
-        _SLOT_W,
-        _SLOT_H,
-    )
+    return grid_rect(idx, h=_SLOT_H, gap=_SLOT_GAP)
 
 
-_PICK_Y = _GRID_Y + 3 * (_SLOT_H + 14) + 20
-_PICK_RECTS = [
-    pygame.Rect(_W // 2 - (len(CATEGORIES) * 110) // 2 + i * 110, _PICK_Y, 100, 38)
-    for i in range(len(CATEGORIES))
-]
+def _pick_rect(idx: int) -> pygame.Rect:
+    inner = CARD.w - 2 * PAD
+    w = (inner - (len(CATEGORIES) - 1) * _CHIP_GAP) // len(CATEGORIES)
+    return pygame.Rect(CARD.x + PAD + idx * (w + _CHIP_GAP), _PROMPT_Y + 28, w, _CHIP_H)
+
+
+_PICK_RECTS = [_pick_rect(i) for i in range(len(CATEGORIES))]
 
 
 class PhaseCuratorScene(Scene):
     def __init__(self, state: GameState) -> None:
         self._state = state
-        self._slots: list[str] = generate_slots(state.bubble, n=6, seed=1)
+        self._slots: list[str] = generate_slots(state.bubble, n=_N_SLOTS, seed=1)
         self._swaps_left = _MAX_SWAPS
         self._selected_slot: int | None = None
+        self._hover: tuple[str, int] | None = None
         self._timer = 0.0
         self._limit = _ACT_SECS * 1000.0
         self._done = False
         self._next: Scene | None = None
+
+    def _done_rect(self) -> pygame.Rect:
+        return done_rect()
 
     def _do_swap(self, new_cat: str) -> None:
         if self._swaps_left <= 0 or self._selected_slot is None:
@@ -69,82 +80,95 @@ class PhaseCuratorScene(Scene):
         self._swaps_left -= 1
         self._selected_slot = None
 
-    def handle_event(self, event: pygame.event.Event) -> None:
-        if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
-            return
-        for i in range(6):
-            if _slot_rect(i).collidepoint(event.pos):
-                self._selected_slot = i
-                return
+    def _hit(self, pos: tuple[int, int]) -> tuple[str, int] | None:
+        for i in range(_N_SLOTS):
+            if _slot_rect(i).collidepoint(pos):
+                return "slot", i
         if self._selected_slot is not None:
             for i, rect in enumerate(_PICK_RECTS):
-                if rect.collidepoint(event.pos):
-                    self._do_swap(CATEGORIES[i])
-                    return
+                if rect.collidepoint(pos):
+                    return "pick", i
+        return None
+
+    def handle_event(self, event: pygame.event.Event) -> None:
+        if self._done:
+            return
+        if event.type == pygame.MOUSEMOTION:
+            self._hover = self._hit(event.pos)
+            return
+        if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
+            return
+        hit = self._hit(event.pos)
+        if hit is not None and hit[0] == "slot":
+            self._selected_slot = hit[1]
+        elif hit is not None:
+            self._do_swap(CATEGORIES[hit[1]])
+        elif self._done_rect().collidepoint(event.pos):
+            self._finalise()
+        else:
             self._selected_slot = None
 
     def update(self, dt_ms: float = 0.0) -> None:
+        if self._done:
+            return
         self._timer += dt_ms
         if self._timer >= self._limit:
             self._finalise()
 
     def _finalise(self) -> None:
+        """Close the act once: the queue's diversity is the curator's score."""
         if self._done:
             return
-        cp = curated_profile(self._slots)
-        d2 = diversity(cp)
+        d2 = diversity(curated_profile(self._slots))
         self._state.diversity_act2 = d2
         self._state.score_curator = int(d2 * 100)
         self._state.curator_slots = list(self._slots)
-        from cognitive_data_arcade.games.recommendation_bubble.phase_interlude import (
-            PhaseInterludeScene,
+        from cognitive_data_arcade.games.recommendation_bubble.phase_act_result import (
+            PhaseActResultScene,
         )
 
-        self._next = PhaseInterludeScene(self._state, next_act="algo")
+        self._next = PhaseActResultScene(self._state, ACT)
         self._done = True
 
+    # --- draw -----------------------------------------------------------------
+
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title = get_font(22).render("AKT 2 -- KURATOR", True, _C_CURATOR)
-        surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
-        secs_left = max(0.0, (self._limit - self._timer) / 1000.0)
-        surface.blit(get_font(16).render(f"{secs_left:.0f}s", True, (230, 126, 34)), (_W - 100, 18))
-        surface.blit(
-            get_font(16).render(f"zamiany: {self._swaps_left}/{_MAX_SWAPS}", True, _DIM),
-            (20, 18),
-        )
+        surface.fill(colors.CANVAS)
+        draw_act_bar(surface, ACT, self._state.score_curator)
+        self._draw_card(surface)
+        self._draw_column(surface)
 
-        for i in range(6):
+    def _draw_card(self, surface: pygame.Surface) -> None:
+        draw_card(surface, CARD, "Kolejka rekomendacji · 6 slotów")
+        for i, cat in enumerate(self._slots):
             rect = _slot_rect(i)
-            cat = self._slots[i]
-            color = CAT_COLORS[cat]
-            border_color = _C_SEL if i == self._selected_slot else color
-            border_w = 2 if i == self._selected_slot else 1
-            pygame.draw.rect(surface, (20, 20, 40), rect, border_radius=6)
-            pygame.draw.rect(surface, border_color, rect, border_w, border_radius=6)
-            lbl = get_font(18).render(cat, True, readable_on(color, (20, 20, 40)))
-            surface.blit(lbl, (rect.x + rect.w // 2 - lbl.get_width() // 2, rect.y + 28))
+            draw_tile(
+                surface,
+                rect,
+                hover=self._hover == ("slot", i),
+                selected=i == self._selected_slot,
+            )
+            draw_label(surface, (rect.x + PAD, rect.centery), cat, px=16)
+        if self._selected_slot is None:
+            return
+        font = get_font_px(14)
+        if self._swaps_left <= 0:
+            prompt = font.render("Wykorzystano wszystkie zamiany.", True, colors.TEXT_2)
+            surface.blit(prompt, (CARD.x + PAD, _PROMPT_Y))
+            return
+        prompt = font.render("Wybierz nową kategorię:", True, colors.TEXT_2)
+        surface.blit(prompt, (CARD.x + PAD, _PROMPT_Y))
+        for i, rect in enumerate(_PICK_RECTS):
+            draw_tile(surface, rect, hover=self._hover == ("pick", i))
+            draw_label(surface, (rect.x + 12, rect.centery), CATEGORIES[i], px=14)
 
-        if self._selected_slot is not None:
-            prompt = get_font(14).render("Wybierz nową kategorię:", True, _C_SEL)
-            surface.blit(prompt, (_W // 2 - prompt.get_width() // 2, _PICK_Y - 24))
-            for i, rect in enumerate(_PICK_RECTS):
-                cat = CATEGORIES[i]
-                color = CAT_COLORS[cat]
-                pygame.draw.rect(surface, (20, 20, 40), rect, border_radius=4)
-                pygame.draw.rect(surface, color, rect, 1, border_radius=4)
-                lbl = get_font(13).render(cat, True, readable_on(color, (20, 20, 40)))
-                surface.blit(lbl, (rect.x + rect.w // 2 - lbl.get_width() // 2, rect.y + 11))
-
+    def _draw_column(self, surface: pygame.Surface) -> None:
+        y = draw_role(surface, ACT, _INSTRUCTION)
+        y = draw_clock(surface, y, max(0.0, self._limit - self._timer), self._limit)
+        y = draw_stat(surface, y, "Zamiany", f"zostało {self._swaps_left} z {_MAX_SWAPS}")
         d = diversity(curated_profile(self._slots))
-        d_color = (231, 76, 60) if d < 0.35 else ((243, 156, 18) if d < 0.65 else (46, 204, 113))
-        surface.blit(
-            get_font(14).render(f"RÓŻNORODNOŚĆ: {int(d * 100)}%", True, d_color),
-            (_W // 2 - 80, _H - 60),
-        )
-        hint = get_font(14).render("kliknij slot aby zamienić kategorie", True, _DIM)
-        surface.blit(hint, (14, _H - 28))
+        draw_key_stat(surface, y, "Różnorodność", diversity_text(d), DIVERSITY_NOTE)
+        draw_done(surface)
 
     def is_done(self) -> bool:
         return self._done

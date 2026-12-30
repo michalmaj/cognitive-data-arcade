@@ -13,14 +13,6 @@ ENGAGEMENT: dict[str, int] = {
     "MODA": 15,
 }
 
-CAT_COLORS: dict[str, tuple[int, int, int]] = {
-    "SPORT": (231, 76, 60),
-    "POLITYKA": (52, 152, 219),
-    "NAUKA": (46, 204, 113),
-    "MUZYKA": (243, 156, 18),
-    "MODA": (233, 30, 140),
-}
-
 BubbleProfile = dict[str, float]
 
 

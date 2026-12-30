@@ -2011,7 +2011,10 @@ def _batch7_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
             PhaseCuratorScene,
         )
 
-        return PhaseCuratorScene(_rb_state())
+        scene = PhaseCuratorScene(_rb_state())
+        scene._selected_slot = 3  # the category picker is open
+        scene._swaps_left = 3
+        return scene
 
     def rb_algo(pm: object, s: object) -> object:
         from cognitive_data_arcade.games.recommendation_bubble.phase_algo import PhaseAlgoScene

@@ -415,10 +415,12 @@ def game_factory_for(lesson_num: int, pm: ProfileManager, strings: Strings):
                 RecommendationBubbleScene,
             )
             from cognitive_data_arcade.games.recommendation_bubble.info import get_game_info
+            from cognitive_data_arcade.ui.how_to_play_scene import make_how_to_play
 
             inner = RecommendationBubbleScene(pm, strings)
             game_info = get_game_info(strings)
-            return PausableGame(inner, game_info, lambda: _make(), strings, pm)
+            pausable = PausableGame(inner, game_info, lambda: _make(), strings, pm)
+            return make_how_to_play(pm, game_info, strings, back_scene=pausable, lesson=lesson_num)
 
         return _make
 
