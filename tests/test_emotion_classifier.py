@@ -549,3 +549,15 @@ def test_beaten_count_reads_naturally(beaten, text):
     _pygame()
     rows = [{"trap": "negation", "beat_lexicon": i < beaten, "round_score": 5} for i in range(4)]
     assert text in _texts(PhaseSessionResultScene(20, rows))
+
+
+def test_hint_key_is_told_apart_from_negative_tagging():
+    from cognitive_data_arcade.engine.i18n import EN
+    from cognitive_data_arcade.games.emotion_classifier.info import get_game_info
+    from cognitive_data_arcade.games.emotion_classifier.phase_round import _FOOTER
+
+    for strings, hint, off in ((PL, "podpowiedź", "poza słowem"), (EN, "hint", "off a word")):
+        bindings = get_game_info(strings).key_bindings
+        hint_keys = [key for key, action in bindings if action == hint]
+        assert hint_keys and all(off in key for key in hint_keys), bindings
+    assert [caption for key, caption in _FOOTER if key == "PPM"] == ["podpowiedź (poza słowem)"]

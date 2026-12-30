@@ -79,7 +79,7 @@ CHIP_PAD_X = 12
 CHIP_GAP = 8
 CHIP_ROW_GAP = 10
 _LEGEND_PX = 13
-_FOOTER = (("LPM / PPM", "oznacz słowo"), ("1 2 3", "ocena"), ("PPM", "podpowiedź"))
+_FOOTER = (("LPM / PPM", "oznacz słowo"), ("1 2 3", "ocena"), ("PPM", "podpowiedź (poza słowem)"))
 
 
 def start_session() -> PhaseRoundScene:

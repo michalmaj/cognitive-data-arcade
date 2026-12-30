@@ -19,7 +19,7 @@ def get_game_info(strings: Strings) -> GameInfo:
                 ("PPM na słowie", "oznacz jako negatywne"),
                 ("1 / 2 / 3", "ocena zdania"),
                 ("Enter", "zatwierdź / dalej"),
-                ("PPM", "podpowiedź"),
+                ("PPM poza słowem", "podpowiedź"),
             ],
         )
     return GameInfo(
@@ -34,6 +34,6 @@ def get_game_info(strings: Strings) -> GameInfo:
             ("RMB on word", "tag as negative"),
             ("1 / 2 / 3", "rate the sentence"),
             ("Enter", "confirm / next"),
-            ("RMB", "hint"),
+            ("RMB off a word", "hint"),
         ],
     )
