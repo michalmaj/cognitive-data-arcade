@@ -20,6 +20,7 @@ from cognitive_data_arcade.engine.pause import GameInfo
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.profile.manager import ProfileManager
 from cognitive_data_arcade.ui.key_labels import display_key, is_key_label
+from cognitive_data_arcade.ui.learning_goals import draw_goals, goals_height
 from cognitive_data_arcade.ui.widgets import (
     KEYCAP_H,
     button_size,
@@ -54,6 +55,8 @@ _DESC_GAP = 14
 _ROW_PAD = 7
 
 _FOOT_BOTTOM = 720
+_GOALS_GAP = 28  # above the learning goals
+_GOALS_MARGIN = 16  # between the goals and the start button
 _HINT_PX = 14
 _HINT_GAP = 8
 
@@ -141,7 +144,31 @@ class HowToPlayScene(Scene):
         columns_top = self._rects["title"].bottom + _COLUMNS_GAP
         self._rects["about"] = self._draw_about(surface, columns_top)
         self._rects["card"] = self._draw_card(surface, columns_top)
+        goals = self._draw_goals(surface)
+        if goals is not None:
+            self._rects["goals"] = goals
         self._draw_footer(surface)
+
+    def _draw_goals(self, surface: pygame.Surface) -> pygame.Rect | None:
+        """The lesson's learning goals under the columns, or None for an unknown lesson.
+
+        Full width under the lower column when that fits above the start button;
+        otherwise (a tall controls card) under the description, at its width.
+        """
+        lesson = lesson_by_num(self._lesson)
+        if lesson is None:
+            return None
+        goals = lesson.goals(self._strings.language)
+        if not goals:
+            return None
+        about, card = self._rects["about"], self._rects["card"]
+        limit = _FOOT_BOTTOM - button_size(*self._button_label())[1] - _GOALS_MARGIN
+        x, width = _PAD, _RIGHT - _PAD
+        top = max(about.bottom, card.bottom) + _GOALS_GAP
+        if top + goals_height(goals, width) > limit:
+            x, width = _ABOUT_X, _ABOUT_W
+            top = about.bottom + _GOALS_GAP
+        return draw_goals(surface, (x, top), width, self._strings.goals_heading, goals)
 
     def _draw_about(self, surface: pygame.Surface, top: int) -> pygame.Rect:
         font = get_font_px(_ABOUT_PX)
