@@ -781,7 +781,80 @@ _GOALS: dict[int, tuple[tuple[str, str, str], tuple[str, str, str]]] = {
         (
             "Understand what an anomaly is and why it can be an error or a discovery",
             "Know simple anomaly rules, such as 3σ from the mean",
-            "Find odd points and weigh hits against false alarms",
+            "Find odd points while keeping the cost of false alarms in mind",
+        ),
+    ),
+    # ── Module 5 ──
+    21: (
+        (
+            "Dzielić tekst na tokeny i rozumieć, po co jest normalizacja",
+            "Wyjaśniać, po co usuwa się stop words i co wnoszą n-gramy",
+            "Odczytywać częstości słów i rozpoznawać w nich prawo Zipfa",
+        ),
+        (
+            "Split text into tokens and see why normalisation matters",
+            "Explain why stop words are removed and what n-grams add",
+            "Read word frequencies and recognise Zipf's law in them",
+        ),
+    ),
+    22: (
+        (
+            "Rozumieć, jak tekst zamienia się w wektor liczb (bag of words)",
+            "Wyjaśniać, dlaczego TF-IDF wyróżnia słowa typowe dla jednego dokumentu",
+            "Sprawdzać, jak wstępne przetwarzanie tekstu zmienia wynik",
+        ),
+        (
+            "Understand how text becomes a vector of numbers (bag of words)",
+            "Explain why TF-IDF highlights words typical of one document",
+            "See how text preprocessing changes the result",
+        ),
+    ),
+    23: (
+        (
+            "Oceniać zdania tak jak klasyfikator leksykonowy: sumując wagi słów",
+            "Rozpoznawać pułapki słownika: negację, ironię i intensywność",
+            "Rozumieć, dlaczego modele uczące się z kontekstu radzą sobie lepiej",
+        ),
+        (
+            "Score sentences the way a lexicon classifier does: by adding word weights",
+            "Spot a lexicon's traps: negation, irony and intensity",
+            "Understand why models that learn from context do better",
+        ),
+    ),
+    24: (
+        (
+            "Rozumieć, że słowa można zapisać jako punkty w przestrzeni znaczeń",
+            "Odczytywać podobieństwo słów z odległości i klastrów na mapie",
+            "Rozwiązywać analogie wektorowe i rozumieć, skąd biorą się w nich uprzedzenia",
+        ),
+        (
+            "Understand that words can be points in a space of meaning",
+            "Read word similarity from distances and clusters on the map",
+            "Solve vector analogies and see where their biases come from",
+        ),
+    ),
+    25: (
+        (
+            "Rozumieć, jak LDA znajduje ukryte tematy bez żadnych etykiet",
+            "Rozpoznawać temat po jego najczęstszych słowach",
+            "Odczytywać dokument jako mieszaninę kilku tematów naraz",
+        ),
+        (
+            "Understand how LDA finds hidden topics without any labels",
+            "Recognise a topic from its most frequent words",
+            "Read a document as a mixture of several topics at once",
+        ),
+    ),
+    26: (
+        (
+            "Rozumieć, że model językowy przewiduje słowa na podstawie statystyki",
+            "Rozpoznawać przypadki, w których model się myli: negację i sarkazm",
+            "Porównywać ludzkie i maszynowe odpowiedzi w trzech zadaniach językowych",
+        ),
+        (
+            "Understand that a language model predicts words from statistics",
+            "Spot the cases where models fail: negation and sarcasm",
+            "Compare human and model answers on three language tasks",
         ),
     ),
 }
