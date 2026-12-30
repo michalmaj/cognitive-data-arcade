@@ -112,6 +112,7 @@ _SHARED_SCREENS = (
     "session-summary",
     "session-summary-plain",
     "session-summary-analysis",
+    "session-summary-goals-worst",
     "module-runner-last",
     "module-complete-home",
     "module-complete-last",
@@ -125,6 +126,8 @@ _SHARED_SCREENS = (
 _DESCRIPTION_SCREENS = (
     "howto-stroop",
     "howto-stroop-lesson",
+    "howto-data-cleaning-lesson",
+    "howto-bias-lesson",
     "reader-03",
     "reader-03-tasks",
     "reader-31-long",

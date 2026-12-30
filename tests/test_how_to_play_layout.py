@@ -221,9 +221,10 @@ def test_goals_fit_with_the_games_own_lesson(game: str, lang: str) -> None:
     assert not g.colliderect(r["about"]) and not g.colliderect(r["card"])
 
 
-def test_tall_controls_card_puts_goals_under_the_description() -> None:
-    # Polish: the 8-row controls card leaves no room for the full-width block.
-    r = _goals_scene("data_cleaning", "pl")._rects
+@pytest.mark.parametrize("lang", ["pl", "en"])
+def test_tall_controls_card_puts_goals_under_the_description(lang: str) -> None:
+    # The 8-row controls card leaves no comfortable room for the full-width block.
+    r = _goals_scene("data_cleaning", lang)._rects
     g = r["goals"]
     assert g.left == 72 and g.right <= 72 + 483 and g.top >= r["about"].bottom
 

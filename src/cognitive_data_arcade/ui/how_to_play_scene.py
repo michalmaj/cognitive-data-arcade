@@ -56,7 +56,7 @@ _ROW_PAD = 7
 
 _FOOT_BOTTOM = 720
 _GOALS_GAP = 28  # above the learning goals
-_GOALS_MARGIN = 16  # between the goals and the start button
+_GOALS_ROOMY = 40  # room the full-width block must leave to be chosen
 _HINT_PX = 14
 _HINT_GAP = 8
 
@@ -152,8 +152,9 @@ class HowToPlayScene(Scene):
     def _draw_goals(self, surface: pygame.Surface) -> pygame.Rect | None:
         """The lesson's learning goals under the columns, or None for an unknown lesson.
 
-        Full width under the lower column when that fits above the start button;
-        otherwise (a tall controls card) under the description, at its width.
+        Full width under the lower column when that leaves comfortable room above the
+        start button; otherwise (a tall controls card) under the description, at its
+        width.
         """
         lesson = lesson_by_num(self._lesson)
         if lesson is None:
@@ -162,10 +163,10 @@ class HowToPlayScene(Scene):
         if not goals:
             return None
         about, card = self._rects["about"], self._rects["card"]
-        limit = _FOOT_BOTTOM - button_size(*self._button_label())[1] - _GOALS_MARGIN
+        start_top = _FOOT_BOTTOM - button_size(*self._button_label())[1]
         x, width = _PAD, _RIGHT - _PAD
         top = max(about.bottom, card.bottom) + _GOALS_GAP
-        if top + goals_height(goals, width) > limit:
+        if top + goals_height(goals, width) > start_top - _GOALS_ROOMY:
             x, width = _ABOUT_X, _ABOUT_W
             top = about.bottom + _GOALS_GAP
         return draw_goals(surface, (x, top), width, self._strings.goals_heading, goals)
