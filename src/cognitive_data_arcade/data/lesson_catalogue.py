@@ -613,6 +613,79 @@ _GOALS: dict[int, tuple[tuple[str, str, str], tuple[str, str, str]]] = {
             "See how sample size, effect size and noise change the result",
         ),
     ),
+    # ── Module 2 ──
+    7: (
+        (
+            "Wyjaśniać, dlaczego czytanie słowa spowalnia nazywanie koloru tuszu",
+            "Liczyć efekt Stroopa jako różnicę czasów reakcji między warunkami",
+            "Rozumieć, jak test Stroopa pomaga badać kontrolę poznawczą",
+        ),
+        (
+            "Explain why reading the word slows down naming the ink colour",
+            "Compute the Stroop effect as a reaction-time gap between conditions",
+            "Understand how the Stroop test helps study cognitive control",
+        ),
+    ),
+    8: (
+        (
+            "Wyjaśniać, jak sąsiednie bodźce utrudniają skupienie uwagi na celu",
+            "Liczyć efekt flankera: różnicę czasów dla prób zgodnych i niezgodnych",
+            "Porównywać, jak presja czasu zmienia szybkość i trafność odpowiedzi",
+        ),
+        (
+            "Explain how nearby stimuli get in the way of focusing on the target",
+            "Compute the flanker effect: congruent versus incongruent times",
+            "Compare how time pressure trades speed against accuracy",
+        ),
+    ),
+    9: (
+        (
+            "Rozumieć, czym jest hamowanie odpowiedzi i dlaczego bywa trudne",
+            "Odróżniać fałszywe alarmy od pominięć i wiedzieć, o czym świadczą",
+            "Odczytywać wskaźnik d-prime, który oddziela czułość od strategii odpowiedzi",
+        ),
+        (
+            "Understand response inhibition and why stopping yourself is hard",
+            "Tell false alarms from misses and what each one reveals",
+            "Read d-prime, which separates sensitivity from response strategy",
+        ),
+    ),
+    10: (
+        (
+            "Rozumieć, czym jest pamięć robocza i dlaczego ma ograniczoną pojemność",
+            "Sprawdzać, jak przybywa błędów, gdy rośnie N",
+            "Krytycznie oceniać obietnice, że trening N-Back podnosi inteligencję",
+        ),
+        (
+            "Understand working memory and why its capacity is limited",
+            "See how errors pile up as N grows",
+            "Judge critically the claim that N-Back training raises intelligence",
+        ),
+    ),
+    11: (
+        (
+            "Odróżniać przeszukiwanie cechowe (pop-out) od przeszukiwania złożonego",
+            "Sprawdzać, jak liczba elementów wpływa na czas szukania celu",
+            "Rozumieć, jak teoria integracji cech tłumaczy oba wzorce wyników",
+        ),
+        (
+            "Tell feature search (pop-out) from conjunction search",
+            "See how the number of items affects the time to find the target",
+            "Understand how feature integration theory explains both patterns",
+        ),
+    ),
+    12: (
+        (
+            "Rozumieć, że każde zadanie poznawcze mierzy inną zdolność umysłu",
+            "Porównywać wyniki kilku zadań na jednym profilu poznawczym",
+            "Traktować prosty czas reakcji jako punkt odniesienia dla innych zadań",
+        ),
+        (
+            "Understand that each cognitive task measures a different ability",
+            "Compare results from several tasks on one cognitive profile",
+            "Use simple reaction time as the baseline for the other tasks",
+        ),
+    ),
 }
 
 
