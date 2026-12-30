@@ -9,8 +9,9 @@ def get_game_info(strings) -> GameInfo:
             title="You Were the Dataset",
             description_lines=[
                 "Przez cały kurs Twoje gry zapisywały dane. Teraz zobaczysz, co z nich wynika.",
-                "Twoje dane: potrzebne są sesje z pięciu gier — Reaction Time Lab, Stroop,",
-                "Flanker, Go/No-Go i N-back. Brakującą grę uruchomisz przyciskiem.",
+                "Twoje dane: potrzebne są sesje z pięciu gier — Reaction Time Lab, Stroop, "
+                "Flanker, Go/No-Go i N-back.",
+                "Brakującą grę uruchomisz przyciskiem „Zagraj teraz”.",
                 "Profil: pięć kart, po jednej mierze na kartę, policzonych z Twoich plików CSV.",
                 "Na końcu: skąd ta wiedza i cały profil w jednej tabeli.",
             ],
@@ -25,8 +26,9 @@ def get_game_info(strings) -> GameInfo:
         title="You Were the Dataset",
         description_lines=[
             "All course long your games saved data. Now you will see what it shows.",
-            "Your data: sessions from five games are needed — Reaction Time Lab, Stroop,",
-            "Flanker, Go/No-Go and N-back. Start a missing game with its button.",
+            "Your data: sessions from five games are needed — Reaction Time Lab, Stroop, "
+            "Flanker, Go/No-Go and N-back.",
+            "Start a missing game with its button.",
             "Profile: five cards, one measure per card, computed from your CSV files.",
             "At the end: where the knowledge comes from and the whole profile in one table.",
         ],

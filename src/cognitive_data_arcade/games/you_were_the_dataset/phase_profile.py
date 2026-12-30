@@ -144,10 +144,12 @@ class PhaseProfileScene(Scene):
     def handle_event(self, event: pygame.event.Event) -> None:
         if self._done:
             return
-        if (event.type == pygame.KEYDOWN and event.key in _ADVANCE_KEYS) or (
-            event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
-        ):
+        if event.type == pygame.KEYDOWN and event.key in _ADVANCE_KEYS:
             self._advance()
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            # The card or the button; the column's list of measures is not a control.
+            if CARD.collidepoint(event.pos) or self._button_rect().collidepoint(event.pos):
+                self._advance()
 
     def _advance(self) -> None:
         if self._done:

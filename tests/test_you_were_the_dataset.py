@@ -522,3 +522,24 @@ def test_info_names_enter():
     from cognitive_data_arcade.games.you_were_the_dataset.info import get_game_info
 
     assert "Enter" in [k for k, _ in get_game_info(PL).key_bindings]
+
+
+@pytest.mark.parametrize("lang", ["pl", "en"])
+def test_how_to_play_items_are_whole_sentences(lang):
+    from cognitive_data_arcade.engine.i18n import EN
+    from cognitive_data_arcade.games.you_were_the_dataset.info import get_game_info
+
+    for line in get_game_info(PL if lang == "pl" else EN).description_lines:
+        assert line.rstrip()[-1] in ".?!:", line
+
+
+def test_profile_list_click_does_not_skip_a_card():
+    from cognitive_data_arcade.ui.round_bar import CARD, COLUMN
+
+    scene = _profile()
+    scene.handle_event(_click((COLUMN.x + 40, COLUMN.y + 140)))
+    assert scene._state.current_card == 0
+    scene.handle_event(_click(CARD.center))
+    assert scene._state.current_card == 1
+    scene.handle_event(_click(scene._button_rect().center))
+    assert scene._state.current_card == 2
