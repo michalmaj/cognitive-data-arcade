@@ -857,6 +857,79 @@ _GOALS: dict[int, tuple[tuple[str, str, str], tuple[str, str, str]]] = {
             "Compare human and model answers on three language tasks",
         ),
     ),
+    # ── Module 6 ──
+    27: (
+        (
+            "Czytać sieć jako węzły i krawędzie oraz rozpoznawać w niej huby",
+            "Porównywać, jak epidemia rozchodzi się w sieci losowej i bezskalowej",
+            "Rozumieć model SIR: kto jest podatny, zarażony, a kto odporny",
+        ),
+        (
+            "Read a network as nodes and edges and spot its hubs",
+            "Compare how an epidemic spreads in random and scale-free networks",
+            "Understand the SIR model: susceptible, infected and recovered",
+        ),
+    ),
+    28: (
+        (
+            "Rozumieć, dlaczego dezinformacja rozchodzi się jak epidemia",
+            "Sprawdzać, jak huby przyspieszają rozprzestrzenianie się plotki",
+            "Wyjaśniać, dlaczego prostowanie plotki jest trudniejsze niż jej szerzenie",
+        ),
+        (
+            "Understand why misinformation spreads like an epidemic",
+            "See how hubs speed up the spread of a rumour",
+            "Explain why correcting a rumour is harder than spreading it",
+        ),
+    ),
+    29: (
+        (
+            "Rozumieć, jak algorytm buduje Twój profil z kliknięć",
+            "Mierzyć różnorodność treści i obserwować, jak powstaje bańka informacyjna",
+            "Wyjaśniać, dlaczego pogoń za zaangażowaniem zawęża to, co widzisz",
+        ),
+        (
+            "Understand how an algorithm builds your profile from clicks",
+            "Measure content diversity and watch a filter bubble form",
+            "Explain why optimising for engagement narrows what you see",
+        ),
+    ),
+    30: (
+        (
+            "Rozumieć, jak historia zapisana w danych staje się biasem algorytmu",
+            "Usuwać cechy zastępcze (proxy) i sprawdzać, ile kosztuje to dokładności",
+            "Porównywać kryteria sprawiedliwości i to, co każde z nich kosztuje",
+        ),
+        (
+            "Understand how history recorded in data becomes algorithmic bias",
+            "Remove proxy features and see what it costs in accuracy",
+            "Compare fairness criteria and what each of them costs",
+        ),
+    ),
+    32: (
+        (
+            "Projektować system AI, wybierając dane, model i miarę sukcesu",
+            "Przewidywać konsekwencje decyzji projektowych dla ludzi, których dotyczą",
+            "Rozumieć, dlaczego nie da się spełnić naraz wszystkich definicji sprawiedliwości",
+        ),
+        (
+            "Design an AI system by choosing its data, model and success measure",
+            "Foresee what design choices mean for the people they affect",
+            "Understand why no system can meet every definition of fairness at once",
+        ),
+    ),
+    31: (
+        (
+            "Zobaczyć, jakie dane zapisywały Twoje gry przez cały kurs",
+            "Odczytywać swój profil poznawczy policzony z własnych plików CSV",
+            "Rozumieć, dlaczego dane behawioralne mogą zdradzić, kim jesteś",
+        ),
+        (
+            "See what data your games recorded throughout the course",
+            "Read your cognitive profile computed from your own CSV files",
+            "Understand why behavioural data can reveal who you are",
+        ),
+    ),
 }
 
 
