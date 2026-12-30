@@ -686,6 +686,55 @@ _GOALS: dict[int, tuple[tuple[str, str, str], tuple[str, str, str]]] = {
             "Use simple reaction time as the baseline for the other tasks",
         ),
     ),
+    # ── Module 3 ──
+    13: (
+        (
+            "Rozumieć, czym jest rozkład i jak pokazuje częstość różnych wartości",
+            "Odróżniać rozkład normalny, jednostajny i Ex-Gaussian po kształcie",
+            "Wyjaśniać, dlaczego czasy reakcji mają długi prawy ogon",
+        ),
+        (
+            "Understand what a distribution is and how it shows how often values occur",
+            "Tell normal, uniform and Ex-Gaussian distributions apart by shape",
+            "Explain why reaction times have a long right tail",
+        ),
+    ),
+    14: (
+        (
+            "Odczytywać siłę i kierunek korelacji z wykresu punktowego",
+            "Odróżniać związek statystyczny od przyczynowego",
+            "Rozpoznawać, kiedy ukryta trzecia zmienna tworzy pozorną zależność",
+        ),
+        (
+            "Read the strength and direction of a correlation from a scatter plot",
+            "Tell a statistical link from a causal one",
+            "Spot when a hidden third variable creates a spurious link",
+        ),
+    ),
+    15: (
+        (
+            "Rozumieć, co naprawdę mówi wartość p, a czego nie mówi",
+            "Odróżniać istotność statystyczną od wielkości efektu (Cohen's d)",
+            "Planować liczbę uczestników tak, by badanie miało wystarczającą moc",
+        ),
+        (
+            "Understand what a p-value really tells you, and what it does not",
+            "Tell statistical significance from effect size (Cohen's d)",
+            "Plan the sample size so a study has enough statistical power",
+        ),
+    ),
+    16: (
+        (
+            "Przewidywać wartości y z linii regresji dopasowanej do danych",
+            "Odczytywać R² i reszty, by ocenić, jak dobrze model pasuje do danych",
+            "Sprawdzać, jak jedna wartość odstająca może przesunąć całą linię",
+        ),
+        (
+            "Predict y values from a regression line fitted to the data",
+            "Read R² and the residuals to judge how well a model fits",
+            "See how a single outlier can shift the whole line",
+        ),
+    ),
 }
 
 
