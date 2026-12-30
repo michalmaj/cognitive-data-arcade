@@ -1,185 +1,227 @@
-# src/cognitive_data_arcade/games/misinformation/phase_result.py
+"""The Misinformation session result: the act table, the total with stars, the insight."""
+
 from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    BLUE as _BLUE,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.scene import Scene
-from cognitive_data_arcade.games.misinformation.networks import ROUNDS
+from cognitive_data_arcade.games.misinformation.session import (
+    MAX_POINTS,
+    TOTAL_ROUNDS,
+    ActRecord,
+    network_label,
+)
+from cognitive_data_arcade.ui.lab_panel import EYEBROW_GAP, draw_card, draw_key_value
+from cognitive_data_arcade.ui.round_bar import (
+    CARD,
+    COLUMN,
+    TABLE_ROW_H,
+    Column,
+    button_row,
+    draw_paragraph,
+    draw_round_bar,
+    draw_table,
+)
+from cognitive_data_arcade.ui.widgets import BUTTON_H, draw_button, draw_eyebrow, draw_stars
 
-_W, _H = 1024, 768
-_PANEL = (18, 18, 32)
-_GOLD = (243, 156, 18)
-_GREY = (60, 60, 80)
-
-_BTN_REPLAY = pygame.Rect(_W // 2 - 210, _H - 76, 190, 44)
-_BTN_MENU = pygame.Rect(_W // 2 + 20, _H - 76, 190, 44)
+TITLE = "Misinformation Spread — wyniki sesji"
 
 _AHA_LOW = (
     "Sieć bezskalowa z super-hubem jest prawie nie do obronienia. "
-    "Hub zaraził wszystkich zanim zdążyłeś zareagować."
+    "Hub zaraził wszystkich, zanim była szansa zareagować."
 )
 _AHA_MID = (
-    "Widzisz rosnąca asymetrie? W rundzie 3 spreader miał przewagę "
-    "-- hub jako patient-zero to przewaga nie do nadrobienia."
+    "Widzisz rosnącą asymetrię? W rundzie 3 spreader miał przewagę — "
+    "hub jako pierwszy zarażony to przewaga nie do nadrobienia."
 )
 _AHA_HIGH = (
-    "Świetna robota jako fact-checker! Ale zauważyłeś, że w rundzie 3 "
-    "było trudniej niż w rundzie 1? To efekt huba."
+    "Świetna robota jako fact-checker! Zauważ, że w rundzie 3 było trudniej "
+    "niż w rundzie 1. To efekt huba."
 )
+# Enter finishes the session; Space does not, so the Space that passed the last act result
+# cannot also end the session.
+_FINISH_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER)
+
+_PAD = 16
+_X = COLUMN.x + _PAD
+_RIGHT = COLUMN.right - _PAD
+_CARD_X = CARD.x + _PAD
+_BUTTON_GAP = 10
+_SECTION_GAP = 24
+_STAR_SIZE = 20
+_CAPTION_PX = 13
+_COLUMNS = (
+    Column("Runda", 52, "left"),
+    Column("Sieć", 120, "left"),
+    Column("Zarażone", 80, "right"),
+    Column("Klik.", 44, "right"),
+    Column("Ochronieni", 88, "right"),
+    Column("Klik.", 44, "right"),
+    Column("Pkt", 48, "right"),
+)
+_POINTS_COL = 6
 
 
-def _wrap(text: str, font: pygame.font.Font, max_w: int) -> list[str]:
-    words = text.split()
-    lines: list[str] = []
-    cur = ""
-    for w in words:
-        cand = (cur + " " + w).strip()
-        if font.size(cand)[0] <= max_w:
-            cur = cand
-        else:
-            if cur:
-                lines.append(cur)
-            cur = w
-    if cur:
-        lines.append(cur)
-    return lines
+def stars_for(total: int) -> int:
+    """Stars earned for a session: 3 from 480 points, 2 from 300, else 1."""
+    if total >= 480:
+        return 3
+    if total >= 300:
+        return 2
+    return 1
+
+
+def insight_for(records: list[ActRecord]) -> str:
+    """The insight, chosen by the round-3 fact-checker share: under 40, up to 70, above."""
+    last = next(
+        (r for r in records if r.round_idx == TOTAL_ROUNDS - 1 and r.act == "factchecker"),
+        None,
+    )
+    percent = last.percent if last is not None else 0
+    if percent < 40:
+        return _AHA_LOW
+    if percent <= 70:
+        return _AHA_MID
+    return _AHA_HIGH
 
 
 class PhaseResultScene(Scene):
-    def __init__(self, scores: list[int]) -> None:
-        # scores: [r1_spread, r1_fact, r2_spread, r2_fact, r3_spread, r3_fact]
-        self._scores = list(scores)
-        self._total = sum(scores)
-        self._stars = 3 if self._total >= 480 else (2 if self._total >= 300 else 1)
-
-        fact3 = scores[5] if len(scores) >= 6 else 0
-        if fact3 < 40:
-            self._aha = _AHA_LOW
-        elif fact3 <= 70:
-            self._aha = _AHA_MID
-        else:
-            self._aha = _AHA_HIGH
-
+    def __init__(self, records: list[ActRecord], pm=None, strings=None) -> None:
+        self._records = list(records)
+        self._pm = pm
+        self._strings = strings
+        self._total = sum(r.points for r in self._records)
+        self._stars = stars_for(self._total)
+        self._aha = insight_for(self._records)
         self._done = False
         self._next: Scene | None = None
 
-    def handle_event(self, event: pygame.event.Event) -> None:
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if _BTN_REPLAY.collidepoint(event.pos):
-                from cognitive_data_arcade.games.misinformation.game import MisinformationScene
+    # --- events ---------------------------------------------------------------
 
-                self._next = MisinformationScene()
-                self._done = True
-            elif _BTN_MENU.collidepoint(event.pos):
-                self._next = None
-                self._done = True
+    def _button_rects(self) -> tuple[pygame.Rect, pygame.Rect]:
+        """ "Zagraj ponownie" above "Zakończ", at the bottom of the column."""
+        finish_y = COLUMN.bottom - _PAD - BUTTON_H
+        finish = button_row([("Zakończ", "Enter")], _RIGHT, finish_y)[0]
+        replay_y = finish_y - BUTTON_H - _BUTTON_GAP
+        replay = button_row([("Zagraj ponownie", None)], _RIGHT, replay_y)[0]
+        return replay, finish
+
+    def handle_event(self, event: pygame.event.Event) -> None:
+        if self._done:
+            return
+        if event.type == pygame.KEYDOWN and event.key in _FINISH_KEYS:
+            self._finish()
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            replay, finish = self._button_rects()
+            if finish.collidepoint(event.pos):
+                self._finish()
+            elif replay.collidepoint(event.pos):
+                self._replay()
+
+    def _replay(self) -> None:
+        from cognitive_data_arcade.games.misinformation.session import start_session
+
+        self._next = start_session()
+        self._done = True
+
+    def _finish(self) -> None:
+        """End the session: the shared summary with points and badges comes next."""
+        self._next = self._build_next_scene() if self._pm is not None else None
+        self._done = True
+
+    def _build_next_scene(self) -> Scene:
+        from cognitive_data_arcade.engine.badges import BadgeEngine, SessionResult
+        from cognitive_data_arcade.ui.session_summary import SessionSummaryScene
+
+        ap = min(100, self._total // 7)
+        checks = [r for r in self._records if r.act == "factchecker"]
+        n_pairs = max(1, len(self._records) // 2)
+        correct = sum(1 for r in checks if r.points > 50)
+        session = SessionResult(
+            task_name="misinformation_spread",
+            participant_id=self._pm.load().device_uuid,
+            session_id="misinfo_session",
+            total_trials=n_pairs,
+            correct_trials=min(correct, n_pairs),
+            avg_reaction_time_ms=0.0,
+            min_reaction_time_ms=0.0,
+            max_reaction_time_ms=0.0,
+            arcade_points_earned=ap,
+            science_points_earned=0,
+        )
+        profile_before = self._pm.load()
+        badge_engine = BadgeEngine()
+        new_badge_ids = badge_engine.evaluate(session, profile_before)
+        self._pm.add_ap(ap)
+        for bid in new_badge_ids:
+            self._pm.award_badge(bid)
+        profile_after = self._pm.load()
+        return SessionSummaryScene(
+            session=session,
+            new_badge_ids=new_badge_ids,
+            profile_before=profile_before,
+            profile_after=profile_after,
+            strings=self._strings,
+            profile_manager=self._pm,
+        )
 
     def update(self, dt_ms: float = 0.0) -> None:
         pass
 
+    # --- draw -----------------------------------------------------------------
+
+    def _rows(self) -> list[tuple[str, ...]]:
+        rows: list[tuple[str, ...]] = []
+        for round_idx in range(TOTAL_ROUNDS):
+            acts = {r.act: r for r in self._records if r.round_idx == round_idx}
+            spread, check = acts.get("spreader"), acts.get("factchecker")
+            points = sum(r.points for r in acts.values())
+            rows.append(
+                (
+                    str(round_idx + 1),
+                    network_label(round_idx),
+                    f"{spread.percent}%" if spread else "—",
+                    str(spread.clicks) if spread else "—",
+                    f"{check.percent}%" if check else "—",
+                    str(check.clicks) if check else "—",
+                    str(points),
+                )
+            )
+        return rows
+
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
+        draw_round_bar(surface, TITLE, TOTAL_ROUNDS - 1, TOTAL_ROUNDS, self._total, finished=True)
+        self._draw_card(surface)
+        self._draw_column(surface)
 
-        # Title bar
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 54))
-        title = get_font(24).render("Misinformation Spread -- Wyniki sesji", True, _WHITE)
-        surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
-
-        # Total score
-        total_surf = get_font(22).render(f"WYNIK: {self._total} / 660", True, _GOLD)
-        surface.blit(total_surf, (_W // 2 - total_surf.get_width() // 2, 66))
-
-        # Stars as filled / empty circles
-        for i in range(3):
-            filled = i < self._stars
-            color = _GOLD if filled else _GREY
-            cx = _W // 2 - 30 + i * 30
-            pygame.draw.circle(surface, color, (cx, 102), 10, 0 if filled else 2)
-
-        # Column headers
-        col_xs = [60, 280, 500, 720]
-        y = 134
-        for col, hdr in zip(col_xs, ["Runda", "Spreader", "Fact-Checker", "Różnica"]):
-            surf = get_font(14).render(hdr, True, (100, 100, 120))
-            surface.blit(surf, (col, y))
-        y += 22
-        pygame.draw.line(surface, (40, 40, 60), (50, y), (_W - 50, y), 1)
-        y += 6
-
-        # Per-round rows
-        for i, cfg in enumerate(ROUNDS):
-            r_spread = self._scores[i * 2] if len(self._scores) > i * 2 else 0
-            r_fact = self._scores[i * 2 + 1] if len(self._scores) > i * 2 + 1 else 0
-            diff = r_spread - r_fact
-            diff_color = _RED if diff > 20 else _GREEN
-
-            row = [
-                (f"{i + 1}. {cfg.label} ({cfg.n} węzłów)", (200, 160, 80)),
-                (f"{r_spread}%", _RED),
-                (f"{r_fact}%", _GREEN),
-                ((f"+{diff}%" if diff >= 0 else f"{diff}%"), diff_color),
-            ]
-            for col, (text, color) in zip(col_xs, row):
-                surf = get_font(15).render(text, True, color)
-                surface.blit(surf, (col, y))
-            y += 28
-            pygame.draw.line(surface, (26, 26, 46), (50, y), (_W - 50, y), 1)
-            y += 6
-
-        # AHA insight box
-        aha_y = y + 14
-        box_h = 70
-        pygame.draw.rect(surface, (10, 28, 10), (50, aha_y, _W - 100, box_h), border_radius=6)
-        pygame.draw.rect(surface, _GREEN, (50, aha_y, _W - 100, box_h), 1, border_radius=6)
-        lbl = get_font(11).render("SPOSTRZEŻENIE", True, _GREEN)
-        surface.blit(lbl, (64, aha_y + 6))
-        aha_font = get_font(12)
-        wrapped = _wrap(self._aha, aha_font, _W - 140)
-        for li, line in enumerate(wrapped):
-            ls = aha_font.render(line, True, _DIM)
-            surface.blit(ls, (64, aha_y + 22 + li * 16))
-
-        # Replay / Menu buttons
-        pygame.draw.rect(surface, _PANEL, _BTN_REPLAY, border_radius=6)
-        pygame.draw.rect(surface, _GREY, _BTN_REPLAY, 1, border_radius=6)
-        r_lbl = get_font(16).render("Zagraj ponownie", True, (180, 180, 200))
-        surface.blit(
-            r_lbl,
-            (
-                _BTN_REPLAY.x + (_BTN_REPLAY.w - r_lbl.get_width()) // 2,
-                _BTN_REPLAY.y + (_BTN_REPLAY.h - r_lbl.get_height()) // 2,
-            ),
+    def _draw_card(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, CARD, "Runda po rundzie")
+        rows = self._rows()
+        draw_table(surface, (_CARD_X, y), _COLUMNS, rows, key_col=_POINTS_COL)
+        y += TABLE_ROW_H * (len(rows) + 1) + 12
+        caption = (
+            "Zarażone — akt spreadera, Ochronieni — akt fact-checkera. "
+            "Klik. — liczba kliknięć w danym akcie."
+        )
+        draw_paragraph(
+            surface, caption, (_CARD_X, y), CARD.w - 2 * _PAD, px=_CAPTION_PX, color=colors.TEXT_3
         )
 
-        pygame.draw.rect(surface, _PANEL, _BTN_MENU, border_radius=6)
-        pygame.draw.rect(surface, _BLUE, _BTN_MENU, 1, border_radius=6)
-        m_lbl = get_font(16).render("Menu", True, _BLUE)
-        surface.blit(
-            m_lbl,
-            (
-                _BTN_MENU.x + (_BTN_MENU.w - m_lbl.get_width()) // 2,
-                _BTN_MENU.y + (_BTN_MENU.h - m_lbl.get_height()) // 2,
-            ),
-        )
+    def _draw_column(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, COLUMN, "Wynik sesji")
+        value = draw_key_value(surface, (_X, y), f"{self._total} / {MAX_POINTS} pkt")
+        star_y = value.centery - _STAR_SIZE // 2
+        draw_stars(surface, (value.right + 12, star_y), self._stars, size=_STAR_SIZE)
+        y = value.bottom + _SECTION_GAP
+        draw_eyebrow(surface, (_X, y), "Wniosek")
+        y += EYEBROW_GAP
+        draw_paragraph(surface, self._aha, (_X, y), _RIGHT - _X)
+
+        replay, finish = self._button_rects()
+        draw_button(surface, replay.topleft, "Zagraj ponownie", "secondary")
+        draw_button(surface, finish.topleft, "Zakończ", "primary", keycap="Enter")
 
     def is_done(self) -> bool:
         return self._done

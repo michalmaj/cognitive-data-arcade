@@ -362,6 +362,13 @@ def test_batch1_gallery_entries_render(tmp_path) -> None:
 # Games already moved onto the shared look (batch 1): every frame is clean.
 _POLISHED_GAME_SCREENS = {
     "social_network": ("sn-empty", "sn-built", "sn-epidemic", "sn-summary"),
+    "misinformation": (
+        "mi-spreader",
+        "mi-factchecker",
+        "mi-result-spreader",
+        "mi-result-factchecker",
+        "mi-session",
+    ),
     "feature_hunter": (
         "fh-phase-a",
         "fh-phase-b",

@@ -1,4 +1,3 @@
-# src/cognitive_data_arcade/games/misinformation/info.py
 from __future__ import annotations
 
 from cognitive_data_arcade.engine.i18n import Strings
@@ -10,26 +9,34 @@ def get_game_info(strings: Strings) -> GameInfo:
         return GameInfo(
             title="Misinformation Spread",
             description_lines=[
-                "Zagraj jako Spreader: zaraź sieć dezinformacją.",
-                "Potem jako Fact-Checker: zatrzymaj epidemię klikaniem.",
-                "Odkryj, czemu sianie jest łatwe, a leczenie trudne.",
+                "3 rundy, coraz większa sieć. W każdej grasz dwie role.",
+                "Spreader: klikaj zdrowe węzły, żeby je zarazić. Cel: co najmniej 60% sieci.",
+                "Fact-checker: plotka ruszyła już z huba. Klikaj zarażone węzły, żeby je "
+                "sprostować.",
+                "Ochronieni to węzły zdrowe na starcie, do których plotka nie dotarła. "
+                "Cel: co najmniej 50%.",
+                "Plotka rozchodzi się też sama, co 1,5 s. Każdy akt trwa najwyżej 60 s.",
             ],
             key_bindings=[
-                ("Klik na węzeł", "zaraź (Spreader) lub wylecz (Fact-Checker)"),
-                ("Spacja", "pomiń ekran przejścia"),
+                ("LPM", "zaraź (spreader) / sprostuj (fact-checker)"),
+                ("Enter", "dalej / zakończ"),
                 ("Esc", "pauza"),
             ],
         )
     return GameInfo(
         title="Misinformation Spread",
         description_lines=[
-            "Play as Spreader: infect the network with misinformation.",
-            "Then as Fact-Checker: stop the epidemic by clicking.",
-            "Discover why spreading is easy and fact-checking is hard.",
+            "3 rounds on a growing network. You play two roles in each.",
+            "Spreader: click healthy nodes to infect them. Goal: at least 60% of the network.",
+            "Fact-checker: the rumour has already left the hub. Click infected nodes to "
+            "correct them.",
+            "Protected nodes are the ones healthy at the start that the rumour never "
+            "reached. Goal: at least 50%.",
+            "The rumour also spreads on its own, every 1.5 s. Each act lasts at most 60 s.",
         ],
         key_bindings=[
-            ("Click node", "infect (Spreader) or cure (Fact-Checker)"),
-            ("Space", "skip interlude"),
+            ("LMB", "infect (spreader) / correct (fact-checker)"),
+            ("Enter", "next / finish"),
             ("Esc", "pause"),
         ],
     )

@@ -1898,7 +1898,9 @@ def _mi_act(act: str) -> Any:
     from cognitive_data_arcade.games.misinformation.phase_act import PhaseActScene
 
     random.seed(_B5_SEED)
-    return PhaseActScene(ROUNDS[0], 0, act, [])
+    scene = PhaseActScene(ROUNDS[0], 0, act, [])
+    scene._timer_ms = 18_000.0  # the clock reads 0:42
+    return scene
 
 
 def _rb_state() -> Any:
@@ -1988,9 +1990,14 @@ def _batch7_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
 
     def mi_session(pm: object, s: object) -> object:
         from cognitive_data_arcade.games.misinformation.phase_result import PhaseResultScene
+        from cognitive_data_arcade.games.misinformation.session import ActRecord
 
-        random.seed(_B5_SEED)
-        return PhaseResultScene([80, 62, 70, 48, 60, 31])
+        rows = [(80, 10, 4), (62, 10, 9), (70, 10, 3), (48, 0, 12), (60, 10, 2), (31, 0, 14)]
+        records = [
+            ActRecord(i // 2, ("spreader", "factchecker")[i % 2], pct, bonus, clicks)
+            for i, (pct, bonus, clicks) in enumerate(rows)
+        ]
+        return PhaseResultScene(records)
 
     def rb_user(pm: object, s: object) -> object:
         from cognitive_data_arcade.games.recommendation_bubble.phase_user import PhaseUserScene
