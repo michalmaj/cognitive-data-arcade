@@ -23,9 +23,15 @@ class Lesson:
     module_idx: int
     desc_pl: str
     desc_en: str
+    goals_pl: tuple[str, ...] = ()
+    goals_en: tuple[str, ...] = ()
 
     def desc(self, lang: str) -> str:
         return self.desc_pl if lang == "pl" else self.desc_en
+
+    def goals(self, lang: str) -> tuple[str, ...]:
+        """The lesson's "what you'll learn" goals in *lang* (Polish for "pl")."""
+        return self.goals_pl if lang == "pl" else self.goals_en
 
 
 @dataclass(frozen=True)
@@ -541,12 +547,33 @@ _COURSE: tuple[tuple[tuple[int, str, LessonType, str, str], ...], ...] = (
 )
 
 
+# Three student-facing learning goals per lesson, keyed by internal lesson number:
+# (Polish goals, English goals). Each goal is an infinitive phrase with no final period,
+# shown under "Czego się nauczysz" / "What you'll learn" and, after the game, under
+# "Sprawdź, czy umiesz" / "Check that you can".
+_GOALS: dict[int, tuple[tuple[str, str, str], tuple[str, str, str]]] = {}
+
+
+def _goals_of(num: int) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """(Polish goals, English goals) of lesson *num*; empty for a lesson without goals."""
+    return _GOALS.get(num, ((), ()))
+
+
 def _build() -> tuple[tuple[Lesson, ...], tuple[Module, ...]]:
     lessons: list[Lesson] = []
     modules: list[Module] = []
     for idx, ((name_pl, name_en), entries) in enumerate(zip(_MODULE_NAMES, _COURSE, strict=True)):
         mod_lessons = tuple(
-            Lesson(num, len(lessons) + k + 1, name, kind, idx, desc_pl, desc_en)
+            Lesson(
+                num,
+                len(lessons) + k + 1,
+                name,
+                kind,
+                idx,
+                desc_pl,
+                desc_en,
+                *_goals_of(num),
+            )
             for k, (num, name, kind, desc_pl, desc_en) in enumerate(entries)
         )
         lessons.extend(mod_lessons)
