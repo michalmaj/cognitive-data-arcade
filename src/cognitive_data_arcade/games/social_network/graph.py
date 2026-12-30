@@ -87,8 +87,15 @@ def generate_scale_free(n: int, m: int, panel_x: int, panel_w: int) -> Graph:
     return Graph(nodes=nodes, edges=edges)
 
 
-def sir_step(graph: Graph, p_infect: float, p_recover: float) -> Graph:
-    """Returns a new Graph with updated node states. Original is unchanged."""
+def sir_step(
+    graph: Graph, p_infect: float, p_recover: float, rng: random.Random | None = None
+) -> Graph:
+    """Returns a new Graph with updated node states. Original is unchanged.
+
+    With *rng*, the draws come from it, so a run can be repeated without touching the
+    module's global random state.
+    """
+    draw = rng.random if rng is not None else random.random
     new_graph = copy.deepcopy(graph)
     adj: list[list[int]] = [[] for _ in graph.nodes]
     for a, b in graph.edges:
@@ -97,9 +104,9 @@ def sir_step(graph: Graph, p_infect: float, p_recover: float) -> Graph:
     for i, node in enumerate(graph.nodes):
         if node.state == "I":
             for nb in adj[i]:
-                if new_graph.nodes[nb].state == "S" and random.random() < p_infect:
+                if new_graph.nodes[nb].state == "S" and draw() < p_infect:
                     new_graph.nodes[nb].state = "I"
-            if random.random() < p_recover:
+            if draw() < p_recover:
                 new_graph.nodes[i].state = "R"
     return new_graph
 

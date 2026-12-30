@@ -14,6 +14,7 @@ from typing import NamedTuple
 import pygame
 
 from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.ui.widgets import (
     draw_key_hint,
     draw_segmented,
@@ -31,6 +32,7 @@ _SWITCH_KEYS = ("←", "→")
 _SWITCH_CAPTION = "faza"
 _FINISH_KEYS = ("Q",)
 _FINISH_CAPTION = "zakończ"
+_TITLE_PX = 16
 
 
 class BarLayout(NamedTuple):
@@ -81,6 +83,32 @@ def tab_at(names: Sequence[str], pos: tuple[int, int]) -> int | None:
 def finish_at(names: Sequence[str], pos: tuple[int, int]) -> bool:
     """Whether *pos* is on the "Q zakończ" hint."""
     return bar_layout(names).finish.collidepoint(pos)
+
+
+def _finish_rect() -> pygame.Rect:
+    w, h = key_hint_size(_FINISH_KEYS, _FINISH_CAPTION)
+    return pygame.Rect(_W - _SIDE - w, (BAR_H - h) // 2, w, h)
+
+
+def draw_title_bar(surface: pygame.Surface, title: str) -> pygame.Rect:
+    """The bar of a lab with no phases: *title* on the left, "Q zakończ" on the right.
+
+    Returns the rect of the "Q zakończ" hint, which `title_finish_at` hit-tests.
+    """
+    finish = _finish_rect()
+    pygame.draw.rect(surface, colors.CANVAS, (0, 0, _W, BAR_H))
+    pygame.draw.line(surface, colors.LINE, (0, BAR_H - 1), (_W - 1, BAR_H - 1))
+    font = get_font_px(_TITLE_PX, "semibold")
+    text = fit_text(font, title, finish.x - 2 * _SIDE)
+    rendered = font.render(text, True, colors.TEXT)
+    surface.blit(rendered, (_SIDE, (BAR_H - rendered.get_height()) // 2))
+    draw_key_hint(surface, finish.topleft, _FINISH_KEYS, _FINISH_CAPTION)
+    return finish
+
+
+def title_finish_at(pos: tuple[int, int]) -> bool:
+    """Whether *pos* is on the title bar's "Q zakończ" hint."""
+    return _finish_rect().collidepoint(pos)
 
 
 def summary_lines(elapsed_ms: int, visited: int) -> list[str]:

@@ -146,3 +146,65 @@ def test_button_labels_fit_inside_their_buttons():
     ]
     for rect, label in pairs:
         assert s._font_btn.size(label)[0] <= rect.w - 8, label
+
+
+def test_sir_step_with_rng_is_reproducible_and_leaves_global_random_alone():
+    import random
+
+    from cognitive_data_arcade.games.social_network.graph import generate_scale_free, sir_step
+
+    random.seed(3)
+    g = generate_scale_free(20, 2, panel_x=0, panel_w=500)
+    g.nodes[0].state = "I"
+    before = random.getstate()
+    a = sir_step(g, 0.5, 0.2, rng=random.Random(5))
+    b = sir_step(g, 0.5, 0.2, rng=random.Random(5))
+    assert [n.state for n in a.nodes] == [n.state for n in b.nodes]
+    assert random.getstate() == before
+
+
+def _net_graph():
+    from cognitive_data_arcade.games.social_network.graph import Graph, Node
+
+    nodes = [Node(100, 100, "S"), Node(200, 100, "I"), Node(300, 100, "R")]
+    return Graph(nodes=nodes, edges=[(0, 1), (1, 2)])
+
+
+def test_recovered_nodes_are_rings_and_infected_dots(monkeypatch):
+    import pygame
+
+    from cognitive_data_arcade.engine import colors
+    from cognitive_data_arcade.games.social_network import net_view
+
+    calls = []
+    real = pygame.draw.circle
+
+    def spy(surface, color, center, radius, width=0, *args, **kwargs):
+        calls.append((tuple(color)[:3], width))
+        return real(surface, color, center, radius, width, *args, **kwargs)
+
+    monkeypatch.setattr(net_view.pygame.draw, "circle", spy)
+    net_view.draw_network(pygame.Surface((400, 200)), _net_graph())
+    assert (tuple(colors.ERROR)[:3], 0) in calls
+    assert (tuple(colors.DONE)[:3], 3) in calls
+    assert all(w != 0 for c, w in calls if c == tuple(colors.DONE)[:3])
+
+
+def test_node_at_uses_the_offset():
+    from cognitive_data_arcade.games.social_network import net_view
+
+    g = _net_graph()
+    assert net_view.node_at(g, (200, 100)) == 1
+    assert net_view.node_at(g, (250, 150), offset=(50, 50)) == 1
+    assert net_view.node_at(g, (200, 100), offset=(50, 50)) is None
+
+
+def test_legend_names_the_three_states():
+    from cognitive_data_arcade.games.social_network import net_view
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    with _patched():
+        canvas = TracingCanvas(CANVAS_SIZE)
+        net_view.draw_sir_legend(canvas, (24, 700), r_label="sprostowany")
+    texts = [b.text for b in canvas.blits]
+    assert texts == ["S podatny", "I zarażony", "R sprostowany"]
