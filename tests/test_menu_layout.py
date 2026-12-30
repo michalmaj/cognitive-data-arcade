@@ -93,8 +93,9 @@ def test_panel_fits_for_every_lesson(tmp_path: Path, row: int, lang: str) -> Non
     r = s._panel_rects
     assert all(x.left >= 388 and x.right <= 1024 - 48 and x.bottom <= 732 - 16 for x in r.values())
     assert r["desc"].width <= 560
-    order = ["banner", "eyebrow", "title", "tags", "desc", "play"]
+    order = ["banner", "eyebrow", "title", "tags", "desc", "play", "goals"]
     assert all(r[a].bottom <= r[b].top for a, b in zip(order, order[1:]))
+    assert r["goals"].top >= r["play"].bottom + 24 and r["goals"].width <= 560
 
 
 def test_banner_click_opens_act_intro(tmp_path: Path) -> None:
@@ -126,3 +127,21 @@ def test_theory_disabled_when_no_content(tmp_path: Path, monkeypatch) -> None:
     assert s._teoria_btn_rect is not None
     s.handle_event(_click(s._teoria_btn_rect.center))
     assert not s.is_done()
+
+
+def test_panel_goals_follow_the_selected_lesson_and_language(tmp_path: Path, monkeypatch) -> None:
+    from cognitive_data_arcade.engine.i18n import EN
+    from cognitive_data_arcade.ui import menu
+
+    seen: list[tuple[str, tuple[str, ...]]] = []
+    real = menu.draw_goals
+
+    def record(surface, pos, width, heading, goals):
+        seen.append((heading, tuple(goals)))
+        return real(surface, pos, width, heading, goals)
+
+    monkeypatch.setattr(menu, "draw_goals", record)
+    LessonMenuScene(_pm(tmp_path), PL, 0).draw(pygame.Surface((1024, 768)))
+    assert seen[-1] == (PL.goals_heading, LESSONS[0].goals("pl"))
+    LessonMenuScene(_pm(tmp_path), EN, 12).draw(pygame.Surface((1024, 768)))
+    assert seen[-1] == (EN.goals_heading, LESSONS[12].goals("en"))

@@ -79,3 +79,10 @@ def test_polish_lesson_count_plural(tmp_path: Path) -> None:
         "12 lekcji",
     ]
     assert LessonMenuScene(_pm(tmp_path), EN, 0)._lessons_label(4) == "4 lessons"
+
+
+def test_module_card_has_no_goals(tmp_path: Path) -> None:
+    s = LessonMenuScene(_pm(tmp_path), PL, 0)
+    s._focus = Focus("module", 2)
+    s.draw(pygame.Surface((1024, 768)))
+    assert "goals" not in s._panel_rects

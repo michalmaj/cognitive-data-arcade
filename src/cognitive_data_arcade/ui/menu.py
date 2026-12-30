@@ -21,6 +21,7 @@ from cognitive_data_arcade.engine.i18n import Strings, get_strings
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.engine.scrollbar import ScrollBar
 from cognitive_data_arcade.profile.manager import ProfileManager
+from cognitive_data_arcade.ui.learning_goals import draw_goals
 from cognitive_data_arcade.ui.menu_model import (
     ALL_MODULES,
     HINTBAR_H,
@@ -78,6 +79,7 @@ _PANEL_TOP = 96
 _BANNER_H = 44
 _DESC_W = 560
 _DESC_LINE_H = 26
+_GOALS_GAP = 32  # between the Play/Theory buttons and the learning goals
 _TAG_PAD_X, _TAG_PAD_Y = 9, 3
 
 _HINT_X = 20
@@ -742,6 +744,13 @@ class LessonMenuScene(Scene):
         )
         self._play_btn_rect = rects["play"]
         self._teoria_btn_rect = rects["theory"]
+        rects["goals"] = draw_goals(
+            surface,
+            (x0, rects["play"].bottom + _GOALS_GAP),
+            _DESC_W,
+            self._strings.goals_heading,
+            lesson.goals(lang),
+        )
 
     def _draw_module_card(
         self, surface: pygame.Surface, module_idx: int, y: int, rects: dict[str, pygame.Rect]
