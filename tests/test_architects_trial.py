@@ -444,6 +444,9 @@ def test_enter_without_a_choice_does_nothing():
     act.handle_event(_click(act._button_rect().center))
     assert not act.is_done()
     assert act._state.decisions == []
+    judge = _judge()
+    judge.handle_event(_key(pygame.K_RETURN))
+    assert judge._judge_idx == 0 and judge._phase == "questioning"
 
 
 def test_bar_shows_no_score():
