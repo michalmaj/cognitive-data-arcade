@@ -1,4 +1,5 @@
-# src/cognitive_data_arcade/games/you_were_the_dataset/phase_prerequisite.py
+"""Stage 0: the five games whose data the profile reads, and a way to play the missing ones."""
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -6,33 +7,33 @@ from pathlib import Path
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.colors import readable_on
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.you_were_the_dataset.game_state import GameState
+from cognitive_data_arcade.games.you_were_the_dataset.look import draw_stage_bar
 from cognitive_data_arcade.games.you_were_the_dataset.profile_loader import (
     REQUIRED_GAMES,
     check_prerequisites,
 )
+from cognitive_data_arcade.ui.lab_panel import EYEBROW_GAP, draw_card, draw_key_value
+from cognitive_data_arcade.ui.round_bar import CARD, COLUMN, button_row, draw_paragraph
+from cognitive_data_arcade.ui.widgets import BUTTON_H, button_size, draw_button, draw_mark
 
-_W, _H = 1024, 768
-_PANEL = (18, 22, 38)
-_BTN_W, _BTN_H = 160, 34
+_ADVANCE_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
+_PAD = 16
+_X = COLUMN.x + _PAD
+_RIGHT = COLUMN.right - _PAD
+_ROW_H = 64
+_ROW_GAP = 10
+_MARK = 16
+_PLAY = "Zagraj teraz"
+_INTRO = "Aby zobaczyć swój kognitywny profil, potrzebujesz danych z tych gier:"
+_ABOUT = (
+    "Ta gra czyta dane z pięciu wcześniejszych gier. Gdy każda ma choć jedną sesję, "
+    "zobaczysz swój profil."
+)
+_FOOTER = "Zagraj w brakujące gry, a lista zaktualizuje się."
 
 
 class _GameLauncher(Scene):
@@ -77,6 +78,22 @@ class _GameLauncher(Scene):
         return PhasePrerequisiteScene(self._state, self._factories, self._data_dir)
 
 
+def _intro_bottom() -> int:
+    font = get_font_px(15)
+    return CARD.y + _PAD + EYEBROW_GAP + font.get_height() + 16
+
+
+def _row_rect(idx: int) -> pygame.Rect:
+    y = _intro_bottom() + idx * (_ROW_H + _ROW_GAP)
+    return pygame.Rect(CARD.x + _PAD, y, CARD.w - 2 * _PAD, _ROW_H)
+
+
+def _play_rect(idx: int) -> pygame.Rect:
+    row = _row_rect(idx)
+    w, h = button_size(_PLAY)
+    return pygame.Rect(row.right - 12 - w, row.centery - h // 2, w, h)
+
+
 class PhasePrerequisiteScene(Scene):
     def __init__(
         self,
@@ -90,16 +107,13 @@ class PhasePrerequisiteScene(Scene):
         self._statuses: dict[str, bool] = (
             check_prerequisites(self._data_dir) if self._data_dir else {}
         )
+        self._all_done = bool(self._statuses) and all(self._statuses.values())
         self._done = False
         self._next: Scene | None = None
 
-        # Build button rects for missing games
-        self._btn_rects: dict[str, pygame.Rect] = {}
-        self._all_done = all(self._statuses.values())
-        if self._all_done:
-            self._continue_rect = pygame.Rect(_W // 2 - 130, _H - 90, 260, 50)
-        else:
-            self._continue_rect = None
+    def _continue_rect(self) -> pygame.Rect:
+        y = COLUMN.bottom - _PAD - BUTTON_H
+        return button_row([("Dalej", "Enter")], _RIGHT, y)[0]
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if self._done:
@@ -118,18 +132,18 @@ class PhasePrerequisiteScene(Scene):
                 self._next = PhaseRevealScene(self._state)
                 self._done = True
                 return
-            if event.key == pygame.K_SPACE and self._all_done:
+            if event.key in _ADVANCE_KEYS and self._all_done:
                 self._advance_to_reveal()
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if (
-                self._all_done
-                and self._continue_rect
-                and self._continue_rect.collidepoint(event.pos)
-            ):
+            if self._all_done and self._continue_rect().collidepoint(event.pos):
                 self._advance_to_reveal()
-            for name, rect in self._btn_rects.items():
-                if rect.collidepoint(event.pos) and name in self._factories:
+                return
+            for i, name in enumerate(REQUIRED_GAMES):
+                if self._statuses.get(name, False) or name not in self._factories:
+                    continue
+                if _play_rect(i).collidepoint(event.pos):
                     inner = self._factories[name]()
+                    assert self._data_dir is not None
                     self._next = _GameLauncher(inner, self._state, self._factories, self._data_dir)
                     self._done = True
                     return
@@ -144,81 +158,46 @@ class PhasePrerequisiteScene(Scene):
         pass
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
+        surface.fill(colors.CANVAS)
+        draw_stage_bar(surface, 0)
+        self._draw_games(surface)
+        self._draw_column(surface)
 
-        # Header
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 60))
-        title = get_font(26).render("You Were the Dataset", True, _WHITE)
-        surface.blit(title, (_W // 2 - title.get_width() // 2, 16))
-
-        # Subtitle
-        sub = get_font(16).render(
-            "Aby zobaczyć swój kognitywny profil, potrzebujesz danych z tych gier:",
-            True,
-            _DIM,
-        )
-        surface.blit(sub, (_W // 2 - sub.get_width() // 2, 80))
-
-        # Game list
-        list_names = list(REQUIRED_GAMES.keys())
-        row_h = 52
-        list_top = 120
-        list_w = 600
-        list_x = (_W - list_w) // 2
-
-        self._btn_rects.clear()
-
-        for i, name in enumerate(list_names):
-            label = REQUIRED_GAMES[name]
+    def _draw_games(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, CARD, "Potrzebne dane · 5 gier")
+        intro = get_font_px(15).render(_INTRO, True, colors.TEXT_2)
+        surface.blit(intro, (CARD.x + _PAD, y))
+        label_font = get_font_px(15, "medium")
+        note_font = get_font_px(13)
+        for i, (name, label) in enumerate(REQUIRED_GAMES.items()):
+            rect = _row_rect(i)
             has_data = self._statuses.get(name, False)
-            row_y = list_top + i * row_h
-            row_rect = pygame.Rect(list_x, row_y, list_w, row_h - 6)
-
-            bg = (20, 38, 24) if has_data else (38, 20, 20)
-            pygame.draw.rect(surface, bg, row_rect, border_radius=6)
-
-            border_col = _GREEN if has_data else _RED
-            pygame.draw.rect(surface, border_col, row_rect, 2, border_radius=6)
-
-            icon = get_font(18).render("✓" if has_data else "✗", True, readable_on(border_col, bg))
-            surface.blit(icon, (list_x + 14, row_y + 14))
-
-            lbl = get_font(16).render(label, True, _WHITE)
-            surface.blit(lbl, (list_x + 42, row_y + 16))
-
+            pygame.draw.rect(surface, colors.SURFACE_2, rect, border_radius=10)
+            pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=10)
+            mark = pygame.Rect(rect.x + 16, rect.centery - _MARK // 2, _MARK, _MARK)
+            draw_mark(surface, mark, has_data)
+            text = label_font.render(label, True, colors.TEXT)
+            surface.blit(text, (mark.right + 14, rect.centery - text.get_height() // 2))
             if has_data:
-                ok_txt = get_font(13).render("data present", True, _GREEN)
-                surface.blit(ok_txt, (list_x + list_w - ok_txt.get_width() - 12, row_y + 18))
-            else:
-                btn_rect = pygame.Rect(list_x + list_w - _BTN_W - 8, row_y + 9, _BTN_W, _BTN_H)
-                # A darker shade of RED, so the white label passes AA.
-                pygame.draw.rect(surface, readable_on(_RED, _WHITE), btn_rect, border_radius=5)
-                btn_txt = get_font(14).render("Zagraj teraz →", True, _WHITE)
+                note = note_font.render("dane są", True, colors.TEXT_2)
                 surface.blit(
-                    btn_txt,
-                    (
-                        btn_rect.x + (_BTN_W - btn_txt.get_width()) // 2,
-                        btn_rect.y + (_BTN_H - btn_txt.get_height()) // 2,
-                    ),
+                    note,
+                    (rect.right - 16 - note.get_width(), rect.centery - note.get_height() // 2),
                 )
-                self._btn_rects[name] = btn_rect
+            else:
+                draw_button(surface, _play_rect(i).topleft, _PLAY, "secondary")
 
-        # Footer / Continue button
-        if self._all_done and self._continue_rect:
-            pygame.draw.rect(surface, _GREEN, self._continue_rect, border_radius=8)
-            cont = get_font(20).render("Kontynuuj  [Spacja]", True, (0, 0, 0))
-            surface.blit(
-                cont,
-                (
-                    _W // 2 - cont.get_width() // 2,
-                    self._continue_rect.y + (50 - cont.get_height()) // 2,
-                ),
-            )
+    def _draw_column(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, COLUMN, "Twój profil")
+        ready = sum(1 for name in REQUIRED_GAMES if self._statuses.get(name, False))
+        value = draw_key_value(surface, (_X, y), f"{ready} / {len(REQUIRED_GAMES)}")
+        caption = get_font_px(13).render("gier z danymi", True, colors.TEXT_2)
+        surface.blit(caption, (value.right + 10, value.bottom - caption.get_height() - 6))
+        y = draw_paragraph(surface, _ABOUT, (_X, value.bottom + 12), _RIGHT - _X) + 16
+        if self._all_done:
+            draw_button(surface, self._continue_rect().topleft, "Dalej", "primary", keycap="Enter")
         else:
-            foot = get_font(13).render(
-                "Zagraj w brakujące gry, a lista zaktualizuje się.", True, _DIM
-            )
-            surface.blit(foot, (_W // 2 - foot.get_width() // 2, _H - 40))
+            draw_paragraph(surface, _FOOTER, (_X, y), _RIGHT - _X, px=13, color=colors.TEXT_3)
 
     def is_done(self) -> bool:
         return self._done

@@ -71,11 +71,14 @@ def draw_round_bar(
     title: str,
     round_idx: int,
     total: int,
-    score: int,
+    score: int | None,
     *,
     finished: bool = False,
 ) -> None:
-    """Draw the bar for round *round_idx* (0-based) of *total*, or a finished session."""
+    """Draw the bar for round *round_idx* (0-based) of *total*, or a finished session.
+
+    A *score* of None draws no "Wynik" at all, for a game without a points total.
+    """
     pygame.draw.rect(surface, colors.CANVAS, (0, 0, _W, BAR_H))
     pygame.draw.line(surface, colors.LINE, (0, BAR_H - 1), (_W - 1, BAR_H - 1))
 
@@ -94,6 +97,8 @@ def draw_round_bar(
     rendered = title_font.render(fit_text(title_font, title, max_w), True, colors.TEXT)
     surface.blit(rendered, (_SIDE, (BAR_H - rendered.get_height()) // 2))
 
+    if score is None:
+        return
     font = get_font_px(_SCORE_PX)
     value = get_font_px(_SCORE_PX, "medium").render(f"{score} pkt", True, colors.TEXT)
     label = font.render("Wynik", True, colors.TEXT_2)

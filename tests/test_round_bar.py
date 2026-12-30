@@ -162,3 +162,17 @@ def test_option_draws_its_label_and_mark_inside() -> None:
     blit = next(b for b in canvas.blits if b.text == "Sport")
     assert rect.contains(pygame.Rect(blit.rect))
     assert draw_option(canvas, rect, "Nauka") is None
+
+
+def test_round_bar_without_a_score_draws_no_points() -> None:
+    canvas = _traced()
+    draw_round_bar(canvas, "Akt 2 / 5 · Model", 1, 5, None)
+    texts = [b.text for b in canvas.blits]
+    assert "Akt 2 / 5 · Model" in texts
+    assert not any("pkt" in t or "Wynik" in t for t in texts)
+
+
+def test_round_bar_with_a_score_is_unchanged() -> None:
+    canvas = _traced()
+    draw_round_bar(canvas, "Akt 1 / 3 · Kurator", 0, 3, 12)
+    assert "12 pkt" in [b.text for b in canvas.blits]

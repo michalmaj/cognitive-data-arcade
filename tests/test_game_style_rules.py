@@ -39,6 +39,12 @@ _POLISHED = (
     "emotion_classifier",
     "semantic_space",
     "topic_detective",
+    "social_network",
+    "misinformation",
+    "recommendation_bubble",
+    "bias_blind_spot",
+    "you_were_the_dataset",
+    "architects_trial",
 )
 # Shared screens under ui/ that have moved onto the shared look, by file name.
 _POLISHED_UI: tuple[str, ...] = (

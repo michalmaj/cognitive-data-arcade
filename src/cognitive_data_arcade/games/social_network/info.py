@@ -9,28 +9,30 @@ def get_game_info(strings: Strings) -> GameInfo:
         return GameInfo(
             title="Social Network Simulator",
             description_lines=[
-                "Zbuduj sieć węzłów i krawędzi, uruchom epidemię SIR.",
-                "Porównaj swoją sieć z auto-generowaną Random lub Scale-free.",
-                "Odkryj, dlaczego huby przyspieszają rozprzestrzenianie się.",
+                "Zbuduj własną sieć: dodawaj węzły i łącz je krawędziami.",
+                "„Losowa” i „Bezskalowa” tworzą obok sieć z tą samą liczbą węzłów.",
+                "Uruchom epidemię SIR od huba albo od peryferium i porównaj obie sieci.",
+                "Suwak ustawia prawdopodobieństwo zarażenia.",
             ],
             key_bindings=[
-                ("Klik lewy panel", "dodaj węzeł lub krawędź"),
-                ("Random/Scale-free", "generuj prawą sieć"),
-                ("Od huba/Od peryferium", "uruchom spread"),
+                ("LPM", "węzeł / połączenie"),
+                ("← →", "p zarażenia"),
+                ("Q", "zakończ"),
                 ("Esc", "pauza"),
             ],
         )
     return GameInfo(
         title="Social Network Simulator",
         description_lines=[
-            "Build a node/edge network and launch an SIR epidemic.",
-            "Compare your network with auto-generated Random or Scale-free.",
-            "Discover why hubs accelerate spread.",
+            "Build your own network: add nodes and connect them with edges.",
+            "“Losowa” (random) and “Bezskalowa” (scale-free) build a network of the same size.",
+            "Start an SIR epidemic from the hub or the periphery and compare both networks.",
+            "The slider sets the infection probability.",
         ],
         key_bindings=[
-            ("Click left panel", "add node or edge"),
-            ("Random/Scale-free", "generate right network"),
-            ("From hub/periphery", "start spread"),
+            ("LMB", "node / connection"),
+            ("← →", "infection p"),
+            ("Q", "finish"),
             ("Esc", "pause"),
         ],
     )

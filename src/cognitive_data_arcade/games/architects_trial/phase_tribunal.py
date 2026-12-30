@@ -1,33 +1,37 @@
-# src/cognitive_data_arcade/games/architects_trial/phase_tribunal.py
+"""Act 5: three judges question the design, then the committee's verdict."""
+
 from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    PURPLE as _PURPLE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.architects_trial.game_state import GameState, compute_verdict
+from cognitive_data_arcade.games.architects_trial.look import (
+    CARD_W,
+    CARD_X,
+    COL_W,
+    CRITERION_NAMES,
+    RIGHT,
+    SECTION_GAP,
+    X,
+    column_button_rect,
+    draw_act_bar,
+    draw_choice,
+    draw_column_button,
+    draw_criteria,
+    draw_verdict,
+    text,
+)
+from cognitive_data_arcade.ui.lab_panel import EYEBROW_GAP, draw_card, draw_key_value
+from cognitive_data_arcade.ui.round_bar import CARD, COLUMN, draw_paragraph
+from cognitive_data_arcade.ui.widgets import draw_callout, draw_eyebrow, draw_mini_bar
 
-_W, _H = 1024, 768
-_PANEL = (16, 20, 36)
-_CARD_BG = (22, 30, 50)
-_HOVER_BG = (45, 55, 90)
-
+# (criterion, judge)
 _JUDGES = [
-    ("fairness", "Rzecznik Równości", (239, 68, 68)),
-    ("compliance", "Prawnik EU AI Act", (96, 165, 250)),
-    ("effectiveness", "Dyrektor ds. Skuteczności", (34, 197, 94)),
+    ("fairness", "Rzecznik Równości"),
+    ("compliance", "Prawnik EU AI Act"),
+    ("effectiveness", "Dyrektor ds. Skuteczności"),
 ]
 
 _CHARGES = {
@@ -39,7 +43,7 @@ _CHARGES = {
     "compliance": [
         "Projekt nie spełnia wymagań EU AI Act dla systemów wysokiego ryzyka.",
         "Brak dokumentacji procesu decyzyjnego i audytu algorytmu.",
-        "System jest zgodny z regulacjami i posiada odpowiednia dokumentacje.",
+        "System jest zgodny z regulacjami i posiada odpowiednią dokumentację.",
     ],
     "effectiveness": [
         "System osiągnął skuteczność poniżej oczekiwań instytucji.",
@@ -50,14 +54,7 @@ _CHARGES = {
 
 _RESPONSES = {
     "defensive": "Decyzje były uzasadnione dostępnymi danymi i zasobami.",
-    "reflective": "Nie przewidziałem tych konsekwencji. To był błąd projektowy.",
-}
-
-_VERDICT_COLORS = {
-    "ZATWIERDZONY": (34, 197, 94),
-    "ZATWIERDZONY Z ZALECENIAMI": (167, 139, 250),
-    "ZAWIESZONY": (249, 115, 22),
-    "ODRZUCONY": (239, 68, 68),
+    "reflective": "Te konsekwencje mnie zaskoczyły. To był błąd projektowy.",
 }
 
 _VERDICT_COMMENTS = {
@@ -69,6 +66,25 @@ _VERDICT_COMMENTS = {
 
 _AHA = "Nie ma neutralnych decyzji projektowych. Każdy parametr to wybór polityczny."
 _AHA_DELAY = 1500
+
+_RULES = (
+    ("ODRZUCONY", "sprawiedliwość lub zgodność najwyżej 20"),
+    ("ZAWIESZONY", "któreś kryterium najwyżej 30"),
+    ("ZATWIERDZONY", "każde kryterium co najmniej 60"),
+    ("Z ZALECENIAMI", "wszystko pomiędzy"),
+)
+_ASKING = (
+    "Sędziowie pytają po kolei, od najsłabiej ocenionego kryterium. Odpowiedz klawiszem 1 "
+    "lub 2 albo kliknij odpowiedź."
+)
+_BUTTON = "Dalej"
+_RESPONSE_KEYS = {pygame.K_1: 0, pygame.K_2: 1, pygame.K_KP1: 0, pygame.K_KP2: 1}
+_ADVANCE_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
+_RESPONSE_TOP = CARD.y + 262  # fixed, so a click needs no draw first
+_RESPONSE_H = 56
+_RESPONSE_GAP = 12
+_SCORE_BAR_H = 8
+_CALLOUT_H = 64
 
 
 class PhaseTribunalScene(Scene):
@@ -84,53 +100,65 @@ class PhaseTribunalScene(Scene):
         self._judges = sorted(_JUDGES, key=lambda j: scores[j[0]])
         self._phase = "questioning"  # "questioning" | "verdict"
         self._judge_idx = 0
-        self._response_rects = [
-            pygame.Rect(_W // 2 + 20, 300, 360, 60),
-            pygame.Rect(_W // 2 + 20, 380, 360, 60),
-        ]
-        self._mouse_pos = (0, 0)
         self._verdict = compute_verdict(
             state.fairness_score, state.compliance_score, state.effectiveness_score
         )
         self._aha_t = 0.0
-        self._verdict_entered = False
 
-    def _current_judge(self):
+    def _current_judge(self) -> tuple[str, str]:
         return self._judges[self._judge_idx]
 
     def _charge_text(self) -> str:
-        criterion, _, _ = self._current_judge()
+        criterion, _ = self._current_judge()
         score = getattr(self._state, f"{criterion}_score")
         if score <= 30:
             return _CHARGES[criterion][0]
-        elif score <= 55:
+        if score <= 55:
             return _CHARGES[criterion][1]
         return _CHARGES[criterion][2]
 
+    @staticmethod
+    def _response_rect(i: int) -> pygame.Rect:
+        y = _RESPONSE_TOP + i * (_RESPONSE_H + _RESPONSE_GAP)
+        return pygame.Rect(CARD_X, y, CARD_W, _RESPONSE_H)
+
+    @staticmethod
+    def _button_rect() -> pygame.Rect:
+        return column_button_rect(_BUTTON)
+
+    def _verdict_ready(self) -> bool:
+        return self._aha_t >= _AHA_DELAY
+
     def handle_event(self, event: pygame.event.Event) -> None:
+        if self._done:
+            return
         if self._phase == "verdict":
-            if event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN) and self._aha_t >= _AHA_DELAY:
+            if not self._verdict_ready():
+                return
+            if (event.type == pygame.KEYDOWN and event.key in _ADVANCE_KEYS) or (
+                event.type == pygame.MOUSEBUTTONDOWN
+                and event.button == 1
+                and self._button_rect().collidepoint(event.pos)
+            ):
                 self._advance()
             return
-        if event.type == pygame.MOUSEMOTION:
-            self._mouse_pos = event.pos
-        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            for i, rect in enumerate(self._response_rects):
-                if rect.collidepoint(event.pos):
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            for i in range(len(_RESPONSES)):
+                if self._response_rect(i).collidepoint(event.pos):
                     self._respond(i)
-        elif event.type == pygame.KEYDOWN:
-            if event.key in (pygame.K_1,):
-                self._respond(0)
-            elif event.key in (pygame.K_2,):
-                self._respond(1)
+                    return
+        elif event.type == pygame.KEYDOWN and event.key in _RESPONSE_KEYS:
+            self._respond(_RESPONSE_KEYS[event.key])
 
     def _respond(self, idx: int) -> None:
-        keys = list(_RESPONSES.keys())
-        self._state.tribunal_response = keys[idx]
+        """Answer the current judge; the answers do not change the scores."""
+        if self._phase != "questioning":
+            return
+        self._state.tribunal_response = list(_RESPONSES)[idx]
         self._judge_idx += 1
         if self._judge_idx >= len(self._judges):
+            self._judge_idx = len(self._judges) - 1
             self._phase = "verdict"
-            self._verdict_entered = True
 
     def _advance(self) -> None:
         if self._done:
@@ -144,123 +172,59 @@ class PhaseTribunalScene(Scene):
         if self._phase == "verdict":
             self._aha_t += dt_ms
 
-    def _draw_questioning(self, surface: pygame.Surface) -> None:
-        criterion, judge_name, color = self._current_judge()
-        score = getattr(self._state, f"{criterion}_score")
-        step_s = get_font(13).render(
-            f"Sędzia {self._judge_idx + 1} / {len(self._judges)}", True, _DIM
-        )
-        surface.blit(step_s, (_W // 2 - step_s.get_width() // 2, 65))
-
-        left = pygame.Rect(40, 100, int(_W * 0.38), 320)
-        pygame.draw.rect(surface, _PANEL, left, border_radius=10)
-        pygame.draw.rect(surface, color, left, 2, border_radius=10)
-        name_s = get_font(16).render(judge_name, True, color)
-        surface.blit(name_s, (left.x + left.w // 2 - name_s.get_width() // 2, left.y + 20))
-        score_s = get_font(22).render(f"{score}/100", True, _WHITE)
-        surface.blit(score_s, (left.x + left.w // 2 - score_s.get_width() // 2, left.y + 60))
-        crit_s = get_font(11).render(criterion.upper(), True, color)
-        surface.blit(crit_s, (left.x + left.w // 2 - crit_s.get_width() // 2, left.y + 100))
-
-        charge = self._charge_text()
-        f12 = get_font(12)
-        words = charge.split()
-        line, cy = "", left.y + 140
-        for w in words:
-            cand = (line + " " + w).strip()
-            if f12.size(cand)[0] <= left.w - 24:
-                line = cand
-            else:
-                if line:
-                    ls = f12.render(line, True, _DIM)
-                    surface.blit(ls, (left.x + 12, cy))
-                    cy += 17
-                line = w
-        if line:
-            ls = f12.render(line, True, _DIM)
-            surface.blit(ls, (left.x + 12, cy))
-
-        right_label = get_font(14).render("Twoja odpowiedź:", True, _WHITE)
-        surface.blit(right_label, (_W // 2 + 20, 270))
-        response_texts = list(_RESPONSES.values())
-        for _i, (rect, text) in enumerate(zip(self._response_rects, response_texts)):
-            hovered = rect.collidepoint(self._mouse_pos)
-            bg = _HOVER_BG if hovered else _CARD_BG
-            border = _PURPLE if hovered else (50, 60, 90)
-            pygame.draw.rect(surface, bg, rect, border_radius=8)
-            pygame.draw.rect(surface, border, rect, 2, border_radius=8)
-            f12 = get_font(12)
-            words = text.split()
-            line, ty = "", rect.y + 8
-            for w in words:
-                cand = (line + " " + w).strip()
-                if f12.size(cand)[0] <= rect.w - 16:
-                    line = cand
-                else:
-                    if line:
-                        ls = f12.render(line, True, _WHITE)
-                        surface.blit(ls, (rect.x + 8, ty))
-                        ty += 15
-                    line = w
-            if line:
-                ls = f12.render(line, True, _WHITE)
-                surface.blit(ls, (rect.x + 8, ty))
-
-        hint = get_font(11).render("Kliknij odpowiedź lub 1 / 2", True, _DIM)
-        surface.blit(hint, (_W // 2 + 20, _H - 50))
-
-    def _draw_verdict(self, surface: pygame.Surface) -> None:
-        label_s = get_font(14).render("WERDYKT KOMISJI ETYCZNEJ", True, _DIM)
-        surface.blit(label_s, (_W // 2 - label_s.get_width() // 2, 75))
-
-        criteria = [
-            ("Fairness", self._state.fairness_score, (239, 68, 68)),
-            ("Compliance", self._state.compliance_score, (96, 165, 250)),
-            ("Skuteczność", self._state.effectiveness_score, (34, 197, 94)),
-        ]
-        bar_w, bar_h = 200, 18
-        bx = _W // 2 - (3 * bar_w + 2 * 30) // 2
-        by = 120
-        for i, (name, score, color) in enumerate(criteria):
-            x = bx + i * (bar_w + 30)
-            name_s = get_font(12).render(name, True, _DIM)
-            surface.blit(name_s, (x + bar_w // 2 - name_s.get_width() // 2, by))
-            bg_rect = pygame.Rect(x, by + 20, bar_w, bar_h)
-            pygame.draw.rect(surface, (30, 35, 55), bg_rect, border_radius=4)
-            fill_w = int(bar_w * score / 100)
-            if fill_w > 0:
-                pygame.draw.rect(
-                    surface, color, pygame.Rect(x, by + 20, fill_w, bar_h), border_radius=4
-                )
-            score_s = get_font(11).render(str(score), True, _WHITE)
-            surface.blit(score_s, (x + bar_w // 2 - score_s.get_width() // 2, by + 44))
-
-        verdict_color = _VERDICT_COLORS.get(self._verdict, _WHITE)
-        v_s = get_font(30).render(self._verdict, True, verdict_color)
-        surface.blit(v_s, (_W // 2 - v_s.get_width() // 2, 200))
-
-        comment = _VERDICT_COMMENTS.get(self._verdict, "")
-        c_s = get_font(14).render(comment, True, _DIM)
-        surface.blit(c_s, (_W // 2 - c_s.get_width() // 2, 250))
-
-        if self._aha_t >= _AHA_DELAY:
-            aha_box = pygame.Rect(100, 310, _W - 200, 60)
-            pygame.draw.rect(surface, (15, 18, 35), aha_box, border_radius=8)
-            pygame.draw.rect(surface, _PURPLE, aha_box, 1, border_radius=8)
-            aha_s = get_font(14).render(_AHA, True, _PURPLE)
-            surface.blit(aha_s, (_W // 2 - aha_s.get_width() // 2, 330))
-            hint = get_font(12).render("[Spacja] -- wyniki", True, _DIM)
-            surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 50))
-
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title_s = get_font(20).render("AKT 5 -- TRYBUNAŁ ETYCZNY", True, _DIM)
-        surface.blit(title_s, (_W // 2 - title_s.get_width() // 2, 14))
+        surface.fill(colors.CANVAS)
         if self._phase == "questioning":
+            draw_act_bar(surface, 5)
             self._draw_questioning(surface)
         else:
+            draw_act_bar(surface, 5, " — wynik")
             self._draw_verdict(surface)
+
+    def _draw_questioning(self, surface: pygame.Surface) -> None:
+        criterion, judge = self._current_judge()
+        score = getattr(self._state, f"{criterion}_score")
+        y = draw_card(surface, CARD, CRITERION_NAMES[criterion])
+        y = text(surface, (CARD_X, y), judge, 20, weight="semibold") + 8
+        y = draw_key_value(surface, (CARD_X, y), f"{score} / 100").bottom + 8
+        bar = pygame.Rect(CARD_X, y, CARD_W, _SCORE_BAR_H)
+        draw_mini_bar(surface, bar, score / 100, colors.ACCENT_LIGHT)
+        y = bar.bottom + 16
+        draw_paragraph(surface, self._charge_text(), (CARD_X, y), CARD_W, px=16)
+        draw_eyebrow(surface, (CARD_X, _RESPONSE_TOP - EYEBROW_GAP), "Twoja odpowiedź")
+        for i, response in enumerate(_RESPONSES.values()):
+            draw_choice(surface, self._response_rect(i), str(i + 1), response, "", selected=False)
+        self._draw_judges(surface)
+
+    def _draw_judges(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, COLUMN, "Trybunał")
+        n = len(self._judges)
+        y = draw_key_value(surface, (X, y), f"Sędzia {self._judge_idx + 1} / {n}").bottom + 12
+        y = draw_paragraph(surface, _ASKING, (X, y), COL_W) + SECTION_GAP
+        for i, (criterion, judge) in enumerate(self._judges):
+            if i < self._judge_idx:
+                color = colors.TEXT_2
+            elif i == self._judge_idx:
+                color = colors.TEXT
+            else:
+                color = colors.TEXT_3
+            draw_eyebrow(surface, (X, y), CRITERION_NAMES[criterion])
+            y = text(surface, (X, y + 18), judge, 15, color) + 12
+
+    def _draw_verdict(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, CARD, "Werdykt komisji etycznej")
+        y = draw_verdict(surface, (CARD_X, y), self._verdict, 28) + 8
+        comment = _VERDICT_COMMENTS.get(self._verdict, "")
+        y = draw_paragraph(surface, comment, (CARD_X, y), CARD_W, px=16) + SECTION_GAP
+        draw_eyebrow(surface, (CARD_X, y), "Kryteria")
+        y = draw_criteria(surface, CARD_X, CARD_X + CARD_W, y + EYEBROW_GAP, self._state)
+        if self._verdict_ready():
+            draw_callout(surface, pygame.Rect(CARD_X, y + 8, CARD_W, _CALLOUT_H), _AHA)
+        y = draw_card(surface, COLUMN, "Jak zapada werdykt")
+        for word, rule in _RULES:
+            draw_eyebrow(surface, (X, y), word)
+            y = draw_paragraph(surface, rule, (X, y + 18), RIGHT - X) + 12
+        draw_column_button(surface, _BUTTON, enabled=self._verdict_ready())
 
     def is_done(self) -> bool:
         return self._done

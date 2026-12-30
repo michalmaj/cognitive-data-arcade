@@ -331,16 +331,26 @@ def draw_segmented(
     segments: Sequence[pygame.Rect],
     labels: Sequence[str],
     active: int,
+    *,
+    enabled: bool = True,
 ) -> None:
-    """Draw segmented tabs from :func:`segmented_layout`; segment *active* is filled ACCENT."""
+    """Draw segmented tabs from :func:`segmented_layout`; segment *active* is filled ACCENT.
+
+    Disabled, the active segment is SURFACE_2 and every label TEXT_3.
+    """
     pygame.draw.rect(surface, colors.SURFACE, track, border_radius=_SEG_RADIUS)
     pygame.draw.rect(surface, colors.LINE, track, 1, border_radius=_SEG_RADIUS)
     for i, (rect, label) in enumerate(zip(segments, labels)):
         on = i == active
         if on:
-            pygame.draw.rect(surface, colors.ACCENT, rect, border_radius=_SEG_INNER_RADIUS)
+            fill = colors.ACCENT if enabled else colors.SURFACE_2
+            pygame.draw.rect(surface, fill, rect, border_radius=_SEG_INNER_RADIUS)
         font = get_font_px(SEGMENT_PX, "medium" if on else "regular")
-        text = font.render(label, True, colors.TEXT if on else colors.TEXT_2)
+        if not enabled:
+            color = colors.TEXT_3
+        else:
+            color = colors.TEXT if on else colors.TEXT_2
+        text = font.render(label, True, color)
         surface.blit(text, text.get_rect(center=rect.center))
 
 

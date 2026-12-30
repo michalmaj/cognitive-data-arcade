@@ -291,3 +291,14 @@ def test_draw_stars_outlines_the_rest() -> None:
     }
     assert colors.TEXT_3 in pixels and colors.PUZZLE not in pixels
     assert rect == pygame.Rect(10, 10, 3 * 16 + 2 * 4, 16)
+
+
+def test_draw_segmented_disabled_fills_no_segment_with_accent() -> None:
+    labels = ["Węzeł", "Krawędź"]
+    track, segs = segmented_layout(labels, (10, 5))
+    surface = pygame.Surface((400, 80))
+    surface.fill(colors.CANVAS)
+    draw_segmented(surface, track, segs, labels, 0, enabled=False)
+    probe = lambda seg: surface.get_at((seg.left + 4, seg.centery))[:3]  # noqa: E731
+    assert probe(segs[0]) != colors.ACCENT
+    assert probe(segs[0]) == colors.SURFACE_2

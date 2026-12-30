@@ -11,6 +11,7 @@ from tools.gallery import (
     _BATCH4_SLUGS,
     _BATCH5_SLUGS,
     _BATCH6_SLUGS,
+    _BATCH7_SLUGS,
     TextBlit,
     contrast_ratio,
     find_issues,
@@ -360,6 +361,40 @@ def test_batch1_gallery_entries_render(tmp_path) -> None:
 
 # Games already moved onto the shared look (batch 1): every frame is clean.
 _POLISHED_GAME_SCREENS = {
+    "social_network": ("sn-empty", "sn-built", "sn-epidemic", "sn-summary"),
+    "misinformation": (
+        "mi-spreader",
+        "mi-factchecker",
+        "mi-result-spreader",
+        "mi-result-factchecker",
+        "mi-session",
+    ),
+    "recommendation_bubble": ("rb-user", "rb-curator", "rb-algo", "rb-act-result", "rb-session"),
+    "bias_blind_spot": (
+        "bbs-applicant",
+        "bbs-applicant-result",
+        "bbs-engineer",
+        "bbs-engineer-result",
+        "bbs-regulator",
+        "bbs-regulator-chosen",
+        "bbs-session",
+    ),
+    "you_were_the_dataset": (
+        "ywtd-prereq-missing",
+        "ywtd-prereq-ready",
+        "ywtd-reveal",
+        "ywtd-profile",
+        "ywtd-connection",
+        "ywtd-result",
+    ),
+    "architects_trial": (
+        "at-domain",
+        "at-act",
+        "at-consequences",
+        "at-judge",
+        "at-verdict",
+        "at-session",
+    ),
     "feature_hunter": (
         "fh-phase-a",
         "fh-phase-b",
@@ -666,5 +701,12 @@ def test_batch5_gallery_entries_render(tmp_path) -> None:
 def test_batch6_gallery_entries_render(tmp_path) -> None:
     issues = render(tmp_path, "pl", only=list(_BATCH6_SLUGS))
     assert {k.split("/")[0] for k in issues} == set(_BATCH6_SLUGS)
+    errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
+    assert errors == []
+
+
+def test_batch7_gallery_entries_render(tmp_path) -> None:
+    issues = render(tmp_path, "pl", only=list(_BATCH7_SLUGS))
+    assert {k.split("/")[0] for k in issues} == set(_BATCH7_SLUGS)
     errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
     assert errors == []

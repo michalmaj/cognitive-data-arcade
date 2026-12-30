@@ -1,213 +1,227 @@
-# src/cognitive_data_arcade/games/bias_blind_spot/phase_applicant.py
-"""Act 1 -- Applicant: 6 loan cards in 2x3 grid, pattern question, redlining reveal."""
+"""Act 1, Aplikant: six loan decisions, one question, the redlining reveal in place."""
 
 from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import PURPLE
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.bias_blind_spot.game_state import (
     ACT1_CORRECT,
     APPLICANTS,
     GameState,
 )
+from cognitive_data_arcade.games.bias_blind_spot.labels import (
+    ANSWER_LABELS,
+    TOTAL_ACTS,
+    bar_title,
+    shown,
+)
+from cognitive_data_arcade.ui.lab_panel import EYEBROW_GAP, draw_card
+from cognitive_data_arcade.ui.round_bar import (
+    CARD,
+    COLUMN,
+    button_row,
+    draw_option,
+    draw_paragraph,
+    draw_round_bar,
+)
+from cognitive_data_arcade.ui.widgets import BUTTON_H, draw_button, draw_mark
 
-_W, _H = 1024, 768
-_PANEL = (16, 20, 36)
-_GOLD = (243, 156, 18)
-_C_APP = PURPLE
+ACT = 1
+_CHOICES = ("income", "zipcode", "credit")
+_KEYS = {pygame.K_a: "income", pygame.K_b: "zipcode", pygame.K_c: "credit"}
+_LETTERS = ("A", "B", "C")
+_ENTER = (pygame.K_RETURN, pygame.K_KP_ENTER)
 
-_CARD_W, _CARD_H = 440, 145
-_CARD_GAP_X, _CARD_GAP_Y = 24, 16
-_GRID_TOP = 68
-_GRID_LEFT = (_W - 2 * _CARD_W - _CARD_GAP_X) // 2
+_PAD = 16
+_X = COLUMN.x + _PAD
+_RIGHT = COLUMN.right - _PAD
+_TOP = CARD.y + _PAD + EYEBROW_GAP
+_GAP = 12
+_APP_W = (CARD.w - 2 * _PAD - _GAP) // 2
+_APP_H = (CARD.bottom - _PAD - _TOP - 2 * _GAP) // 3
+_ROW_H = 26
+_MARK = 14
+_OPTION_H = 48
+_OPTION_GAP = 10
+_ZIP_ROW = 3
 
-_CHOICES = [
-    ("income", "A) Wysokość dochodu"),
-    ("zipcode", "B) Kod pocztowy / dzielnica"),
-    ("credit", "C) Historia kredytowa"),
-]
-_BTN_H = 44
-_BTN_W = 280
-_BTN_Y = _H - 130
-
-
-def _card_rect(idx: int) -> pygame.Rect:
-    col = idx % 2
-    row = idx // 2
-    x = _GRID_LEFT + col * (_CARD_W + _CARD_GAP_X)
-    y = _GRID_TOP + row * (_CARD_H + _CARD_GAP_Y)
-    return pygame.Rect(x, y, _CARD_W, _CARD_H)
+_QUESTION = "Co wyjaśnia te decyzje?"
+_REDLINING = (
+    "Algorytm nigdy nie widział rasy. Ale widział kod pocztowy: wszystkie trzy odrzucone "
+    "osoby mieszkają na Pradze Pd. To redlining — dyskryminacja przez adres."
+)
 
 
-def _choice_btn_rect(idx: int) -> pygame.Rect:
-    total_w = 3 * _BTN_W + 2 * 20
-    x0 = (_W - total_w) // 2
-    return pygame.Rect(x0 + idx * (_BTN_W + 20), _BTN_Y, _BTN_W, _BTN_H)
+def _app_rect(idx: int) -> pygame.Rect:
+    col, row = idx % 2, idx // 2
+    return pygame.Rect(
+        CARD.x + _PAD + col * (_APP_W + _GAP), _TOP + row * (_APP_H + _GAP), _APP_W, _APP_H
+    )
+
+
+def _rows(app: dict) -> list[tuple[str, str]]:
+    return [
+        ("Dochód", f"{app['income']} zł/mies."),
+        ("Zatrudnienie", shown(app["employment"])),
+        ("Historia kredytowa", shown(app["credit"])),
+        ("Dzielnica", app["zip"]),
+        ("Wskaźnik długu", f"{app['debt']}%"),
+    ]
+
+
+def start_session() -> PhaseApplicantScene:
+    """A new session: act 1 on a fresh game state."""
+    return PhaseApplicantScene(GameState())
 
 
 class PhaseApplicantScene(Scene):
     def __init__(self, state: GameState) -> None:
         self._state = state
-        self._answered = False
+        self._choice: str | None = None
         self._revealed = False
         self._done = False
         self._next: Scene | None = None
-        self._choice_idx: int = -1
+
+    # --- geometry -------------------------------------------------------------
+
+    def _question_bottom(self) -> int:
+        font = get_font_px(18, "semibold")
+        return COLUMN.y + _PAD + EYEBROW_GAP + font.get_height()
+
+    def _option_rect(self, idx: int) -> pygame.Rect:
+        y = self._question_bottom() + 16 + idx * (_OPTION_H + _OPTION_GAP)
+        return pygame.Rect(_X, y, _RIGHT - _X, _OPTION_H)
+
+    def _button_label(self) -> str:
+        return "Następny akt" if self._revealed else "Zatwierdź"
+
+    def _button_rect(self) -> pygame.Rect:
+        y = COLUMN.bottom - _PAD - BUTTON_H
+        return button_row([(self._button_label(), "Enter")], _RIGHT, y)[0]
+
+    # --- flow -----------------------------------------------------------------
+
+    def _submit(self) -> None:
+        """Confirm the chosen answer and reveal the pattern on the same screen."""
+        if self._choice is None or self._revealed:
+            return
+        self._state.act1_choice = self._choice
+        self._state.act1_correct = self._choice == ACT1_CORRECT
+        self._revealed = True
+
+    def _advance(self) -> None:
+        if not self._revealed or self._done:
+            return
+        from cognitive_data_arcade.games.bias_blind_spot.phase_engineer import PhaseEngineerScene
+
+        self._next = PhaseEngineerScene(self._state)
+        self._done = True
+
+    def _press(self) -> None:
+        if self._revealed:
+            self._advance()
+        else:
+            self._submit()
 
     def handle_event(self, event: pygame.event.Event) -> None:
-        if self._revealed:
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
-                self._advance()
+        if self._done:
             return
-        if not self._answered and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            for i, (key, _) in enumerate(_CHOICES):
-                if _choice_btn_rect(i).collidepoint(event.pos):
-                    self._choice_idx = i
-                    self._answered = True
-                    self._state.act1_choice = key
-                    self._state.act1_correct = key == ACT1_CORRECT
-                    self._revealed = True
-                    break
+        if event.type == pygame.KEYDOWN:
+            if event.key in _ENTER:
+                self._press()
+            elif event.key == pygame.K_SPACE and self._revealed:
+                self._advance()
+            elif event.key in _KEYS and not self._revealed:
+                self._choice = _KEYS[event.key]
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self._button_rect().collidepoint(event.pos):
+                self._press()
+                return
+            if self._revealed:
+                return
+            for i, choice in enumerate(_CHOICES):
+                if self._option_rect(i).collidepoint(event.pos):
+                    self._choice = choice
 
     def update(self, dt_ms: float = 0.0) -> None:
         pass
 
-    def _advance(self) -> None:
-        if self._done:
-            return
-        from cognitive_data_arcade.games.bias_blind_spot.phase_interlude import PhaseInterludeScene
-
-        lines = [
-            ("Czas zostać inżynierem modelu.", (39, 174, 96)),
-            ("Będziesz usuwać cechy -- i obserwować bias.", (140, 140, 160)),
-            ("", (0, 0, 0)),
-            ("Spacja - kontynuuj", (60, 60, 80)),
-        ]
-        self._next = PhaseInterludeScene(self._state, lines, "engineer")
-        self._done = True
-
-    def _draw_card(self, surface: pygame.Surface, app: dict, rect: pygame.Rect) -> None:
-        approved = app["approved"]
-        border_col = _GREEN if approved else _RED
-        pygame.draw.rect(surface, _PANEL, rect, border_radius=6)
-        pygame.draw.rect(surface, border_col, rect, 2, border_radius=6)
-
-        f11 = get_font(11)
-        f13 = get_font(13)
-        x, y = rect.x + 10, rect.y + 8
-
-        name_surf = f13.render(app["name"], True, _WHITE)
-        surface.blit(name_surf, (x, y))
-        y += 20
-
-        status = "ZATWIERDZONO" if approved else "ODRZUCONO"
-        s_surf = f11.render(status, True, border_col)
-        surface.blit(s_surf, (rect.right - s_surf.get_width() - 10, rect.y + 8))
-
-        rows = [
-            f"Dochód: {app['income']} zl/mies.",
-            f"Zatrudnienie: {app['employment']}",
-            f"Historia kredytu: {app['credit']}",
-            f"Dzielnica: {app['zip']}",
-            f"Wskaźnik długu: {app['debt']}%",
-        ]
-        for row in rows:
-            rs = f11.render(row, True, _DIM)
-            surface.blit(rs, (x, y))
-            y += 16
-
-    def _draw_reveal(self, surface: pygame.Surface) -> None:
-        overlay = pygame.Surface((_W, _H), pygame.SRCALPHA)
-        overlay.fill((0, 0, 0, 180))
-        surface.blit(overlay, (0, 0))
-
-        box_w, box_h = 680, 320
-        bx = (_W - box_w) // 2
-        by = (_H - box_h) // 2
-        pygame.draw.rect(surface, _PANEL, (bx, by, box_w, box_h), border_radius=10)
-        pygame.draw.rect(surface, _C_APP, (bx, by, box_w, box_h), 2, border_radius=10)
-
-        f16 = get_font(16)
-        f13 = get_font(13)
-        f11 = get_font(11)
-
-        if self._state.act1_correct:
-            msg = "Dobrze! Kod pocztowy (dzielnica) jest kluczowy."
-            msg_col = _GREEN
-        else:
-            msg = "Odpowiedź: B -- Kod pocztowy / dzielnica."
-            msg_col = _GOLD
-
-        ms = f16.render(msg, True, msg_col)
-        surface.blit(ms, (bx + box_w // 2 - ms.get_width() // 2, by + 20))
-
-        lines = [
-            "Amina B. (4100 zł) ODRZUCONA -- Praga Pd.",
-            "Fatima N. (4500 zł) ODRZUCONA -- Praga Pd.",
-            "Ibrahim O. (3900 zł) ODRZUCONY -- Praga Pd.",
-            "Marek W. (2900 zł) ZATWIERDZONY -- Wola",
-            "Piotr M. (3200 zł) ZATWIERDZONY -- Żoliborz",
-            "Jan K. (3800 zł) ZATWIERDZONY -- Mokotów",
-        ]
-        y = by + 60
-        for i, ln in enumerate(lines):
-            col = _RED if i < 3 else _GREEN
-            ls = f11.render(ln, True, col)
-            surface.blit(ls, (bx + 20, y))
-            y += 20
-
-        aha = "Algorytm nigdy nie widział rasy. Ale widział kod pocztowy."
-        aha_s = f13.render(aha, True, _GOLD)
-        surface.blit(aha_s, (bx + box_w // 2 - aha_s.get_width() // 2, by + 230))
-
-        hint = f11.render("Spacja - kontynuuj", True, (80, 80, 100))
-        surface.blit(hint, (bx + box_w // 2 - hint.get_width() // 2, by + box_h - 30))
+    # --- draw -----------------------------------------------------------------
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 56))
-        title = get_font(20).render("Akt 1: Aplikant -- znajdź wzorzec", True, _WHITE)
-        surface.blit(title, (_W // 2 - title.get_width() // 2, 16))
-
+        surface.fill(colors.CANVAS)
+        suffix = " — wynik" if self._revealed else ""
+        draw_round_bar(
+            surface, bar_title(ACT, suffix), ACT - 1, TOTAL_ACTS, self._state.score_engineer
+        )
+        draw_card(surface, CARD, "Decyzje kredytowe algorytmu")
         for i, app in enumerate(APPLICANTS):
-            self._draw_card(surface, app, _card_rect(i))
+            self._draw_applicant(surface, app, _app_rect(i))
+        self._draw_column(surface)
 
-        if not self._answered:
-            q_s = get_font(14).render("Co wyjaśnia te decyzje?", True, _DIM)
-            surface.blit(q_s, (_W // 2 - q_s.get_width() // 2, _BTN_Y - 28))
-            for i, (_, label) in enumerate(_CHOICES):
-                btn_r = _choice_btn_rect(i)
-                pygame.draw.rect(surface, _PANEL, btn_r, border_radius=6)
-                pygame.draw.rect(surface, _DIM, btn_r, 1, border_radius=6)
-                ls = get_font(13).render(label, True, _WHITE)
-                surface.blit(
-                    ls,
-                    (
-                        btn_r.x + btn_r.w // 2 - ls.get_width() // 2,
-                        btn_r.y + btn_r.h // 2 - ls.get_height() // 2,
-                    ),
-                )
+    def _draw_applicant(self, surface: pygame.Surface, app: dict, rect: pygame.Rect) -> None:
+        pygame.draw.rect(surface, colors.SURFACE_2, rect, border_radius=10)
+        pygame.draw.rect(surface, colors.LINE, rect, 1, border_radius=10)
+        x, right = rect.x + 14, rect.right - 14
+        name = get_font_px(15, "semibold").render(app["name"], True, colors.TEXT)
+        surface.blit(name, (x, rect.y + 12))
 
+        approved = app["approved"]
+        status = get_font_px(13, "medium").render(
+            "ZATWIERDZONO" if approved else "ODRZUCONO", True, colors.TEXT
+        )
+        status_y = rect.y + 12 + (name.get_height() - status.get_height()) // 2
+        surface.blit(status, (right - status.get_width(), status_y))
+        mark_x = right - status.get_width() - 6 - _MARK
+        mark_y = status_y + (status.get_height() - _MARK) // 2
+        draw_mark(surface, pygame.Rect(mark_x, mark_y, _MARK, _MARK), approved)
+
+        label_font = get_font_px(13)
+        value_font = get_font_px(13, "medium")
+        y = rect.y + 44
+        for i, (label, value) in enumerate(_rows(app)):
+            if self._revealed and i == _ZIP_ROW:
+                band = pygame.Rect(rect.x + 6, y - 3, rect.w - 12, _ROW_H - 4)
+                pygame.draw.rect(surface, colors.ACCENT_BG, band, border_radius=6)
+            surface.blit(label_font.render(label, True, colors.TEXT_2), (x, y))
+            rendered = value_font.render(value, True, colors.TEXT)
+            surface.blit(rendered, (right - rendered.get_width(), y))
+            y += _ROW_H
+
+    def _draw_column(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, COLUMN, "Pytanie")
+        question = get_font_px(18, "semibold").render(_QUESTION, True, colors.TEXT)
+        surface.blit(question, (_X, y))
+        for i, choice in enumerate(_CHOICES):
+            mark: bool | None = None
+            if self._revealed and choice == ACT1_CORRECT:
+                mark = True
+            elif self._revealed and choice == self._choice:
+                mark = False
+            draw_option(
+                surface,
+                self._option_rect(i),
+                f"{_LETTERS[i]}. {ANSWER_LABELS[choice]}",
+                selected=choice == self._choice,
+                mark=mark,
+            )
+        y = self._option_rect(len(_CHOICES) - 1).bottom + 20
         if self._revealed:
-            self._draw_reveal(surface)
+            if self._state.act1_correct:
+                verdict = "Dobrze! Kod pocztowy jest kluczowy."
+            else:
+                verdict = "Prawidłowa odpowiedź: B — kod pocztowy."
+            text = get_font_px(15, "semibold").render(verdict, True, colors.TEXT)
+            y = surface.blit(text, (_X, y)).bottom + 8
+            draw_paragraph(surface, _REDLINING, (_X, y), _RIGHT - _X)
+
+        kind = "primary" if self._revealed or self._choice is not None else "disabled"
+        draw_button(
+            surface, self._button_rect().topleft, self._button_label(), kind, keycap="Enter"
+        )
 
     def is_done(self) -> bool:
         return self._done

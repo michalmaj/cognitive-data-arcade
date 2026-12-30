@@ -1,148 +1,196 @@
-# src/cognitive_data_arcade/games/you_were_the_dataset/phase_result.py
+"""Stage 4: the whole profile in one table, its synthesis and the takeaway."""
+
 from __future__ import annotations
+
+from collections.abc import Callable
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.scene import Scene
-from cognitive_data_arcade.games.you_were_the_dataset.game_state import GameState
+from cognitive_data_arcade.games.you_were_the_dataset.game_state import GameState, ProfileData
+from cognitive_data_arcade.games.you_were_the_dataset.look import decimal, draw_stage_bar
+from cognitive_data_arcade.games.you_were_the_dataset.phase_profile import signed_ms
+from cognitive_data_arcade.ui.lab_panel import EYEBROW_GAP, draw_card
+from cognitive_data_arcade.ui.round_bar import (
+    CARD,
+    COLUMN,
+    Column,
+    button_row,
+    draw_paragraph,
+    draw_table,
+)
+from cognitive_data_arcade.ui.widgets import BUTTON_H, draw_button, draw_eyebrow
 
-_W, _H = 1024, 768
-_PANEL = (16, 20, 36)
-_GOLD = (243, 156, 18)
+_AHA = (
+    "Grasz dwie role naraz: naukowca i uczestnika. Każde kliknięcie było danymi. "
+    "Dane to ślad Twojego zachowania."
+)
+_SOURCE = (
+    "Każdą liczbę policzono z plików CSV, które zapisały Twoje gry: Reaction Time Lab, "
+    "Stroop, Flanker, Go/No-Go i N-back."
+)
+_SYNTHETIC_NOTE = "Dane syntetyczne: to przykładowy profil, nie Twoje sesje."
+_NO_PROFILE = "Profil syntetyczny — zagraj własne sesje, żeby zobaczyć prawdziwe dane."
+# Enter finishes the session; Space does not, so the Space that passed the connection
+# cannot also end the session.
+_FINISH_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER)
 
-_AHA = [
-    "Byłeś jednocześnie naukowcem i uczestnikiem.",
-    "Każde kliknięcie było danymi.",
-    "Dane to ślad Twojego zachowania.",
-]
+_PAD = 16
+_CARD_X = CARD.x + _PAD
+_CARD_W = CARD.w - 2 * _PAD
+_X = COLUMN.x + _PAD
+_RIGHT = COLUMN.right - _PAD
+_W = _RIGHT - _X
+_BUTTON_GAP = 10
+_SECTION_GAP = 28
+_TEXT_PX = 16
+_COLUMNS = (Column("Miara", 400, "left"), Column("Wynik", _CARD_W - 400 - 16, "right"))
+
+
+def synthesis_for(p: ProfileData | None) -> str:
+    """One sentence that sums the profile up."""
+    if p is None:
+        return _NO_PROFILE
+    if p.rt_median_ms < 280 and p.nback_max_level >= 2:
+        return "Szybkość i skupienie — profil eksperta uwagi."
+    if p.gono_false_alarm_rate > 0.25:
+        return "Słaba inhibicja — impulsywność pod presją."
+    if p.stroop_effect_ms > 100:
+        return "Wysoki efekt Stroopa — wolna kontrola interferencji."
+    return "Zrównoważone zdolności poznawcze."
+
+
+def profile_rows(p: ProfileData) -> list[tuple[str, str]]:
+    """The five measures as (name, value) table rows."""
+    return [
+        ("Czas reakcji bazowy", f"{p.rt_median_ms:.0f} ms"),
+        ("Efekt Stroopa", signed_ms(p.stroop_effect_ms)),
+        ("Efekt Flankera", signed_ms(p.flanker_effect_ms)),
+        ("Inhibicja (odsetek fałszywych alarmów)", f"{decimal(p.gono_false_alarm_rate * 100)}%"),
+        ("Pamięć robocza (N-back)", f"N = {p.nback_max_level}"),
+    ]
 
 
 class PhaseResultScene(Scene):
-    def __init__(self, state: GameState) -> None:
+    def __init__(
+        self,
+        state: GameState,
+        pm=None,
+        strings=None,
+        restart: Callable[[], Scene] | None = None,
+    ) -> None:
         self._state = state
+        self._pm = pm
+        self._strings = strings
+        self._restart = restart  # the game's first phase, for "Zagraj ponownie"
         self._done = False
         self._next: Scene | None = None
-        self._btn_replay = pygame.Rect(_W // 2 - 210, _H - 70, 190, 44)
-        self._btn_menu = pygame.Rect(_W // 2 + 20, _H - 70, 190, 44)
+        self._synthesis = synthesis_for(state.profile)
 
-        # Synthesis sentence
-        p = getattr(state, "profile", None)
-        if p is not None:
-            if getattr(p, "rt_median_ms", 999) < 280 and getattr(p, "nback_max_level", 0) >= 2:
-                self._synthesis = "Szybki i skupiony -- profil eksperta uwagi."
-            elif getattr(p, "gono_false_alarm_rate", 0) > 0.25:
-                self._synthesis = "Słaba inhibicja -- impulsywność pod presja."
-            elif getattr(p, "stroop_effect_ms", 0) > 100:
-                self._synthesis = "Wysoki efekt Stroopa -- wolna kontrola interferencji."
-            else:
-                self._synthesis = "Zrównoważone zdolności poznawcze."
-        else:
-            self._synthesis = "Profil syntetyczny -- graj własne sesje dla prawdziwych danych."
+    def _button_rects(self) -> tuple[pygame.Rect, pygame.Rect]:
+        """ "Zagraj ponownie" above "Zakończ", at the bottom of the column."""
+        finish_y = COLUMN.bottom - _PAD - BUTTON_H
+        finish = button_row([("Zakończ", "Enter")], _RIGHT, finish_y)[0]
+        replay_y = finish_y - BUTTON_H - _BUTTON_GAP
+        replay = button_row([("Zagraj ponownie", None)], _RIGHT, replay_y)[0]
+        return replay, finish
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if self._done:
             return
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            if self._btn_replay.collidepoint(event.pos):
-                from cognitive_data_arcade.games.you_were_the_dataset.game import (
-                    YouWereTheDatasetScene,
-                )
+        if event.type == pygame.KEYDOWN and event.key in _FINISH_KEYS:
+            self._finish()
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            replay, finish = self._button_rects()
+            if finish.collidepoint(event.pos):
+                self._finish()
+            elif replay.collidepoint(event.pos):
+                self._replay()
 
-                # Replay: restart with same pm/strings stored in state
-                pm = getattr(self._state, "_pm", None)
-                strings = getattr(self._state, "_strings", None)
-                self._next = YouWereTheDatasetScene(pm, strings)
-                self._done = True
-            elif self._btn_menu.collidepoint(event.pos):
-                self._next = None
-                self._done = True
+    def _replay(self) -> None:
+        if self._restart is None:
+            return
+        self._next = self._restart()
+        self._done = True
+
+    def _finish(self) -> None:
+        """End the session: the shared summary with points and badges comes next."""
+        self._next = self._build_next_scene() if self._pm is not None else None
+        self._done = True
+
+    def _build_next_scene(self) -> Scene:
+        from cognitive_data_arcade.engine.badges import BadgeEngine, SessionResult
+        from cognitive_data_arcade.ui.session_summary import SessionSummaryScene
+
+        p = self._state.profile
+        if p is None:
+            ap = 50
+        elif p.is_synthetic:
+            ap = 75
+        else:
+            ap = 100
+        session = SessionResult(
+            task_name="you_were_the_dataset",
+            participant_id=self._pm.load().device_uuid,
+            session_id="ytd_session",
+            total_trials=5,
+            correct_trials=5 if p is not None else 0,
+            avg_reaction_time_ms=p.rt_median_ms if p is not None else 0.0,
+            min_reaction_time_ms=0.0,
+            max_reaction_time_ms=0.0,
+            arcade_points_earned=ap,
+            science_points_earned=0,
+        )
+        profile_before = self._pm.load()
+        new_badge_ids = BadgeEngine().evaluate(session, profile_before)
+        self._pm.add_ap(ap)
+        for bid in new_badge_ids:
+            self._pm.award_badge(bid)
+        return SessionSummaryScene(
+            session=session,
+            new_badge_ids=new_badge_ids,
+            profile_before=profile_before,
+            profile_after=self._pm.load(),
+            strings=self._strings,
+            profile_manager=self._pm,
+        )
 
     def update(self, dt_ms: float = 0.0) -> None:
         pass
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 60))
+        surface.fill(colors.CANVAS)
+        draw_stage_bar(surface, 4)
+        self._draw_card(surface)
+        self._draw_column(surface)
 
-        # Title
-        title = get_font(26).render("Kognitywny Profil Ukończony", True, _WHITE)
-        surface.blit(title, (_W // 2 - title.get_width() // 2, 14))
-
-        # 3 gold stars
-        for i in range(3):
-            cx = _W // 2 - 36 + i * 36
-            pygame.draw.circle(surface, _GOLD, (cx, 95), 12)
-
-        # Compact metric table
+    def _draw_card(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, CARD, "Twój kognitywny profil")
         p = self._state.profile
         if p is not None:
-            rows = [
-                ("Czas reakcji bazowy", f"{p.rt_median_ms:.0f} ms"),
-                ("Efekt Stroopa", f"+{p.stroop_effect_ms:.0f} ms"),
-                ("Efekt Flankera", f"+{p.flanker_effect_ms:.0f} ms"),
-                ("Inhibicja (FA rate)", f"{p.gono_false_alarm_rate * 100:.1f}%"),
-                ("Pamięć robocza", f"N = {p.nback_max_level}"),
-            ]
-            row_h = 36
-            table_top = 130
-            for i, (label, val) in enumerate(rows):
-                y = table_top + i * row_h
-                bg = (14, 18, 32) if i % 2 == 0 else (18, 24, 40)
-                pygame.draw.rect(surface, bg, (_W // 2 - 300, y, 600, row_h - 2))
-                lbl_surf = get_font(15).render(label, True, _DIM)
-                val_surf = get_font(15).render(val, True, _WHITE)
-                surface.blit(lbl_surf, (_W // 2 - 290, y + 9))
-                surface.blit(val_surf, (_W // 2 + 290 - val_surf.get_width(), y + 9))
-
+            y = draw_table(surface, (_CARD_X, y), _COLUMNS, profile_rows(p)).bottom + 12
             if p.is_synthetic:
-                tag = get_font(12).render("[dane syntetyczne]", True, (60, 60, 80))
-                surface.blit(
-                    tag, (_W // 2 - tag.get_width() // 2, table_top + len(rows) * row_h + 4)
+                y = draw_paragraph(
+                    surface, _SYNTHETIC_NOTE, (_CARD_X, y), _CARD_W, px=13, color=colors.TEXT_3
                 )
-
-        # AHA lines
-        aha_y = 330
-        for line in _AHA:
-            surf = get_font(15).render(line, True, _DIM)
-            surface.blit(surf, (_W // 2 - surf.get_width() // 2, aha_y))
-            aha_y += 26
-
-        # Synthesis sentence
-        syn_surf = get_font(15).render(self._synthesis, True, _GOLD)
-        surface.blit(syn_surf, (_W // 2 - syn_surf.get_width() // 2, aha_y + 8))
-
-        # Buttons
-        pygame.draw.rect(surface, _PANEL, self._btn_replay, border_radius=8)
-        pygame.draw.rect(surface, _WHITE, self._btn_replay, 1, border_radius=8)
-        r_txt = get_font(17).render("Zagraj ponownie", True, _WHITE)
-        surface.blit(
-            r_txt,
-            (
-                self._btn_replay.x + (self._btn_replay.w - r_txt.get_width()) // 2,
-                self._btn_replay.y + (self._btn_replay.h - r_txt.get_height()) // 2,
-            ),
+        else:
+            y = draw_paragraph(surface, _NO_PROFILE, (_CARD_X, y), _CARD_W, px=_TEXT_PX)
+        y += _SECTION_GAP
+        draw_eyebrow(surface, (_CARD_X, y), "Wniosek")
+        draw_paragraph(
+            surface, _AHA, (_CARD_X, y + EYEBROW_GAP), _CARD_W, px=_TEXT_PX, color=colors.TEXT
         )
 
-        pygame.draw.rect(surface, _PANEL, self._btn_menu, border_radius=8)
-        pygame.draw.rect(surface, _WHITE, self._btn_menu, 1, border_radius=8)
-        m_txt = get_font(17).render("Menu", True, _WHITE)
-        surface.blit(
-            m_txt,
-            (
-                self._btn_menu.x + (self._btn_menu.w - m_txt.get_width()) // 2,
-                self._btn_menu.y + (self._btn_menu.h - m_txt.get_height()) // 2,
-            ),
-        )
+    def _draw_column(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, COLUMN, "Synteza")
+        y = draw_paragraph(surface, self._synthesis, (_X, y), _W, px=_TEXT_PX, color=colors.TEXT)
+        y += _SECTION_GAP
+        draw_eyebrow(surface, (_X, y), "Skąd te liczby")
+        draw_paragraph(surface, _SOURCE, (_X, y + EYEBROW_GAP), _W)
+        replay, finish = self._button_rects()
+        draw_button(surface, replay.topleft, "Zagraj ponownie", "secondary")
+        draw_button(surface, finish.topleft, "Zakończ", "primary", keycap="Enter")
 
     def is_done(self) -> bool:
         return self._done

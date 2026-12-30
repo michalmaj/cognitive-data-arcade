@@ -1,4 +1,3 @@
-# src/cognitive_data_arcade/games/bias_blind_spot/info.py
 from __future__ import annotations
 
 from cognitive_data_arcade.engine.i18n import Strings
@@ -10,26 +9,33 @@ def get_game_info(strings: Strings) -> GameInfo:
         return GameInfo(
             title="Bias Blind Spot",
             description_lines=[
-                "Akt 1: Analizuj decyzje algorytmu kredytowego.",
-                "Akt 2: Usuwaj cechy -- obserwuj bias i dokładność.",
-                "Akt 3: Wybierz kryterium sprawiedliwości.",
+                "Algorytm ocenia wnioski kredytowe. Czy jest sprawiedliwy? Trzy role:",
+                "Aplikant: przejrzyj sześć decyzji i wskaż, co je wyjaśnia (A / B / C).",
+                "Inżynier: w trzech rundach usuwaj cechy modelu i obserwuj bias oraz dokładność.",
+                "Wynik inżyniera łączy spadek biasu i zachowaną dokładność (0–100).",
+                "Regulator: wybierz kryterium sprawiedliwości (1 / 2 / 3) i zobacz, "
+                "co ono kosztuje.",
             ],
             key_bindings=[
-                ("Klik na karty/panele", "wybór"),
-                ("Spacja", "przejdź dalej"),
+                ("A / B / C", "odpowiedź aplikanta"),
+                ("1 / 2 / 3", "kryterium regulatora"),
+                ("Enter", "zatwierdź / trenuj / dalej"),
                 ("Esc", "pauza"),
             ],
         )
     return GameInfo(
         title="Bias Blind Spot",
         description_lines=[
-            "Act 1: Analyse credit algorithm decisions.",
-            "Act 2: Remove features -- watch bias and accuracy.",
-            "Act 3: Choose a fairness criterion.",
+            "An algorithm scores loan applications. Is it fair? Three roles:",
+            "Applicant: look at six decisions and pick what explains them (A / B / C).",
+            "Engineer: over three rounds, remove model features and watch bias and accuracy.",
+            "The engineer score combines the bias drop and the accuracy kept (0–100).",
+            "Regulator: choose a fairness criterion (1 / 2 / 3) and see what it costs.",
         ],
         key_bindings=[
-            ("Click cards/panels", "choose"),
-            ("Space", "advance"),
+            ("A / B / C", "applicant's answer"),
+            ("1 / 2 / 3", "regulator's criterion"),
+            ("Enter", "confirm / train / next"),
             ("Esc", "pause"),
         ],
     )

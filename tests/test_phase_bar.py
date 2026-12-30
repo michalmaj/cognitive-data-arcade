@@ -69,3 +69,18 @@ def test_draw_marks_the_active_tab() -> None:
 
 def test_summary_lines() -> None:
     assert summary_lines(125_000, 2) == ["Czas sesji: 2 min 5 s", "Odwiedzone fazy: 2 / 3"]
+
+
+def test_title_bar_draws_title_and_finish_hint() -> None:
+    from cognitive_data_arcade.ui.phase_bar import draw_title_bar, title_finish_at
+    from tools.gallery import CANVAS_SIZE, TracingCanvas, _patched
+
+    with _patched():
+        canvas = TracingCanvas(CANVAS_SIZE)
+        rect = draw_title_bar(canvas, "Social Network Simulator")
+    texts = [b.text for b in canvas.blits]
+    assert "Social Network Simulator" in texts
+    assert "zakończ" in texts
+    assert rect.bottom <= BAR_H
+    assert title_finish_at(rect.center)
+    assert not title_finish_at((10, 10))
