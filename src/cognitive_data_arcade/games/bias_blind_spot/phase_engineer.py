@@ -5,7 +5,7 @@ from __future__ import annotations
 import pygame
 
 from cognitive_data_arcade.engine import colors
-from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.bias_blind_spot.game_state import (
     FEATURES,
@@ -72,6 +72,19 @@ _TABLE = (
     Column("Bias gap", 88, "right"),
     Column("Dokładność", 96, "right"),
 )
+
+
+def _name_lines(names: list[str], font: pygame.font.Font, width: int) -> list[str]:
+    """*names* joined with ", " into lines no wider than *width*; "—" when there are none."""
+    lines: list[str] = []
+    for name in names:
+        if lines and font.size(f"{lines[-1]}, {name}")[0] <= width:
+            lines[-1] = f"{lines[-1]}, {name}"
+        else:
+            if lines:
+                lines[-1] += ","
+            lines.append(name)
+    return lines or ["—"]
 
 
 def _row_rect(idx: int) -> pygame.Rect:
@@ -275,8 +288,9 @@ class PhaseEngineerScene(Scene):
             zip(self._state.bias_rounds, self._state.accuracy_rounds, strict=False)
         ):
             names = self._round_removed[i] if i < len(self._round_removed) else []
-            removed = ", ".join(FEATURE_LABELS[f] for f in names) or "—"
-            rows.append((str(i + 1), fit_text(font, removed, width), f"{bias:.0f} pp", _pct(acc)))
+            first, *rest = _name_lines([FEATURE_LABELS[f] for f in names], font, width)
+            rows.append((str(i + 1), first, f"{bias:.0f} pp", _pct(acc)))
+            rows.extend(("", line, "", "") for line in rest)  # the names that did not fit
         return rows
 
     def _draw_rounds_card(self, surface: pygame.Surface) -> None:

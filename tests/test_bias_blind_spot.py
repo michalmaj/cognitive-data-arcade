@@ -642,3 +642,16 @@ def test_info_names_enter():
     from cognitive_data_arcade.games.bias_blind_spot.info import get_game_info
 
     assert "Enter" in [k for k, _ in get_game_info(PL).key_bindings]
+
+
+def test_engineer_round_table_wraps_long_removals():
+    scene = _engineer()
+    scene._selected = {"employment", "credit_history", "zip_code"}
+    for _ in range(3):
+        scene._do_train()
+        scene._next_round_or_finish()
+    texts = _texts(scene)
+    assert not any(t.endswith("…") for t in texts), texts
+    joined = " ".join(texts)
+    for label in ("Zatrudnienie", "Historia kredytowa", "Kod pocztowy"):
+        assert label in joined
