@@ -735,6 +735,55 @@ _GOALS: dict[int, tuple[tuple[str, str, str], tuple[str, str, str]]] = {
             "See how a single outlier can shift the whole line",
         ),
     ),
+    # ── Module 4 ──
+    17: (
+        (
+            "Odróżniać cechy przydatne dla modelu od cech, które są tylko szumem",
+            "Oceniać cechę po trendzie na wykresie punktowym i po wartości r",
+            "Rozumieć, dlaczego więcej cech nie zawsze daje lepszy model",
+        ),
+        (
+            "Tell features that help a model from features that are just noise",
+            "Judge a feature by the trend on its scatter plot and its r value",
+            "Understand why more features do not always make a better model",
+        ),
+    ),
+    18: (
+        (
+            "Rozumieć, czym jest klasyfikator i jego granica decyzyjna",
+            "Porównywać regresję logistyczną, KNN i drzewo decyzyjne",
+            "Rozpoznawać, kiedy prosta linia nie wystarcza do rozdzielenia klas",
+        ),
+        (
+            "Understand what a classifier and its decision boundary are",
+            "Compare logistic regression, KNN and a decision tree",
+            "Recognise when a straight line cannot separate the classes",
+        ),
+    ),
+    19: (
+        (
+            "Rozpoznawać przeuczenie: model zapamiętuje dane, zamiast się uczyć",
+            "Porównywać dokładność na treningu i teście, by ocenić generalizację",
+            "Dobierać złożoność modelu (k w KNN) tak, by działał na nowych danych",
+        ),
+        (
+            "Recognise overfitting: a model that memorises instead of learning",
+            "Compare training and test accuracy to judge generalisation",
+            "Choose model complexity (k in KNN) so it works on new data",
+        ),
+    ),
+    20: (
+        (
+            "Rozumieć, czym jest anomalia i dlaczego bywa błędem albo odkryciem",
+            "Znać proste reguły wykrywania anomalii, np. 3σ od średniej",
+            "Wyszukiwać nietypowe punkty, pamiętając o koszcie fałszywych alarmów",
+        ),
+        (
+            "Understand what an anomaly is and why it can be an error or a discovery",
+            "Know simple anomaly rules, such as 3σ from the mean",
+            "Find odd points and weigh hits against false alarms",
+        ),
+    ),
 }
 
 
