@@ -2106,7 +2106,6 @@ def _batch7_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
             if ready:
                 scene._statuses = dict.fromkeys(scene._statuses, True)
                 scene._all_done = True
-                scene._continue_rect = pygame.Rect(1024 // 2 - 130, 768 - 90, 260, 50)
             return scene
 
         return make

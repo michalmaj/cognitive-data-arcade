@@ -1,64 +1,53 @@
-# src/cognitive_data_arcade/games/you_were_the_dataset/phase_connection.py
+"""Stage 3: where the knowledge comes from, three timed blocks, then "Dalej"."""
+
 from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    PURPLE as _PURPLE,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.you_were_the_dataset.game_state import GameState
+from cognitive_data_arcade.games.you_were_the_dataset.look import STAGE, draw_stage_bar
+from cognitive_data_arcade.games.you_were_the_dataset.phase_reveal import dalej_rect
+from cognitive_data_arcade.ui.lab_panel import draw_card
+from cognitive_data_arcade.ui.widgets import draw_button
 
-_W, _H = 1024, 768
-
-# (lines_list, t_start_ms)
-_CARDS = [
+# (lines, t_start_ms): the first line of a block is its head
+_BLOCKS: tuple[tuple[tuple[str, ...], int], ...] = (
     (
-        [
+        (
             "Skąd pochodzi ta wiedza?",
-            "",
-            "Każde kliknięcie Spacji",
-            "→ plik CSV → obliczenie → ten wynik.",
-        ],
+            "Każde kliknięcie Spacji → plik CSV → obliczenie → ten wynik.",
+        ),
         0,
     ),
     (
-        [
-            "Byłeś jednocześnie:",
-            "",
-            "  naukowcem -- kto zbiera dane",
-            "  i uczestnikiem -- kto je generuje.",
-        ],
+        (
+            "Grasz dwie role naraz:",
+            "naukowca — kto zbiera dane,",
+            "i uczestnika — kto je generuje.",
+        ),
         3000,
     ),
     (
-        [
+        (
             "Dane to nie liczby.",
-            "",
             "Dane to ślad zachowania.",
             "Twojego zachowania.",
-            "",
-            "Teraz wiesz skąd AI wie",
+            "Teraz wiesz, skąd AI wie,",
             "co wiesz, czego chcesz, kim jesteś.",
-        ],
+        ),
         6000,
     ),
-]
-_ADVANCE_AFTER = 6000  # allow SPACE-to-advance only after all cards visible
-
-# Lines that get purple/white highlight (by card index, line index)
-_HIGHLIGHT_WHITE = {(0, 0), (1, 0), (2, 0)}  # first line of each card
-_HIGHLIGHT_PURPLE = {(2, 3), (2, 6)}  # "Twojego zachowania." and "kim jestes."
+)
+_ACCENT_LINES = {"Twojego zachowania.", "co wiesz, czego chcesz, kim jesteś."}
+_ADVANCE_AFTER = 6000  # every block on screen before a key or click passes
+_ADVANCE_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
+_TOP = STAGE.y + 72
+_HEAD_GAP = 12
+_LINE_GAP = 6
+_BLOCK_GAP = 32
 
 
 class PhaseConnectionScene(Scene):
@@ -69,18 +58,16 @@ class PhaseConnectionScene(Scene):
         self._next: Scene | None = None
 
     def handle_event(self, event: pygame.event.Event) -> None:
-        if self._done:
+        if self._done or self._t < _ADVANCE_AFTER:
             return
-        if (
-            event.type == pygame.KEYDOWN
-            and event.key == pygame.K_SPACE
-            and self._t >= _ADVANCE_AFTER
-        ) or (
-            event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self._t >= _ADVANCE_AFTER
+        if (event.type == pygame.KEYDOWN and event.key in _ADVANCE_KEYS) or (
+            event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
         ):
             self._advance()
 
     def _advance(self) -> None:
+        if self._done:
+            return
         from cognitive_data_arcade.games.you_were_the_dataset.phase_result import PhaseResultScene
 
         self._next = PhaseResultScene(self._state)
@@ -90,33 +77,27 @@ class PhaseConnectionScene(Scene):
         self._t += dt_ms
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        y_base = 140
-        for card_idx, (lines, t_start) in enumerate(_CARDS):
+        surface.fill(colors.CANVAS)
+        draw_stage_bar(surface, 3)
+        draw_card(surface, STAGE, "Skąd ta wiedza")
+        head_font = get_font_px(20, "semibold")
+        line_font = get_font_px(16)
+        y = _TOP
+        for lines, t_start in _BLOCKS:
             if self._t < t_start:
                 break
-            for line_idx, line in enumerate(lines):
-                if not line:
-                    y_base += 18
-                    continue
-                key = (card_idx, line_idx)
-                if key in _HIGHLIGHT_PURPLE:
-                    color = _PURPLE
-                    font_size = 20
-                elif key in _HIGHLIGHT_WHITE:
-                    color = _WHITE
-                    font_size = 20
-                else:
-                    color = _DIM
-                    font_size = 16
-                surf = get_font(font_size).render(line, True, color)
-                surface.blit(surf, (_W // 2 - surf.get_width() // 2, y_base))
-                y_base += font_size + 8
-            y_base += 24
-
+            head, *rest = lines
+            y = self._centred(surface, head_font.render(head, True, colors.TEXT), y) + _HEAD_GAP
+            for line in rest:
+                color = colors.ACCENT_LIGHT if line in _ACCENT_LINES else colors.TEXT_2
+                y = self._centred(surface, line_font.render(line, True, color), y) + _LINE_GAP
+            y += _BLOCK_GAP
         if self._t >= _ADVANCE_AFTER:
-            hint = get_font(14).render("[Spacja]", True, _DIM)
-            surface.blit(hint, (_W // 2 - hint.get_width() // 2, _H - 50))
+            draw_button(surface, dalej_rect().topleft, "Dalej", "primary", keycap="Enter")
+
+    @staticmethod
+    def _centred(surface: pygame.Surface, rendered: pygame.Surface, y: int) -> int:
+        return surface.blit(rendered, (STAGE.centerx - rendered.get_width() // 2, y)).bottom
 
     def is_done(self) -> bool:
         return self._done

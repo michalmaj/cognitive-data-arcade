@@ -379,6 +379,14 @@ _POLISHED_GAME_SCREENS = {
         "bbs-regulator-chosen",
         "bbs-session",
     ),
+    "you_were_the_dataset": (
+        "ywtd-prereq-missing",
+        "ywtd-prereq-ready",
+        "ywtd-reveal",
+        "ywtd-profile",
+        "ywtd-connection",
+        "ywtd-result",
+    ),
     "feature_hunter": (
         "fh-phase-a",
         "fh-phase-b",
