@@ -5,13 +5,14 @@ from pathlib import Path
 
 import pygame
 
-from cognitive_data_arcade.data.lesson_catalogue import lesson_by_num, lesson_label
+from cognitive_data_arcade.data.lesson_catalogue import Lesson, lesson_by_num, lesson_label
 from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.badges import SessionResult
 from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.i18n import Strings, level_title
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.profile.manager import Profile, ProfileManager
+from cognitive_data_arcade.ui.learning_goals import draw_goals
 from cognitive_data_arcade.ui.widgets import (
     CHIP_H,
     KeyItem,
@@ -24,6 +25,7 @@ _TILE_W, _TILE_H, _TILE_GAP, _TILE_Y = 240, 100, 20, 164
 _TILE_RADIUS = 12
 _FOOTER_Y = 740
 _BANNER_RADIUS = 9
+_GOALS_GAP = 28  # above the learning goals self-check
 
 # Maps SessionResult.task_name → lesson number for completion tracking.
 # L03 (event_log_detective) is handled separately in EventLogLevelScene.
@@ -114,6 +116,7 @@ class SessionSummaryScene(Scene):
         self._csv_path = csv_path
         self._analysis_factory = analysis_factory
         self._go_to_analysis = False
+        self._goals_rect: pygame.Rect | None = None
         lesson_num = _TASK_LESSON_MAP.get(session.task_name)
         if lesson_num is not None:
             profile_manager.complete_lesson(lesson_num)
@@ -180,13 +183,16 @@ class SessionSummaryScene(Scene):
 
         return ReflectionScene(reflection, self._strings, back_scene=back)
 
-    def _eyebrow_text(self) -> str | None:
+    def _lesson(self) -> Lesson | None:
+        """The lesson this session's game belongs to, or None for an unknown task."""
         task = self._session.task_name
-        num = _TASK_LESSON_MAP.get(task, _TITLE_ONLY_TASKS.get(task))
-        lesson = lesson_by_num(num)
-        if num is None or lesson is None:
+        return lesson_by_num(_TASK_LESSON_MAP.get(task, _TITLE_ONLY_TASKS.get(task)))
+
+    def _eyebrow_text(self) -> str | None:
+        lesson = self._lesson()
+        if lesson is None:
             return None
-        return f"{self._strings.menu_lesson_prefix} {lesson_label(num)} · {lesson.name}"
+        return f"{self._strings.menu_lesson_prefix} {lesson_label(lesson.num)} · {lesson.name}"
 
     def _avg_rt_text(self) -> str:
         avg = self._session.avg_reaction_time_ms
@@ -262,8 +268,10 @@ class SessionSummaryScene(Scene):
         after_total = self._profile_after.arcade_points + self._profile_after.science_points
         before_lvl = level_title(before_total, self._strings)
         after_lvl = level_title(after_total, self._strings)
+        content_bottom = section_y + CHIP_H
         if before_lvl != after_lvl:
             banner = pygame.Rect(100, section_y + CHIP_H + 24, w - 200, 44)
+            content_bottom = banner.bottom
             pygame.draw.rect(surface, colors.ACCENT_BG, banner, border_radius=_BANNER_RADIUS)
             pygame.draw.rect(surface, colors.ACCENT_BORDER, banner, 1, border_radius=_BANNER_RADIUS)
             level_up = f"★  {self._strings.label_level_up}  {before_lvl} → {after_lvl}"
@@ -272,4 +280,15 @@ class SessionSummaryScene(Scene):
                 lvl, (banner.centerx - lvl.get_width() // 2, banner.centery - lvl.get_height() // 2)
             )
 
+        self._goals_rect = self._draw_goals(surface, (x0, content_bottom + _GOALS_GAP), w - 2 * x0)
         draw_key_hints(surface, (cx, _FOOTER_Y), self._footer_items())
+
+    def _draw_goals(
+        self, surface: pygame.Surface, pos: tuple[int, int], width: int
+    ) -> pygame.Rect | None:
+        """The lesson's goals as a self-check, or None when the lesson is unknown."""
+        lesson = self._lesson()
+        goals = lesson.goals(self._strings.language) if lesson is not None else ()
+        if not goals:
+            return None
+        return draw_goals(surface, pos, width, self._strings.goals_check_heading, goals)
