@@ -360,3 +360,27 @@ def test_lesson_27_task_names_the_new_buttons():
     tasks = " ".join(CONTENT["pl"]["tasks"])
     assert "Wygeneruj sieć losową i bezskalową" in tasks
     assert "Random i Scale-free" not in tasks
+
+
+def test_build_tools_are_disabled_during_the_epidemic(monkeypatch):
+    from cognitive_data_arcade.games.social_network import game as sn
+
+    s = _built()
+    assert "kliknij w sieci, aby dodać węzeł" in _texts(s)
+    s.handle_event(_click(s._btn_hub.center))
+    calls = []
+    monkeypatch.setattr(sn, "draw_segmented", lambda *a, **k: calls.append(k))
+    texts = _texts(s)
+    assert "kliknij w sieci, aby dodać węzeł" not in texts
+    assert calls == [{"enabled": False}]
+
+
+def test_summary_maximum_covers_the_whole_session():
+    s = _built()
+    s.handle_event(_click(s._btn_hub.center))
+    for _ in range(3):
+        s.handle_event(_click(s._btn_step.center))
+    peak = s._max_i_left
+    assert peak > 0
+    s.handle_event(_click(s._btn_reset_spread.center))
+    assert f"Maks. zarażonych (Twoja sieć): {peak:.0f}%" in s._summary_lines()

@@ -128,6 +128,7 @@ class SocialNetworkScene(Scene):
         self._step_count: int = 0
         self._sir_steps_run: int = 0
         self._max_i_left: float = 0.0
+        self._session_max_i: float = 0.0  # the summary's peak, over every run this session
         self._max_i_right: float = 0.0
         self._p_infect: float = _P_INFECT
         self._done: bool = False
@@ -377,6 +378,7 @@ class SocialNetworkScene(Scene):
         i_frac_left = sum(1 for nd in self._left.nodes if nd.state == "I") / n_left * 100
         if i_frac_left > self._max_i_left:
             self._max_i_left = i_frac_left
+        self._session_max_i = max(self._session_max_i, i_frac_left)
         if self._right is not None:
             self._right = sir_step(self._right, self._p_infect, _P_RECOVER)
             n_right = len(self._right.nodes) or 1
@@ -434,7 +436,7 @@ class SocialNetworkScene(Scene):
         return [
             f"Czas sesji: {seconds // 60} min {seconds % 60} s",
             f"Kroki SIR: {self._sir_steps_run}",
-            f"Maks. zarażonych (Twoja sieć): {self._max_i_left:.0f}%",
+            f"Maks. zarażonych (Twoja sieć): {self._session_max_i:.0f}%",
         ]
 
     # --- network cards ------------------------------------------------------------
@@ -501,11 +503,12 @@ class SocialNetworkScene(Scene):
             [self._seg_node, self._seg_edge],
             _MODE_LABELS,
             _MODES.index(self._mode),
+            enabled=building,
         )
-        hint = get_font_px(_HINT_PX).render(_MODE_HINTS[self._mode], True, colors.TEXT_3)
-        surface.blit(
-            hint, (self._seg_track.right + 12, self._seg_track.centery - hint.get_height() // 2)
-        )
+        if building:
+            hint = get_font_px(_HINT_PX).render(_MODE_HINTS[self._mode], True, colors.TEXT_3)
+            y = self._seg_track.centery - hint.get_height() // 2
+            surface.blit(hint, (self._seg_track.right + 12, y))
         gen: ButtonKind = "secondary" if building and self._left.nodes else "disabled"
         self._button(surface, self._btn_random, _LABEL_RANDOM, gen)
         self._button(surface, self._btn_scale_free, _LABEL_SCALE_FREE, gen)
