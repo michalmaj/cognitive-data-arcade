@@ -4,49 +4,74 @@ import random
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import readable_on
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
-from cognitive_data_arcade.games.topic_detective.missions import Mission
+from cognitive_data_arcade.games.topic_detective.missions import Mission, build_session
 from cognitive_data_arcade.games.topic_detective.topic_data import TOPICS
+from cognitive_data_arcade.ui.lab_panel import EYEBROW_GAP, draw_card, draw_key_value
+from cognitive_data_arcade.ui.round_bar import (
+    CARD,
+    COLUMN,
+    FOOTER_Y,
+    button_row,
+    draw_option,
+    draw_paragraph,
+    draw_round_bar,
+)
+from cognitive_data_arcade.ui.widgets import (
+    draw_button,
+    draw_eyebrow,
+    draw_key_hints,
+    draw_mark,
+    draw_mini_bar,
+    draw_tooltip,
+    wrap_text,
+)
 
-_W, _H = 1024, 768
-_TOP_H = 44
-_LEFT_W = 320
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-
-_TOP_BG = (10, 10, 28)
-_LEFT_BG = (12, 12, 32)
-_RIGHT_BG = (12, 12, 30)
-_AMBER = (240, 165, 0)
-_GREY = (60, 60, 80)
-
-_TYPE_LABELS = {
-    "name_topic": "NAZWIJ TEMAT",
-    "assign_doc": "PRZYPISZ DOKUMENT",
-    "intruder": "INTRUZ W TEMACIE",
+TOTAL_ROUNDS = 8
+ENTER_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER)
+TYPE_TITLES = {
+    "name_topic": "Nazwij temat",
+    "assign_doc": "Przypisz dokument",
+    "intruder": "Intruz w temacie",
 }
-_TYPE_COLORS = {
-    "name_topic": (240, 165, 0),
-    "assign_doc": (52, 152, 219),
-    "intruder": (231, 76, 60),
-}
+_POINTS = {"name_topic": (15, -5), "assign_doc": (20, -5), "intruder": (25, -10)}
 
-_BUTTONS_Y = _TOP_H + 220
+_PAD = 16
+_X = COLUMN.x + _PAD
+_RIGHT = COLUMN.right - _PAD
+_TEXT_W = _RIGHT - _X
+_CARD_X = CARD.x + _PAD
+_CARD_RIGHT = CARD.right - _PAD
+_CARD_W = _CARD_RIGHT - _CARD_X
+_SECTION_GAP = 20
+_OPTION_H = 40
+_OPTION_GAP = 8
+_CHIP_PX = 15
+_CHIP_H = 32
+_CHIP_PAD_X = 12
+_CHIP_GAP = 8
+_CHIP_ROW_GAP = 10
+_DOC_PX = 15
+_ROW_H = 40
+_ROW_GAP = 6
+_NAME_W = 96
+_BAR_H = 10
+_VERDICT_PX = 17
+_KEY_VALUE_PX = 28
+_MARK = 14
+_FOOTER = (("klik", "wybierz"), ("Enter", "zatwierdź"), ("PPM", "podpowiedź"))
+_FOOTER_REVEALED = (("Enter", "dalej"), ("PPM", "podpowiedź"))
+
+
+def start_session() -> PhaseMissionScene:
+    """Round 1 of a new session."""
+    return PhaseMissionScene(build_session(), 0, 0, [])
+
+
+def topic_label(key: str) -> str:
+    return TOPICS[key]["label_pl"] if key in TOPICS else key
 
 
 class PhaseMissionScene(Scene):
@@ -63,11 +88,10 @@ class PhaseMissionScene(Scene):
         self._session_score = session_score
         self._round_results = round_results
         self._selected: set[str] = set()
-        self._answered = False
-        self._is_correct = False
-        self._reveal_timer = 0.0
-        self._pending_score = session_score
-        self._pending_results = list(round_results)
+        self._hint_visible = False
+        self._hint_pos: tuple[int, int] = (0, 0)
+        self._revealed = False
+        self._round_result: dict | None = None
         self._done = False
         self._next: Scene | None = None
 
@@ -78,93 +102,138 @@ class PhaseMissionScene(Scene):
         else:
             self._intruder_words = []
 
-    # -- events -----------------------------------------------------------------
+    # ── geometry ───────────────────────────────────────────────────────────────
+
+    def _material_top(self) -> int:
+        return CARD.y + _PAD + EYEBROW_GAP
+
+    def chip_rects(self) -> list[tuple[pygame.Rect, str]]:
+        """The card's word chips: the five words, or the intruder candidates."""
+        m = self._mission
+        if m.type == "assign_doc":
+            return []
+        words = self._intruder_words if m.type == "intruder" else list(m.payload["top5_words"])
+        font = get_font_px(_CHIP_PX)
+        x, y = _CARD_X, self._material_top()
+        rects = []
+        for word in words:
+            w = font.size(word)[0] + 2 * _CHIP_PAD_X
+            if x > _CARD_X and x + w > _CARD_RIGHT:
+                x = _CARD_X
+                y += _CHIP_H + _CHIP_ROW_GAP
+            rects.append((pygame.Rect(x, y, w, _CHIP_H), word))
+            x += w + _CHIP_GAP
+        return rects
+
+    def _doc_lines(self) -> list[str]:
+        return wrap_text(self._mission.payload["text_pl"], get_font_px(_DOC_PX), _CARD_W)
+
+    def _material_bottom(self) -> int:
+        if self._mission.type == "assign_doc":
+            font = get_font_px(_DOC_PX)
+            return self._material_top() + len(self._doc_lines()) * font.get_linesize()
+        return max(r.bottom for r, _ in self.chip_rects())
+
+    def _question(self) -> str:
+        m = self._mission
+        if m.type == "name_topic":
+            return "Który temat pasuje do tych słów?"
+        if m.type == "assign_doc":
+            return "Który temat dominuje w tym tekście?"
+        return f"Które słowo nie pasuje do tematu {topic_label(m.payload['topic_key'])}?"
+
+    def _question_bottom(self) -> int:
+        font = get_font_px(15)
+        lines = wrap_text(self._question(), font, _TEXT_W)
+        return COLUMN.y + _PAD + EYEBROW_GAP + len(lines) * font.get_linesize()
+
+    def _reveal_head_bottom(self) -> int:
+        """The y under the verdict and the points in the reveal column."""
+        verdict_h = get_font_px(_VERDICT_PX, "semibold").get_height()
+        points_h = get_font_px(_KEY_VALUE_PX, "semibold").get_height()
+        return COLUMN.y + _PAD + EYEBROW_GAP + verdict_h + 6 + points_h + _SECTION_GAP
+
+    def option_rects(self) -> list[tuple[pygame.Rect, str]]:
+        """The five topic answers in the column (none in an intruder mission)."""
+        if self._mission.type == "intruder":
+            return []
+        if self._revealed:
+            y = self._reveal_head_bottom() + EYEBROW_GAP
+        else:
+            y = self._question_bottom() + _SECTION_GAP + EYEBROW_GAP
+        rects = []
+        for key in TOPICS:
+            rects.append((pygame.Rect(_X, y, _TEXT_W, _OPTION_H), key))
+            y += _OPTION_H + _OPTION_GAP
+        return rects
+
+    def confirm_rect(self) -> pygame.Rect:
+        return button_row([("Zatwierdź", "Enter")], _RIGHT, COLUMN.bottom - _PAD - 44)[0]
+
+    def _next_label(self) -> str:
+        return "Podsumowanie" if self._round_idx >= len(self._missions) - 1 else "Dalej"
+
+    def next_rect(self) -> pygame.Rect:
+        return button_row([(self._next_label(), "Enter")], _RIGHT, COLUMN.bottom - _PAD - 44)[0]
+
+    # ── events ─────────────────────────────────────────────────────────────────
 
     def handle_event(self, event: pygame.event.Event) -> None:
         if self._done:
             return
-        if self._answered and self._mission.type == "assign_doc":
-            if (
-                event.type == pygame.KEYDOWN
-                and event.key == pygame.K_SPACE
-                or event.type == pygame.MOUSEBUTTONDOWN
-                and event.button == 1
-            ):
-                self._advance_to_next(self._pending_score, self._pending_results)
-            return
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            self._handle_click(event.pos)
-        elif event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
-            if self._mission.type == "intruder" and self._selected:
+        if event.type == pygame.KEYDOWN and (
+            event.key in ENTER_KEYS or event.key == pygame.K_SPACE
+        ):
+            self._hint_visible = False
+            if self._revealed:
+                self._advance()
+            elif self._selected:
                 self._submit()
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
+            self._hint_visible = not self._hint_visible
+            self._hint_pos = event.pos
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self._hint_visible:
+                self._hint_visible = False  # the click only closes the hint
+                return
+            self._handle_click(event.pos)
 
     def _handle_click(self, pos: tuple[int, int]) -> None:
-        m = self._mission
-        if m.type in ("name_topic", "assign_doc"):
-            for rect, topic_key in self._topic_button_rects():
+        if self._revealed:
+            if self.next_rect().collidepoint(pos):
+                self._advance()
+            return
+        if self.confirm_rect().collidepoint(pos):
+            if self._selected:
+                self._submit()
+            return
+        for rect, key in self.option_rects():
+            if rect.collidepoint(pos):
+                self._selected = {key}
+                return
+        if self._mission.type == "intruder":
+            for rect, word in self.chip_rects():
                 if rect.collidepoint(pos):
-                    self._selected = {topic_key}
-                    self._submit()
-                    return
-        elif m.type == "intruder":
-            for rect, word in self._chip_rects():
-                if rect.collidepoint(pos):
-                    self._selected = {word}
+                    self._selected = set() if word in self._selected else {word}
                     return
 
-    def _topic_button_rects(self) -> list[tuple[pygame.Rect, str]]:
-        y = _BUTTONS_Y
-        rects = []
-        for tk in TOPICS:
-            rect = pygame.Rect(16, y, _LEFT_W - 32, 36)
-            rects.append((rect, tk))
-            y += 44
-        return rects
-
-    def _chip_rects(self) -> list[tuple[pygame.Rect, str]]:
-        rects = []
-        x, y = 16, _TOP_H + 130
-        for word in self._intruder_words:
-            w = get_font(13).size(word)[0] + 20
-            if x + w > _LEFT_W - 8:
-                x = 16
-                y += 36
-            rect = pygame.Rect(x, y, w, 30)
-            rects.append((rect, word))
-            x += w + 6
-        return rects
-
-    # -- submit -----------------------------------------------------------------
+    # ── submit / advance ───────────────────────────────────────────────────────
 
     def _submit(self) -> None:
+        if self._revealed or not self._selected:
+            return
         m = self._mission
-        chosen = next(iter(self._selected))
-        if m.type == "name_topic":
-            self._is_correct = chosen == m.answer
-            self._finish(15 if self._is_correct else -5)
-        elif m.type == "assign_doc":
-            self._is_correct = chosen == m.answer
-            raw = 20 if self._is_correct else -5
-            round_score = max(0, raw)
-            result = {"type": m.type, "correct": self._is_correct, "score": round_score}
-            self._pending_score = self._session_score + round_score
-            self._pending_results = self._round_results + [result]
-            self._answered = True
-            self._reveal_timer = 1500.0
-        elif m.type == "intruder":
-            self._is_correct = chosen == m.answer
-            self._finish(25 if self._is_correct else -10)
+        is_correct = next(iter(self._selected)) == m.answer
+        win, lose = _POINTS[m.type]
+        score = max(0, win if is_correct else lose)
+        self._round_result = {"type": m.type, "correct": is_correct, "score": score}
+        self._revealed = True
 
-    def _finish(self, raw: int) -> None:
-        m = self._mission
-        round_score = max(0, raw)
-        result = {"type": m.type, "correct": self._is_correct, "score": round_score}
-        self._advance_to_next(
-            self._session_score + round_score,
-            self._round_results + [result],
-        )
-
-    def _advance_to_next(self, new_score: int, new_results: list[dict]) -> None:
+    def _advance(self) -> None:
+        if not self._revealed or self._round_result is None:
+            return
+        new_score = self._session_score + self._round_result["score"]
+        new_results = self._round_results + [self._round_result]
         if self._round_idx < len(self._missions) - 1:
             self._next = PhaseMissionScene(
                 self._missions, self._round_idx + 1, new_score, new_results
@@ -175,239 +244,175 @@ class PhaseMissionScene(Scene):
             self._next = PhaseResultScene(session_score=new_score, round_results=new_results)
         self._done = True
 
-    # -- update -----------------------------------------------------------------
+    def _answer_marks(self) -> dict[str, bool]:
+        """After the reveal: a check on the right answer, a cross on a wrong choice."""
+        if not self._revealed:
+            return {}
+        marks = {key: False for key in self._selected}
+        marks[self._mission.answer] = True
+        return marks
+
+    # ── update / draw ──────────────────────────────────────────────────────────
 
     def update(self, dt_ms: float = 0.0) -> None:
-        if self._answered and self._mission.type == "assign_doc" and not self._done:
-            self._reveal_timer -= dt_ms
-            if self._reveal_timer <= 0:
-                self._advance_to_next(self._pending_score, self._pending_results)
-
-    # -- draw -------------------------------------------------------------------
+        pass
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        self._draw_top_bar(surface)
-        self._draw_left_panel(surface)
-        self._draw_right_panel(surface)
-
-    def _draw_top_bar(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _TOP_BG, (0, 0, _W, _TOP_H))
-        pygame.draw.line(surface, _GREY, (0, _TOP_H), (_W, _TOP_H))
-        color = _TYPE_COLORS[self._mission.type]
-        title = get_font(14).render("TOPIC DETECTIVE", True, color)
-        surface.blit(title, (16, (_TOP_H - title.get_height()) // 2))
-        rnd = get_font(13).render(
-            f"Misja {self._round_idx + 1} / {len(self._missions)}", True, _DIM
-        )
-        surface.blit(rnd, (_W // 2 - rnd.get_width() // 2, (_TOP_H - rnd.get_height()) // 2))
-        score = get_font(13).render(f"Wynik: {self._session_score} pkt", True, _AMBER)
-        surface.blit(score, (_W - score.get_width() - 16, (_TOP_H - score.get_height()) // 2))
-
-    def _draw_left_panel(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _LEFT_BG, (0, _TOP_H, _LEFT_W, _H - _TOP_H))
-        pygame.draw.line(surface, _GREY, (_LEFT_W, _TOP_H), (_LEFT_W, _H))
+        surface.fill(colors.CANVAS)
         m = self._mission
-        color = _TYPE_COLORS[m.type]
-        y = _TOP_H + 14
-
-        badge = get_font(10).render(_TYPE_LABELS[m.type], True, color)
-        bx = 16
-        pygame.draw.rect(
-            surface,
-            _BG,
-            (bx - 4, y - 2, badge.get_width() + 8, badge.get_height() + 4),
-            border_radius=4,
-        )
-        pygame.draw.rect(
-            surface,
-            color,
-            (bx - 4, y - 2, badge.get_width() + 8, badge.get_height() + 4),
-            1,
-            border_radius=4,
-        )
-        surface.blit(badge, (bx, y))
-        y += badge.get_height() + 12
-
-        if m.type == "name_topic":
-            self._draw_left_name_topic(surface, y)
-        elif m.type == "assign_doc":
-            self._draw_left_assign_doc(surface, y)
-        elif m.type == "intruder":
-            self._draw_left_intruder(surface, y)
-
-    def _draw_left_name_topic(self, surface: pygame.Surface, y: int) -> None:
-        m = self._mission
-        desc = get_font(13).render("Który temat pasuje do tych słów?", True, _DIM)
-        surface.blit(desc, (16, y))
-        y += 26
-
-        for word in m.payload["top5_words"]:
-            cs = get_font(14).render(word, True, _AMBER)
-            cx = _LEFT_W // 2 - cs.get_width() // 2
-            pygame.draw.rect(
-                surface,
-                (28, 20, 10),
-                (cx - 8, y - 2, cs.get_width() + 16, cs.get_height() + 4),
-                border_radius=4,
-            )
-            surface.blit(cs, (cx, y))
-            y += 28
-
-        for rect, tk in self._topic_button_rects():
-            td = TOPICS[tk]
-            is_sel = tk in self._selected
-            bg = (
-                tuple(c // 2 for c in td["color"]) if is_sel else tuple(c // 4 for c in td["color"])
-            )
-            pygame.draw.rect(surface, bg, rect, border_radius=6)
-            pygame.draw.rect(surface, td["color"], rect, 2 if is_sel else 1, border_radius=6)
-            lbl_col = _WHITE if is_sel else _DIM
-            lbl = get_font(13).render(td["label_pl"], True, readable_on(lbl_col, bg))
-            surface.blit(
-                lbl, (rect.centerx - lbl.get_width() // 2, rect.centery - lbl.get_height() // 2)
-            )
-
-    def _draw_left_assign_doc(self, surface: pygame.Surface, y: int) -> None:
-        m = self._mission
-        desc = get_font(12).render("Który temat dominuje w tym tekście?", True, _DIM)
-        surface.blit(desc, (16, y))
-        y += 22
-
-        words = m.payload["text_pl"].split()
-        line_buf = ""
-        for word in words:
-            candidate = f"{line_buf} {word}".strip()
-            if get_font(12).size(candidate)[0] <= _LEFT_W - 32:
-                line_buf = candidate
-            else:
-                surf = get_font(12).render(line_buf, True, _WHITE)
-                surface.blit(surf, (16, y))
-                y += 18
-                line_buf = word
-        if line_buf:
-            surf = get_font(12).render(line_buf, True, _WHITE)
-            surface.blit(surf, (16, y))
-            y += 18
-        y += 8
-
-        if not self._answered:
-            for rect, tk in self._topic_button_rects():
-                td = TOPICS[tk]
-                bg = (td["color"][0] // 4, td["color"][1] // 4, td["color"][2] // 4)
-                pygame.draw.rect(surface, bg, rect, border_radius=6)
-                pygame.draw.rect(surface, td["color"], rect, 1, border_radius=6)
-                lbl = get_font(13).render(td["label_pl"], True, readable_on(_DIM, bg))
-                surface.blit(
-                    lbl, (rect.centerx - lbl.get_width() // 2, rect.centery - lbl.get_height() // 2)
-                )
+        title = f"Runda {self._round_idx + 1} / {TOTAL_ROUNDS} · {TYPE_TITLES[m.type]}"
+        score = self._session_score
+        if self._revealed and self._round_result is not None:
+            title += " — wynik"
+            score += self._round_result["score"]
+        draw_round_bar(surface, title, self._round_idx, TOTAL_ROUNDS, score)
+        self._draw_card(surface)
+        if self._revealed:
+            self._draw_reveal(surface)
         else:
-            res_color = _GREEN if self._is_correct else _RED
-            res_text = (
-                "Poprawnie!"
-                if self._is_correct
-                else f"Błąd -- dominuje: {TOPICS[m.answer]['label_pl']}"
-            )
-            res_surf = get_font(13).render(res_text, True, res_color)
-            surface.blit(res_surf, (16, _BUTTONS_Y))
-            hint = get_font(11).render("Spacja = dalej", True, _DIM)
-            surface.blit(hint, (16, _BUTTONS_Y + 24))
+            self._draw_column(surface)
+        footer = _FOOTER_REVEALED if self._revealed else _FOOTER
+        draw_key_hints(surface, (CARD.centerx, FOOTER_Y), footer)
+        if self._hint_visible:
+            draw_tooltip(surface, self._hint_pos, [TYPE_TITLES[m.type], m.hint_pl])
 
-    def _draw_left_intruder(self, surface: pygame.Surface, y: int) -> None:
+    # card
+
+    def _draw_card(self, surface: pygame.Surface) -> None:
         m = self._mission
-        topic_label = TOPICS[m.payload["topic_key"]]["label_pl"]
-        desc = get_font(12).render(f"Temat: {topic_label} -- kliknij intruza!", True, _DIM)
-        surface.blit(desc, (16, y))
-        y += 22
+        eyebrow = {
+            "name_topic": "Słowa",
+            "assign_doc": "Dokument",
+            "intruder": "Słowa do sprawdzenia",
+        }[m.type]
+        draw_card(surface, CARD, eyebrow)
+        if m.type == "assign_doc":
+            font = get_font_px(_DOC_PX)
+            y = self._material_top()
+            for line in self._doc_lines():
+                surface.blit(font.render(line, True, colors.TEXT), (_CARD_X, y))
+                y += font.get_linesize()
+        else:
+            marks = self._answer_marks() if m.type == "intruder" else {}
+            for rect, word in self.chip_rects():
+                self._draw_chip(surface, rect, word, marks.get(word))
 
-        for rect, word in self._chip_rects():
-            is_sel = word in self._selected
-            topic_color = TOPICS[m.payload["topic_key"]]["color"]
-            bg = tuple(c // 2 for c in topic_color) if is_sel else (25, 20, 35)
-            border = _WHITE if is_sel else _GREY
-            pygame.draw.rect(surface, bg, rect, border_radius=4)
-            pygame.draw.rect(surface, border, rect, 1, border_radius=4)
-            cl = get_font(13).render(word, True, _WHITE if is_sel else _DIM)
-            surface.blit(
-                cl, (rect.centerx - cl.get_width() // 2, rect.centery - cl.get_height() // 2)
-            )
+        y = self._material_bottom() + 2 * _SECTION_GAP
+        if m.type == "intruder":
+            self._draw_topic_words(surface, y)
+        elif m.type == "assign_doc" and self._revealed:
+            self._draw_lda_bars(surface, y)
+        else:
+            self._draw_fingerprints(surface, y)
 
-        if self._selected:
-            btn = pygame.Rect(16, _H - 64, _LEFT_W - 32, 44)
-            pygame.draw.rect(surface, (30, 10, 10), btn, border_radius=6)
-            pygame.draw.rect(surface, _RED, btn, 2, border_radius=6)
-            bl = get_font(14).render("ZATWIERDŹ (Spacja)", True, _WHITE)
-            surface.blit(
-                bl, (btn.centerx - bl.get_width() // 2, btn.centery - bl.get_height() // 2)
-            )
+    def _draw_chip(
+        self, surface: pygame.Surface, rect: pygame.Rect, word: str, mark: bool | None
+    ) -> None:
+        selected = word in self._selected and self._mission.type == "intruder"
+        fill = colors.ACCENT_BG if selected else colors.SURFACE_2
+        pygame.draw.rect(surface, fill, rect, border_radius=_CHIP_H // 2)
+        if selected:
+            pygame.draw.rect(surface, colors.ACCENT_LIGHT, rect, 2, border_radius=_CHIP_H // 2)
+        label = get_font_px(_CHIP_PX).render(word, True, colors.TEXT)
+        surface.blit(label, (rect.x + _CHIP_PAD_X, rect.centery - label.get_height() // 2))
+        if mark is not None:
+            size = _MARK + 4
+            badge = pygame.Rect(rect.right - size // 2, rect.y - size // 2, size, size)
+            pygame.draw.rect(surface, colors.CANVAS, badge, border_radius=size // 2)
+            draw_mark(surface, badge.inflate(-4, -4), mark)
 
-    def _draw_right_panel(self, surface: pygame.Surface) -> None:
+    def _draw_fingerprints(self, surface: pygame.Surface, y: int) -> None:
+        draw_eyebrow(surface, (_CARD_X, y), "Odciski palców tematów")
+        y += EYEBROW_GAP
+        name_font = get_font_px(15, "medium")
+        words_font = get_font_px(14)
+        for td in TOPICS.values():
+            row = pygame.Rect(_CARD_X, y, _CARD_W, _ROW_H)
+            pygame.draw.rect(surface, colors.SURFACE_2, row, border_radius=8)
+            name = name_font.render(td["label_pl"], True, colors.TEXT)
+            surface.blit(name, (row.x + 12, row.centery - name.get_height() // 2))
+            words = words_font.render(" · ".join(td["words"][:5]), True, colors.TEXT_2)
+            surface.blit(words, (row.x + 12 + _NAME_W, row.centery - words.get_height() // 2))
+            y += _ROW_H + _ROW_GAP
+
+    def _draw_topic_words(self, surface: pygame.Surface, y: int) -> None:
+        key = self._mission.payload["topic_key"]
+        draw_eyebrow(surface, (_CARD_X, y), f"Słowa tematu: {topic_label(key)}")
+        y += EYEBROW_GAP
+        draw_paragraph(surface, " · ".join(TOPICS[key]["words"]), (_CARD_X, y), _CARD_W, px=15)
+
+    def _draw_lda_bars(self, surface: pygame.Surface, y: int) -> None:
+        draw_eyebrow(surface, (_CARD_X, y), "Rozkład LDA")
+        y += EYEBROW_GAP
+        name_font = get_font_px(15, "medium")
+        pct_font = get_font_px(15)
+        pct_w = pct_font.size("100%")[0]
+        track_x = _CARD_X + _NAME_W
+        track_w = _CARD_W - _NAME_W - pct_w - 16
+        weights = self._mission.payload["weights"]
+        for key, weight in sorted(weights.items(), key=lambda kv: -kv[1]):
+            name = name_font.render(topic_label(key), True, colors.TEXT)
+            surface.blit(name, (_CARD_X, y + (_ROW_H - name.get_height()) // 2))
+            track = pygame.Rect(track_x, y + (_ROW_H - _BAR_H) // 2, track_w, _BAR_H)
+            draw_mini_bar(surface, track, weight, colors.ACCENT_LIGHT)
+            pct = pct_font.render(f"{round(weight * 100)}%", True, colors.TEXT)
+            surface.blit(pct, (_CARD_RIGHT - pct.get_width(), y + (_ROW_H - pct.get_height()) // 2))
+            y += _ROW_H
+
+    # column
+
+    def _draw_column(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, COLUMN, TYPE_TITLES[self._mission.type])
+        draw_paragraph(surface, self._question(), (_X, y), _TEXT_W, px=15, color=colors.TEXT)
+        y = self._question_bottom() + _SECTION_GAP
+        draw_eyebrow(surface, (_X, y), "Odpowiedź")
+        y += EYEBROW_GAP
+        if self._mission.type == "intruder":
+            if self._selected:
+                chosen = f"Wybrane: {next(iter(self._selected))}"
+                draw_paragraph(surface, chosen, (_X, y), _TEXT_W, px=15, color=colors.TEXT)
+            else:
+                note = "Kliknij słowo w karcie."
+                draw_paragraph(surface, note, (_X, y), _TEXT_W, color=colors.TEXT_3)
+        for rect, key in self.option_rects():
+            draw_option(surface, rect, topic_label(key), selected=key in self._selected)
+        kind = "primary" if self._selected else "disabled"
+        draw_button(surface, self.confirm_rect().topleft, "Zatwierdź", kind, keycap="Enter")
+
+    def _draw_reveal(self, surface: pygame.Surface) -> None:
         m = self._mission
-        rx = _LEFT_W + 8
-        rw = _W - rx - 8
-        pygame.draw.rect(surface, _RIGHT_BG, (rx, _TOP_H, rw, _H - _TOP_H))
+        r = self._round_result or {"score": 0, "correct": False}
+        y = draw_card(surface, COLUMN, "Wynik misji")
+        ok = bool(r["correct"])
+        text, color = ("Dobrze!", colors.DONE) if ok else ("Niestety", colors.ERROR)
+        verdict = get_font_px(_VERDICT_PX, "semibold").render(text, True, color)
+        mark = pygame.Rect(_X, y + (verdict.get_height() - _MARK) // 2, _MARK, _MARK)
+        draw_mark(surface, mark, ok)
+        surface.blit(verdict, (_X + _MARK + 8, y))
+        y += verdict.get_height() + 6
+        draw_key_value(surface, (_X, y), f"+{r['score']} pkt" if r["score"] else "0 pkt")
+        y = self._reveal_head_bottom()
 
         if m.type == "intruder":
-            self._draw_right_intruder(surface, rx, rw)
+            draw_eyebrow(surface, (_X, y), "Poprawna odpowiedź")
+            y += EYEBROW_GAP
+            y = draw_paragraph(surface, m.answer, (_X, y), _TEXT_W, px=15, color=colors.TEXT)
         else:
-            self._draw_right_fingerprints(surface, rx, rw)
-            if m.type == "assign_doc" and self._answered:
-                self._draw_probability_bars(surface, rx, rw)
-
-    def _draw_right_fingerprints(self, surface: pygame.Surface, rx: int, rw: int) -> None:
-        hdr = get_font(10).render("ODCISKI PALCÓW TEMATÓW", True, _DIM)
-        surface.blit(hdr, (rx + (rw - hdr.get_width()) // 2, _TOP_H + 6))
-
-        card_h, card_gap = 80, 6
-        start_y = _TOP_H + 22
-        for tk in TOPICS:
-            td = TOPICS[tk]
-            cy = start_y
-            cx = rx + 8
-            cw = rw - 16
-            color = td["color"]
-            card_bg = (color[0] // 4, color[1] // 4, color[2] // 4)
-            pygame.draw.rect(surface, card_bg, (cx, cy, cw, card_h), border_radius=6)
-            pygame.draw.rect(surface, color, (cx, cy, cw, card_h), 1, border_radius=6)
-            label = get_font(11).render(td["label_pl"].upper(), True, readable_on(color, card_bg))
-            surface.blit(label, (cx + 8, cy + 5))
-            words_str = "  ".join(td["words"][:5])
-            wl = get_font(10).render(words_str, True, readable_on(_DIM, card_bg))
-            surface.blit(wl, (cx + 8, cy + 22))
-            start_y += card_h + card_gap
-
-    def _draw_probability_bars(self, surface: pygame.Surface, rx: int, rw: int) -> None:
-        m = self._mission
-        weights = m.payload["weights"]
-        bar_y = _TOP_H + 22 + 5 * (80 + 6) + 10
-        hdr = get_font(10).render("ROZKŁAD LDA (odkryty):", True, _AMBER)
-        surface.blit(hdr, (rx + 8, bar_y))
-        bar_y += 16
-        for tk, weight in sorted(weights.items(), key=lambda x: -x[1]):
-            td = TOPICS[tk]
-            bar_w = int((rw - 32) * weight)
-            color = td["color"]
-            pygame.draw.rect(
-                surface, tuple(c // 4 for c in color), (rx + 8, bar_y, rw - 32, 14), border_radius=3
-            )
-            if bar_w > 0:
-                pygame.draw.rect(surface, color, (rx + 8, bar_y, bar_w, 14), border_radius=3)
-            pct_lbl = get_font(9).render(f"{td['label_pl']}: {int(weight * 100)}%", True, _DIM)
-            surface.blit(pct_lbl, (rx + rw - pct_lbl.get_width() - 8, bar_y))
-            bar_y += 18
-
-    def _draw_right_intruder(self, surface: pygame.Surface, rx: int, rw: int) -> None:
-        m = self._mission
-        tk = m.payload["topic_key"]
-        td = TOPICS[tk]
-        color = td["color"]
-        hdr = get_font(11).render(f"Słowa tematu: {td['label_pl']}", True, color)
-        surface.blit(hdr, (rx + 8, _TOP_H + 10))
-        y = _TOP_H + 32
-        for word in td["words"]:
-            wl = get_font(12).render(f"  {word}", True, _DIM)
-            surface.blit(wl, (rx + 8, y))
-            y += 22
+            draw_eyebrow(surface, (_X, y), "Odpowiedź")
+            marks = self._answer_marks()
+            for rect, key in self.option_rects():
+                label = topic_label(key)
+                draw_option(
+                    surface, rect, label, selected=key in self._selected, mark=marks.get(key)
+                )
+                y = rect.bottom
+        y += _SECTION_GAP
+        draw_eyebrow(surface, (_X, y), "Wyjaśnienie")
+        y += EYEBROW_GAP
+        draw_paragraph(surface, m.hint_pl, (_X, y), _TEXT_W)
+        draw_button(
+            surface, self.next_rect().topleft, self._next_label(), "primary", keycap="Enter"
+        )
 
     def is_done(self) -> bool:
         return self._done

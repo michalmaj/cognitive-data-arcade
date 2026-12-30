@@ -6,6 +6,7 @@ from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.scene import Scene
 from cognitive_data_arcade.games.human_vs_model import round_ui as ui
 from cognitive_data_arcade.games.human_vs_model.challenge_data import ClassifyChallenge
+from cognitive_data_arcade.games.human_vs_model.session import TASK_NAMES, RoundRecord
 
 _W, _H = ui.W, ui.H
 _TOP_H = ui.TOP_H
@@ -30,6 +31,9 @@ class PhaseClassifyScene(Scene):
         round_idx: int,
         session_score: int,
         beat_ai_count: int,
+        *,
+        records: list[RoundRecord] | None = None,
+        slots: tuple[str, ...] | None = None,
     ) -> None:
         self._challenges = challenges
         self._challenge = challenges[round_idx]
@@ -44,6 +48,8 @@ class PhaseClassifyScene(Scene):
         self._correct = False
         self._beat_ai = False
         self._round_score = 0
+        self._records: list[RoundRecord] = list(records) if records is not None else []
+        self._slots = slots  # the detect rounds' text order, passed on untouched
         self._done = False
         self._next: Scene | None = None
 
@@ -55,7 +61,7 @@ class PhaseClassifyScene(Scene):
         if self._state == "reveal":
             if (
                 event.type == pygame.KEYDOWN
-                and event.key == pygame.K_SPACE
+                and event.key in ui.NEXT_KEYS
                 or event.type == pygame.MOUSEBUTTONDOWN
                 and event.button == 1
             ):
@@ -96,15 +102,27 @@ class PhaseClassifyScene(Scene):
     def _advance(self) -> None:
         new_score = self._session_score + self._round_score
         new_beat = self._beat_ai_count + (1 if self._beat_ai else 0)
+        ch = self._challenge
+        record = RoundRecord(
+            TASK_NAMES["classify"], self._correct, ch.model_answer == ch.answer, self._round_score
+        )
+        records = [*self._records, record]
         if self._round_idx < len(self._challenges) - 1:
             self._next = PhaseClassifyScene(
-                self._challenges, self._round_idx + 1, new_score, new_beat
+                self._challenges,
+                self._round_idx + 1,
+                new_score,
+                new_beat,
+                records=records,
+                slots=self._slots,
             )
         else:
             from cognitive_data_arcade.games.human_vs_model.challenge_data import DETECT_CHALLENGES
             from cognitive_data_arcade.games.human_vs_model.phase_detect import PhaseDetectScene
 
-            self._next = PhaseDetectScene(DETECT_CHALLENGES, 0, new_score, new_beat)
+            self._next = PhaseDetectScene(
+                DETECT_CHALLENGES, 0, new_score, new_beat, records=records, slots=self._slots
+            )
         self._done = True
 
     # --- update ---------------------------------------------------------------
@@ -122,17 +140,23 @@ class PhaseClassifyScene(Scene):
 
     def draw(self, surface: pygame.Surface) -> None:
         surface.fill(colors.CANVAS)
-        ui.draw_top_bar(
-            surface, _LEVEL, self._round_idx, len(self._challenges), self._session_score
-        )
-        ui.draw_halves(surface, _TASK_LABEL)
+        ui.draw_bar(surface, "classify", _TASK_LABEL, self._round_idx, self._session_score)
+        ui.draw_halves(surface, _TASK_LABEL, _LEVEL)
         self._draw_left_panel(surface)
         self._draw_right_panel(surface)
 
     def _draw_left_panel(self, surface: pygame.Surface) -> None:
         ui.draw_text_block(surface, self._challenge.text, (ui.EDGE, ui.TEXT_Y), _MID - 2 * ui.EDGE)
         for rect, opt in self._option_rects():
-            ui.draw_option(surface, rect, opt, self._state, opt == self._selected, self._correct)
+            ui.draw_option(
+                surface,
+                rect,
+                opt,
+                self._state,
+                opt == self._selected,
+                self._correct,
+                answer=opt == self._challenge.answer,
+            )
         ui.draw_player_footer(surface, self._state, self._round_score, _TOP_H + 380)
 
     def _draw_right_panel(self, surface: pygame.Surface) -> None:

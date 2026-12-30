@@ -1,4 +1,4 @@
-"""The round bar, screen geometry and results table shared by the module-4 round games.
+"""The round bar, screen geometry and results table shared by the round games.
 
 A 48 px bar across the top: the round and scenario on the left, one dot per round in the
 middle and the running score on the right. The scenes keep their own state; this module
@@ -15,7 +15,7 @@ import pygame
 from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.fonts import fit_text, get_font_px
 from cognitive_data_arcade.ui.phase_bar import BAR_H
-from cognitive_data_arcade.ui.widgets import button_size, wrap_text
+from cognitive_data_arcade.ui.widgets import button_size, draw_mark, wrap_text
 
 __all__ = [
     "BAR_H",
@@ -28,8 +28,11 @@ __all__ = [
     "draw_paragraph",
     "column_edges",
     "dot_centers",
+    "draw_column_marks",
+    "draw_option",
     "draw_round_bar",
     "draw_table",
+    "percent_chart",
 ]
 
 CARD = pygame.Rect(24, 64, 632, 648)  # the plot or chart card of a round screen
@@ -51,6 +54,10 @@ _CELL_PX = 14
 _COL_GAP = 16
 _BUTTON_GAP = 10
 _PARAGRAPH_PX = 14
+_MARK = 14
+_OPTION_PX = 15
+_OPTION_RADIUS = 8
+_CHART_DPI = 100
 
 
 def dot_centers(total: int) -> list[tuple[int, int]]:
@@ -176,3 +183,87 @@ def draw_paragraph(
         surface.blit(font.render(line, True, color), (x, y))
         y += font.get_linesize()
     return y
+
+
+def draw_column_marks(
+    surface: pygame.Surface,
+    pos: tuple[int, int],
+    columns: Sequence[Column],
+    col: int,
+    marks: Sequence[bool | None],
+) -> list[pygame.Rect]:
+    """Draw a check or cross in column *col* of a ``draw_table`` drawn at *pos*.
+
+    One mark per row, on the row's text line, at the column's aligned edge; ``None``
+    draws nothing. Returns the drawn rects.
+    """
+    left, right = column_edges(pos[0], columns)[col]
+    text_h = get_font_px(_CELL_PX).get_height()
+    x = left if columns[col].align == "left" else right - _MARK
+    y = pos[1] + TABLE_ROW_H + (text_h - _MARK) // 2
+    rects: list[pygame.Rect] = []
+    for i, ok in enumerate(marks):
+        if ok is None:
+            continue
+        rect = pygame.Rect(x, y + i * TABLE_ROW_H, _MARK, _MARK)
+        draw_mark(surface, rect, ok)
+        rects.append(rect)
+    return rects
+
+
+def percent_chart(
+    labels: Sequence[str], percents: Sequence[float | None], size: tuple[int, int]
+) -> pygame.Surface:
+    """A bar chart of *percents* (0–100) per label; a ``None`` bar is labelled "—"."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from cognitive_data_arcade.engine.chart import figure_to_surface, mpl_color, style_axes
+
+    fig, ax = plt.subplots(figsize=(size[0] / _CHART_DPI, size[1] / _CHART_DPI), dpi=_CHART_DPI)
+    xs = list(range(len(labels)))
+    heights = [p if p is not None else 0.0 for p in percents]
+    ax.bar(xs, heights, width=0.6, color=mpl_color(colors.ACCENT_LIGHT), edgecolor="none")
+    text = mpl_color(colors.TEXT)
+    for x, p in zip(xs, percents, strict=True):
+        label = "—" if p is None else f"{round(p)}%"
+        ax.text(x, (p or 0.0) + 3, label, ha="center", va="bottom", color=text, fontsize=10)
+    ax.set_xticks(xs)
+    ax.set_xticklabels(list(labels))
+    ax.set_ylim(0, 118)  # room for the value labels above a full bar
+    ax.set_yticks([0, 50, 100])
+    ax.set_yticklabels(["0%", "50%", "100%"])
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    style_axes(ax)
+    # The category names are the content of the chart, so they read in TEXT_2.
+    ax.tick_params(axis="x", labelcolor=mpl_color(colors.TEXT_2), length=0)
+    fig.set_layout_engine("tight", pad=0.4)
+    return figure_to_surface(fig, size)
+
+
+def draw_option(
+    surface: pygame.Surface,
+    rect: pygame.Rect,
+    label: str,
+    *,
+    selected: bool = False,
+    mark: bool | None = None,
+) -> pygame.Rect | None:
+    """One answer to choose: SURFACE_2, or ACCENT_BG with an ACCENT_LIGHT border when
+    *selected*; a check or cross at its right when *mark* is set. Returns the mark rect.
+    """
+    fill = colors.ACCENT_BG if selected else colors.SURFACE_2
+    border = colors.ACCENT_LIGHT if selected else colors.LINE
+    pygame.draw.rect(surface, fill, rect, border_radius=_OPTION_RADIUS)
+    pygame.draw.rect(surface, border, rect, 2 if selected else 1, border_radius=_OPTION_RADIUS)
+    font = get_font_px(_OPTION_PX, "medium" if selected else "regular")
+    text = font.render(fit_text(font, label, rect.w - 2 * _OPTION_PX - _MARK), True, colors.TEXT)
+    surface.blit(text, (rect.x + 14, rect.centery - text.get_height() // 2))
+    if mark is None:
+        return None
+    mark_rect = pygame.Rect(rect.right - 12 - _MARK, rect.centery - _MARK // 2, _MARK, _MARK)
+    draw_mark(surface, mark_rect, mark)
+    return mark_rect

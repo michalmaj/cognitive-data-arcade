@@ -3,50 +3,62 @@ from __future__ import annotations
 
 import pygame
 
-from cognitive_data_arcade.engine.colors import (
-    BG as _BG,
-)
-from cognitive_data_arcade.engine.colors import (
-    DIM as _DIM,
-)
-from cognitive_data_arcade.engine.colors import (
-    GREEN as _GREEN,
-)
-from cognitive_data_arcade.engine.colors import (
-    ORANGE as _ORANGE,
-)
-from cognitive_data_arcade.engine.colors import (
-    PURPLE as _PURPLE,
-)
-from cognitive_data_arcade.engine.colors import (
-    RED as _RED,
-)
-from cognitive_data_arcade.engine.colors import (
-    WHITE as _WHITE,
-)
-from cognitive_data_arcade.engine.colors import readable_on
-from cognitive_data_arcade.engine.fonts import get_font
+from cognitive_data_arcade.engine import colors
+from cognitive_data_arcade.engine.fonts import get_font_px
 from cognitive_data_arcade.engine.scene import Scene
-from cognitive_data_arcade.games.emotion_classifier.lexicon import (
-    TRAP_LABELS,
-    classify,
+from cognitive_data_arcade.games.emotion_classifier.lexicon import TRAP_LABELS
+from cognitive_data_arcade.games.emotion_classifier.phase_round import (
+    CHIP_H,
+    ENTER_KEYS,
+    TOTAL_ROUNDS,
+    VERDICT_LABELS,
+    draw_chip,
+    layout_chips,
+    round_title,
+    signed,
+    word_key,
 )
 from cognitive_data_arcade.games.emotion_classifier.sentences import Sentence
-
-_W, _H = 1024, 768
-_PANEL = (18, 18, 42)
-_AMBER = (240, 165, 0)
-_GREY = (80, 80, 100)
-
-_VERDICT_COLORS = {"positive": _GREEN, "negative": _RED, "neutral": _DIM, "mixed": _PURPLE}
-_VERDICT_TEXT = {
-    "positive": "POZYTYWNY",
-    "negative": "NEGATYWNY",
-    "neutral": "NEUTRALNY",
-    "mixed": "MIESZANY",
-}
+from cognitive_data_arcade.ui.lab_panel import (
+    EYEBROW_GAP,
+    draw_card,
+    draw_key_value,
+    draw_stat_row,
+)
+from cognitive_data_arcade.ui.round_bar import (
+    CARD,
+    COLUMN,
+    button_row,
+    draw_round_bar,
+)
+from cognitive_data_arcade.ui.widgets import (
+    draw_button,
+    draw_callout,
+    draw_eyebrow,
+    draw_mark,
+    wrap_text,
+)
 
 _NEGATION_WORDS = {"nie", "nikt", "żadnych", "żadne", "nigdy"}
+_PAD = 16
+_X = COLUMN.x + _PAD
+_RIGHT = COLUMN.right - _PAD
+_CARD_X = CARD.x + _PAD
+_CARD_RIGHT = CARD.right - _PAD
+_ROW_STEP = 28
+_SECTION_GAP = 24
+_MARK = 14
+_ANNOT_PX = 13
+_ANNOT_H = 18  # room for a weight or "NEG" above each chip
+_CALLOUT_PX = 14
+_CALLOUT_PAD = 10
+
+
+def _callout_height(text: str, width: int) -> int:
+    """A callout tall enough for every line of *text* (draw_callout drops the rest)."""
+    font = get_font_px(_CALLOUT_PX)
+    lines = wrap_text(text, font, width - 24)  # draw_callout pads 12 px each side
+    return len(lines) * (font.get_height() + 2) + 2 * _CALLOUT_PAD
 
 
 class PhaseRoundResultScene(Scene):
@@ -70,23 +82,28 @@ class PhaseRoundResultScene(Scene):
         self._done = False
         self._next: Scene | None = None
 
-        lexicon_verdict, _ = classify(sentence.word_scores)
-        player_ws = {w: sentence.word_scores[w] for w in tagged_words if w in sentence.word_scores}
-        player_verdict, _ = classify(player_ws)
-        self._lexicon_verdict = lexicon_verdict
-        self._player_verdict = player_verdict
+    def _is_last(self) -> bool:
+        return self._round_idx + 1 >= len(self._sentences)
+
+    def _label(self) -> str:
+        return "Podsumowanie" if self._is_last() else "Następna runda"
+
+    def next_rect(self) -> pygame.Rect:
+        return button_row([(self._label(), "Enter")], _RIGHT, COLUMN.bottom - _PAD - 44)[0]
 
     def handle_event(self, event: pygame.event.Event) -> None:
-        if (
-            event.type == pygame.KEYDOWN
-            and event.key == pygame.K_SPACE
-            or event.type == pygame.MOUSEBUTTONDOWN
-            and event.button == 1
+        if self._done:
+            return
+        if event.type == pygame.KEYDOWN and (
+            event.key in ENTER_KEYS or event.key == pygame.K_SPACE
         ):
             self._advance()
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if self.next_rect().collidepoint(event.pos):
+                self._advance()
 
     def _advance(self) -> None:
-        if self._round_idx + 1 < len(self._sentences):
+        if not self._is_last():
             from cognitive_data_arcade.games.emotion_classifier.phase_round import PhaseRoundScene
 
             self._next = PhaseRoundScene(
@@ -110,120 +127,92 @@ class PhaseRoundResultScene(Scene):
         pass
 
     def draw(self, surface: pygame.Surface) -> None:
-        surface.fill(_BG)
-        self._draw_header(surface)
-        y = 70
-        y = self._draw_annotated_sentence(surface, y)
-        y += 16
-        y = self._draw_verdict_boxes(surface, y)
-        y += 16
-        y = self._draw_trap_callout(surface, y)
-        y += 16
-        self._draw_score_row(surface, y)
-
-    def _draw_header(self, surface: pygame.Surface) -> None:
-        pygame.draw.rect(surface, _PANEL, (0, 0, _W, 54))
-        hdr = get_font(22).render(f"Wynik rundy {self._round_idx + 1} / 8", True, _WHITE)
-        surface.blit(hdr, (_W // 2 - hdr.get_width() // 2, 14))
-
-    def _draw_annotated_sentence(self, surface: pygame.Surface, y: int) -> int:
-        lbl = get_font(11).render("Zdanie z adnotacjami leksykonu:", True, _DIM)
-        surface.blit(lbl, (40, y))
-        y += 22
-        font14 = get_font(14)
-        font10 = get_font(10)
-        x = 40
-        chip_h = 24
-        score_h = 16
-        row_h = score_h + chip_h + 6
-        for word in self._sentence.text.split():
-            w = font14.size(word)[0] + 20
-            if x + w > _W - 40:
-                x = 40
-                y += row_h + 4
-            score_val = self._sentence.word_scores.get(word, None)
-            is_negation = word.lower() in _NEGATION_WORDS
-            if score_val is not None and score_val > 0:
-                pygame.draw.rect(surface, _GREEN, (x, y + score_h + 2, w, chip_h), border_radius=12)
-                col = readable_on(_WHITE, _GREEN)
-                s_lbl = font10.render(f"+{score_val}", True, _GREEN)
-                surface.blit(s_lbl, (x + w // 2 - s_lbl.get_width() // 2, y))
-            elif score_val is not None and score_val < 0:
-                pygame.draw.rect(surface, _RED, (x, y + score_h + 2, w, chip_h), border_radius=12)
-                col = readable_on(_WHITE, _RED)
-                s_lbl = font10.render(f"{score_val}", True, _RED)
-                surface.blit(s_lbl, (x + w // 2 - s_lbl.get_width() // 2, y))
-            elif is_negation:
-                pygame.draw.rect(
-                    surface, _ORANGE, (x, y + score_h + 2, w, chip_h), border_radius=12
-                )
-                col = readable_on(_WHITE, _ORANGE)
-                neg_lbl = font10.render("NEG!", True, _ORANGE)
-                surface.blit(neg_lbl, (x + w // 2 - neg_lbl.get_width() // 2, y))
-            else:
-                col = _DIM
-            wlbl = font14.render(word, True, col)
-            surface.blit(wlbl, (x + 10, y + score_h + 2 + (chip_h - wlbl.get_height()) // 2))
-            x += w + 6
-        return y + row_h + 8
-
-    def _draw_verdict_boxes(self, surface: pygame.Surface, y: int) -> int:
-        box_w = (_W - 80 - 24) // 3
-        boxes = [
-            ("Leksykon powiedział", self._lexicon_verdict),
-            ("Prawdziwy sentyment", self._sentence.truth),
-            ("Ty powiedziałeś", self._player_verdict),
-        ]
-        for i, (label, verdict) in enumerate(boxes):
-            bx = 40 + i * (box_w + 12)
-            col = _VERDICT_COLORS.get(verdict, _DIM)
-            bg_map = {_GREEN: (26, 42, 26), _RED: (42, 26, 26), _PURPLE: (26, 26, 42)}
-            bg = bg_map.get(col, (26, 26, 42))
-            box = pygame.Rect(bx, y, box_w, 72)
-            pygame.draw.rect(surface, bg, box, border_radius=8)
-            pygame.draw.rect(surface, col, box, 2, border_radius=8)
-            hdr_lbl = get_font(10).render(label, True, readable_on(_DIM, bg))
-            surface.blit(hdr_lbl, (bx + box_w // 2 - hdr_lbl.get_width() // 2, y + 8))
-            vtext = _VERDICT_TEXT.get(verdict, verdict.upper())
-            vlbl = get_font(18).render(vtext, True, col)
-            surface.blit(vlbl, (bx + box_w // 2 - vlbl.get_width() // 2, y + 26))
-        return y + 80
-
-    def _draw_trap_callout(self, surface: pygame.Surface, y: int) -> int:
-        trap_label = TRAP_LABELS.get(self._sentence.trap, self._sentence.trap)
-        explanation = self._sentence.explanation
-        pygame.draw.rect(surface, (18, 18, 42), (40, y, _W - 80, 70), border_radius=6)
-        pygame.draw.rect(surface, _ORANGE, (40, y, 4, 70))
-        tlbl = get_font(11).render(trap_label, True, _ORANGE)
-        surface.blit(tlbl, (54, y + 8))
-        elbl = get_font(12).render(explanation, True, _WHITE)
-        surface.blit(elbl, (54, y + 28))
-        return y + 78
-
-    def _draw_score_row(self, surface: pygame.Surface, y: int) -> None:
-        r = self._result
-        parts = [
-            (f"Trafione tagi: +{r['correct_pts']}", _GREEN if r["correct_pts"] else _DIM),
-            (f"Błędy: {r['wrong_pts']}", _RED if r["wrong_pts"] else _DIM),
-            (f"Pobiłeś leksykon: +{r['beat_bonus']}", _AMBER if r["beat_bonus"] else _DIM),
-            (f"Szybkość: +{r['speed_bonus']}", _PURPLE if r["speed_bonus"] else _DIM),
-        ]
-        x = 40
-        for text, col in parts:
-            lbl = get_font(13).render(text, True, col)
-            surface.blit(lbl, (x, y + 12))
-            x += lbl.get_width() + 24
-
-        total_lbl = get_font(18).render(f"+{r['round_score']} pkt", True, _AMBER)
-        surface.blit(total_lbl, (_W - 300, y + 6))
-
-        btn = pygame.Rect(_W - 200, y + 2, 160, 44)
-        pygame.draw.rect(surface, _PANEL, btn, border_radius=6)
-        pygame.draw.rect(surface, _GREY, btn, 1, border_radius=6)
-        blbl = get_font(13).render("DALEJ (Spacja)", True, _WHITE)
-        surface.blit(
-            blbl, (btn.centerx - blbl.get_width() // 2, btn.centery - blbl.get_height() // 2)
+        surface.fill(colors.CANVAS)
+        draw_round_bar(
+            surface,
+            f"{round_title(self._round_idx, self._sentence)} — wynik",
+            self._round_idx,
+            TOTAL_ROUNDS,
+            self._session_score,
         )
+        self._draw_card(surface)
+        self._draw_column(surface)
+
+    def _draw_card(self, surface: pygame.Surface) -> None:
+        y = draw_card(surface, CARD, "Zdanie oczami leksykonu")
+        words = self._sentence.text.split()
+        rects = layout_chips(words, y, row_extra=_ANNOT_H)
+        font = get_font_px(_ANNOT_PX, "medium")
+        for rect, word in zip(rects, words, strict=True):
+            key = word_key(word)
+            weight = self._sentence.word_scores.get(key)
+            tag = None
+            note = ""
+            if weight is not None and weight != 0:
+                tag = "positive" if weight > 0 else "negative"
+                note = signed(weight)
+            elif key in _NEGATION_WORDS:
+                note = "NEG"
+            draw_chip(surface, rect, word, tag)
+            if key in _NEGATION_WORDS:
+                pygame.draw.rect(surface, colors.TEXT_2, rect, 2, border_radius=CHIP_H // 2)
+            if note:
+                color = colors.TEXT if weight else colors.TEXT_2
+                label = font.render(note, True, color)
+                surface.blit(label, (rect.centerx - label.get_width() // 2, rect.y - _ANNOT_H))
+        y = max(r.bottom for r in rects) + 12
+        legend = get_font_px(13).render(
+            "Liczba nad słowem to jego waga w słowniku. NEG — słowo przeczące.",
+            True,
+            colors.TEXT_3,
+        )
+        surface.blit(legend, (_CARD_X, y))
+        y += legend.get_height() + _SECTION_GAP
+
+        draw_eyebrow(surface, (_CARD_X, y), TRAP_LABELS.get(self._sentence.trap, ""))
+        y += EYEBROW_GAP
+        width = _CARD_RIGHT - _CARD_X
+        rect = pygame.Rect(_CARD_X, y, width, _callout_height(self._sentence.explanation, width))
+        draw_callout(surface, rect, self._sentence.explanation)
+
+    def _verdict_row(
+        self, surface: pygame.Surface, y: int, label: str, verdict: str, ok: bool | None
+    ) -> None:
+        right = _RIGHT if ok is None else _RIGHT - _MARK - 8
+        draw_stat_row(surface, _X, right, y, label, VERDICT_LABELS.get(verdict, verdict))
+        if ok is not None:
+            text_h = get_font_px(15).get_height()
+            draw_mark(
+                surface, pygame.Rect(_RIGHT - _MARK, y + (text_h - _MARK) // 2, _MARK, _MARK), ok
+            )
+
+    def _draw_column(self, surface: pygame.Surface) -> None:
+        r = self._result
+        truth = self._sentence.truth
+        lexicon = r.get("lexicon_verdict", truth)
+        player = r.get("player_verdict", truth)
+        y = draw_card(surface, COLUMN, "Werdykty")
+        self._verdict_row(surface, y, "Leksykon", lexicon, lexicon == truth)
+        y += _ROW_STEP
+        self._verdict_row(surface, y, "Twoja ocena", player, player == truth)
+        y += _ROW_STEP
+        self._verdict_row(surface, y, "Prawda", truth, None)
+        y += _ROW_STEP + _SECTION_GAP
+
+        draw_eyebrow(surface, (_X, y), "Punkty")
+        y += EYEBROW_GAP
+        rows = (
+            ("Trafione tagi", signed(r["correct_pts"])),
+            ("Błędne tagi", signed(r["wrong_pts"])),
+            ("Pobity leksykon", signed(r["beat_bonus"])),
+            ("Szybkość", signed(r["speed_bonus"])),
+        )
+        for label, value in rows:
+            draw_stat_row(surface, _X, _RIGHT, y, label, value)
+            y += _ROW_STEP
+        draw_key_value(surface, (_X, y + 8), f"{signed(r['round_score'])} pkt")
+
+        draw_button(surface, self.next_rect().topleft, self._label(), "primary", keycap="Enter")
 
     def is_done(self) -> bool:
         return self._done

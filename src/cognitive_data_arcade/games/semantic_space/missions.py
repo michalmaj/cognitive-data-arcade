@@ -18,7 +18,7 @@ class Mission:
     hint_pl: str
     hint_en: str
     difficulty: int  # 1=easy, 2=medium, 3=hard
-    formula: str = field(default="")  # "A – B + C = ?" for analogy missions only
+    formula: str = field(default="")  # "A − B + C = ?" for analogy missions only
 
 
 def build_session() -> list[Mission]:
@@ -80,7 +80,7 @@ def build_session() -> list[Mission]:
             target=BRIDGE_WORDS[3][0],  # "druzyna"
             answers=[BRIDGE_WORDS[3][0]],
             distractors=[],
-            hint_pl="To słowo łączy dyscyplinę sportu z dynamika emocji grupowych.",
+            hint_pl="To słowo łączy dyscyplinę sportu z dynamiką emocji grupowych.",
             hint_en="This word connects sport with group emotion dynamics.",
             difficulty=3,
         ),
@@ -93,7 +93,7 @@ def build_session() -> list[Mission]:
             hint_pl=ANALOGIES[1][5],
             hint_en=ANALOGIES[1][6],
             difficulty=2,
-            formula=f"{ANALOGIES[1][0]} – {ANALOGIES[1][1]} + {ANALOGIES[1][2]} = ?",
+            formula=f"{ANALOGIES[1][0]} − {ANALOGIES[1][1]} + {ANALOGIES[1][2]} = ?",
         ),
         # 8. analogy hard — radosc:szczescie = smutek:zal
         Mission(
@@ -104,6 +104,6 @@ def build_session() -> list[Mission]:
             hint_pl=ANALOGIES[3][5],
             hint_en=ANALOGIES[3][6],
             difficulty=3,
-            formula=f"{ANALOGIES[3][0]} – {ANALOGIES[3][1]} + {ANALOGIES[3][2]} = ?",
+            formula=f"{ANALOGIES[3][0]} − {ANALOGIES[3][1]} + {ANALOGIES[3][2]} = ?",
         ),
     ]

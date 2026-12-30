@@ -1,7 +1,8 @@
 """Drawing shared by the three round phases (classify, detect, complete).
 
 Each round screen is split in half: the player ("Ty") on the left and the
-model ("AI") on the right, under a top bar with the level, round and score.
+model ("AI") on the right, under the shared round bar that counts the session's
+9 rounds across the three tasks.
 """
 
 from __future__ import annotations
@@ -10,18 +11,30 @@ import pygame
 
 from cognitive_data_arcade.engine import colors
 from cognitive_data_arcade.engine.fonts import get_font_px
-from cognitive_data_arcade.ui.widgets import KEYCAP_H, draw_eyebrow, draw_key_hint, wrap_text
+from cognitive_data_arcade.games.human_vs_model.session import ROUND_OFFSET, TOTAL_ROUNDS
+from cognitive_data_arcade.ui.round_bar import BAR_H, draw_round_bar
+from cognitive_data_arcade.ui.widgets import (
+    KEYCAP_H,
+    draw_eyebrow,
+    draw_key_hint,
+    draw_mark,
+    wrap_text,
+)
 
 RGB = tuple[int, int, int]
 
 W, H = 1024, 768
-TOP_H = 44
+TOP_H = BAR_H
 MID = 512
 EDGE = 16
 TASK_LABEL_Y = TOP_H + 40
 TEXT_Y = TOP_H + 64
 
-_BAR_PX = 14
+# Keys that move on from a revealed round.
+NEXT_KEYS = (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE)
+
+_LEVEL_PX = 13
+_LEVEL_GAP = 12
 _TEXT_PX = 16
 _TEXT_STEP = 4
 _OPTION_PX = 15
@@ -34,32 +47,31 @@ _EXPLAIN_PX = 14
 _WAIT_MARK_PX = 24
 _WAIT_PX = 14
 _RADIUS = 6
+_MARK = 14
+_MARK_INSET = 12
 
 
-def draw_top_bar(
-    surface: pygame.Surface, level: tuple[str, RGB], round_idx: int, rounds: int, score: int
+def draw_bar(
+    surface: pygame.Surface, task: str, task_label: str, round_idx: int, score: int
 ) -> None:
-    """SURFACE bar: the level in its colour, "Runda n / N" centred, the score on the right."""
-    pygame.draw.rect(surface, colors.SURFACE, (0, 0, W, TOP_H))
-    pygame.draw.line(surface, colors.LINE, (0, TOP_H - 1), (W, TOP_H - 1))
-    name, colour = level
-    level_lbl = get_font_px(_BAR_PX, "medium").render(name, True, colour)
-    surface.blit(level_lbl, (EDGE, (TOP_H - level_lbl.get_height()) // 2))
-    rnd = get_font_px(_BAR_PX).render(f"Runda {round_idx + 1} / {rounds}", True, colors.TEXT_2)
-    surface.blit(rnd, (W // 2 - rnd.get_width() // 2, (TOP_H - rnd.get_height()) // 2))
-    score_lbl = get_font_px(_BAR_PX, "medium").render(f"{score} pkt", True, colors.TEXT)
-    surface.blit(
-        score_lbl, (W - score_lbl.get_width() - EDGE, (TOP_H - score_lbl.get_height()) // 2)
-    )
+    """The round bar for round *round_idx* of *task*, numbered across the whole session."""
+    n = ROUND_OFFSET[task] + round_idx
+    title = f"Runda {n + 1} / {TOTAL_ROUNDS} · {task_label}"
+    draw_round_bar(surface, title, n, TOTAL_ROUNDS, score)
 
 
-def draw_halves(surface: pygame.Surface, task_label: str) -> None:
-    """CANVAS halves split by a LINE, the "Ty" / "AI" eyebrows and the task label."""
+def draw_halves(surface: pygame.Surface, task_label: str, level: tuple[str, RGB]) -> None:
+    """CANVAS halves split by a LINE, the "Ty" / "AI" eyebrows, the task label and its level."""
     pygame.draw.line(surface, colors.LINE, (MID, TOP_H), (MID, H))
     for x0, x1, label in ((0, MID, "Ty"), (MID, W, "AI")):
         draw_eyebrow(surface, (x0 + EDGE, TOP_H + 10), label)
         pygame.draw.line(surface, colors.LINE, (x0, TOP_H + 30), (x1, TOP_H + 30))
-    draw_eyebrow(surface, (EDGE, TASK_LABEL_Y), task_label)
+    eyebrow = draw_eyebrow(surface, (EDGE, TASK_LABEL_Y), task_label)
+    name, colour = level
+    rendered = get_font_px(_LEVEL_PX, "medium").render(name, True, colour)
+    surface.blit(
+        rendered, (eyebrow.right + _LEVEL_GAP, eyebrow.centery - rendered.get_height() // 2)
+    )
 
 
 def draw_text_block(
@@ -86,8 +98,13 @@ def draw_option(
     state: str,
     selected: bool,
     correct: bool,
+    *,
+    answer: bool = False,
 ) -> None:
-    """An answer button in the "task", "ai_thinking" or "reveal" state."""
+    """An answer button in the "task", "ai_thinking" or "reveal" state.
+
+    On reveal the pick gets a check or a cross, and the right *answer* a check.
+    """
     bg, border, width, fg = colors.SURFACE, colors.LINE, 1, colors.TEXT
     if state == "ai_thinking":
         if selected:
@@ -97,12 +114,17 @@ def draw_option(
     elif state == "reveal":
         if selected:
             border, width = (colors.DONE if correct else colors.ERROR), 2
-        else:
+        elif not answer:
             fg = colors.TEXT_3
     pygame.draw.rect(surface, bg, rect, border_radius=_RADIUS)
     pygame.draw.rect(surface, border, rect, width, border_radius=_RADIUS)
     lbl = get_font_px(_OPTION_PX).render(label, True, fg)
     surface.blit(lbl, (rect.centerx - lbl.get_width() // 2, rect.centery - lbl.get_height() // 2))
+    if state == "reveal" and (selected or answer):
+        mark = pygame.Rect(
+            rect.right - _MARK_INSET - _MARK, rect.centery - _MARK // 2, _MARK, _MARK
+        )
+        draw_mark(surface, mark, correct if selected else True)
 
 
 def draw_player_footer(surface: pygame.Surface, state: str, round_score: int, gain_y: int) -> None:
@@ -116,7 +138,7 @@ def draw_player_footer(surface: pygame.Surface, state: str, round_score: int, ga
                 f"+{round_score} pkt", True, colors.DONE
             )
             surface.blit(gain, (EDGE, gain_y))
-        draw_key_hint(surface, (EDGE, H - EDGE - KEYCAP_H), ["Spacja"], "następna runda")
+        draw_key_hint(surface, (EDGE, H - EDGE - KEYCAP_H), ["Enter"], "następna runda")
 
 
 def _centred(surface: pygame.Surface, rendered: pygame.Surface, y: int) -> None:

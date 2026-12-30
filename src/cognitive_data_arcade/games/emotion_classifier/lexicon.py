@@ -138,11 +138,13 @@ def compute_round_score(
     word_scores: dict[str, int],
     truth: str,
     elapsed_s: float,
+    player_verdict: str,
 ) -> tuple[int, int, int, int]:
     """Return (correct_pts, wrong_pts, beat_bonus, speed_bonus).
 
     wrong_pts is <= 0 (penalty per wrong tag is -2).
-    beat_bonus is 15 if player verdict == truth and lexicon verdict != truth.
+    beat_bonus is 15 if the student's own verdict of the sentence equals the truth and
+    the lexicon's verdict (all the sentence's dictionary words) does not.
     speed_bonus is 5 if elapsed_s < 15.0.
     """
     correct_pts = 0
@@ -157,8 +159,6 @@ def compute_round_score(
         else:
             wrong_pts -= 2
 
-    player_ws = {w: word_scores[w] for w in tagged_words if w in word_scores}
-    player_verdict, _ = classify(player_ws)
     lexicon_verdict, _ = classify(word_scores)
     beat_bonus = 15 if (player_verdict == truth and lexicon_verdict != truth) else 0
     speed_bonus = 5 if elapsed_s < 15.0 else 0

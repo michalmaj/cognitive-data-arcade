@@ -4,7 +4,6 @@ TOPICS: dict[str, dict] = {
     "sport": {
         "label_pl": "Sport",
         "label_en": "Sport",
-        "color": (231, 76, 60),
         "words": [
             "bieg",
             "medal",
@@ -23,7 +22,6 @@ TOPICS: dict[str, dict] = {
     "nauka": {
         "label_pl": "Nauka",
         "label_en": "Science",
-        "color": (52, 152, 219),
         "words": [
             "atom",
             "wzór",
@@ -42,7 +40,6 @@ TOPICS: dict[str, dict] = {
     "zdrowie": {
         "label_pl": "Zdrowie",
         "label_en": "Health",
-        "color": (39, 174, 96),
         "words": [
             "dieta",
             "witamina",
@@ -61,7 +58,6 @@ TOPICS: dict[str, dict] = {
     "polityka": {
         "label_pl": "Polityka",
         "label_en": "Politics",
-        "color": (241, 196, 15),
         "words": [
             "wybory",
             "ustawa",
@@ -80,7 +76,6 @@ TOPICS: dict[str, dict] = {
     "tech": {
         "label_pl": "Tech",
         "label_en": "Tech",
-        "color": (155, 89, 182),
         "words": [
             "komputer",
             "algorytm",

@@ -10,6 +10,7 @@ from tools.gallery import (
     _BATCH3_PL_ONLY_SLUGS,
     _BATCH4_SLUGS,
     _BATCH5_SLUGS,
+    _BATCH6_SLUGS,
     TextBlit,
     contrast_ratio,
     find_issues,
@@ -340,7 +341,6 @@ _BATCH1_SLUGS = (
     "tt-bigrams",
     "tt-custom",
     "tt-summary",
-    "hvm-intro",
     "hvm-classify",
     "hvm-classify-reveal",
     "hvm-detect",
@@ -380,7 +380,6 @@ _POLISHED_GAME_SCREENS = {
     ),
     "text_tokenizer": ("tt-phases", "tt-token", "tt-bigrams", "tt-custom", "tt-summary"),
     "human_vs_model": (
-        "hvm-intro",
         "hvm-classify",
         "hvm-classify-reveal",
         "hvm-detect",
@@ -550,6 +549,36 @@ _POLISHED_GAME_SCREENS = {
         "aa-result",
         "aa-session",
     ),
+    "emotion_classifier": (
+        "ec-round",
+        "ec-round-tagged",
+        "ec-round-hint",
+        "ec-round-long",
+        "ec-result",
+        "ec-result-beat",
+        "ec-session",
+    ),
+    "semantic_space": (
+        "ss-neighbors",
+        "ss-neighbors-selected",
+        "ss-odd",
+        "ss-bridge",
+        "ss-analogy",
+        "ss-hint",
+        "ss-feedback-partial",
+        "ss-feedback-wrong",
+        "ss-session",
+    ),
+    "topic_detective": (
+        "td-name",
+        "td-assign",
+        "td-intruder",
+        "td-hint",
+        "td-feedback-wrong",
+        "td-feedback-assign",
+        "td-feedback-intruder",
+        "td-session",
+    ),
 }
 
 # Batch-2 and batch-3 games have an English UI too: their frames are checked in English.
@@ -630,5 +659,12 @@ def test_batch4_gallery_entries_render(tmp_path) -> None:
 def test_batch5_gallery_entries_render(tmp_path) -> None:
     issues = render(tmp_path, "pl", only=list(_BATCH5_SLUGS))
     assert {k.split("/")[0] for k in issues} == set(_BATCH5_SLUGS)
+    errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
+    assert errors == []
+
+
+def test_batch6_gallery_entries_render(tmp_path) -> None:
+    issues = render(tmp_path, "pl", only=list(_BATCH6_SLUGS))
+    assert {k.split("/")[0] for k in issues} == set(_BATCH6_SLUGS)
     errors = [(k, i.detail) for k, found in issues.items() for i in found if i.kind == "error"]
     assert errors == []
