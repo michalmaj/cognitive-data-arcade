@@ -13,15 +13,12 @@
 #   dist/CognitiveDataArcade[.exe]   — the standalone executable
 #
 # Distribution:
-#   Ship the executable + the project's assets/ directory together.
-#   The app resolves assets relative to the executable, so the layout must be:
+#   The executable is one self-contained file. Fonts, badges and the daily-challenge
+#   questions are bundled inside it (--include-data-dir and --include-package-data);
+#   nothing has to be copied next to it.
 #
-#     CognitiveDataArcade        (or .exe on Windows)
-#     assets/
-#       audio/
-#       badges/
-#       fonts/
-#       images/
+# Verify:
+#   dist/CognitiveDataArcade --self-check   # prints a report, exits 0 if every file loads
 #
 # User data (profile.json, generated CSVs) is written to ~/.cognitive_data_arcade
 # and never inside the assets/ directory.
@@ -57,6 +54,8 @@ uv run python -m nuitka \
     --include-package=sklearn \
     --include-package=scipy \
     --nofollow-import-to=tkinter \
+    --include-data-dir="$REPO_ROOT/assets=assets" \
+    --include-package-data=cognitive_data_arcade \
     --assume-yes-for-downloads \
     -o "$OUTPUT_DIR/CognitiveDataArcade" \
     src/cognitive_data_arcade/__main__.py
@@ -64,11 +63,7 @@ uv run python -m nuitka \
 echo ""
 echo "Build complete: $OUTPUT_DIR/CognitiveDataArcade"
 echo ""
-echo "To distribute, copy the executable and the assets/ directory together:"
-echo "  $OUTPUT_DIR/CognitiveDataArcade"
-echo "  $REPO_ROOT/assets/  →  place next to the executable"
+echo "The executable is self-contained; distribute just this one file."
 echo ""
-echo "Verify the build works from an empty directory:"
-echo "  mkdir /tmp/cda-test && cp $OUTPUT_DIR/CognitiveDataArcade /tmp/cda-test/"
-echo "  cp -r $REPO_ROOT/assets/ /tmp/cda-test/"
-echo "  cd /tmp/cda-test && ./CognitiveDataArcade"
+echo "Verify that it finds every bundled file:"
+echo "  \"$OUTPUT_DIR/CognitiveDataArcade\" --self-check"
