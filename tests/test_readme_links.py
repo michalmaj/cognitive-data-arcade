@@ -76,13 +76,26 @@ def test_data_dir_named(name: str) -> None:
     assert f"~/{generated.as_posix()}/" in _text(name)
 
 
+def _row_matches(row: str, number: int, module_name: str, lessons: int) -> bool:
+    """Whether a course-table row lists this module with this many lessons."""
+    cells = [cell.strip() for cell in row.strip().strip("|").split("|")]
+    return len(cells) >= 3 and cells[:3] == [str(number), module_name, str(lessons)]
+
+
+def test_row_check_reads_the_lessons_cell_not_the_module_number() -> None:
+    row = "| 3 | Statistics | 4 | Distributions |"
+    assert _row_matches(row, 3, "Statistics", 4)
+    assert not _row_matches(row, 3, "Statistics", 3)
+    assert not _row_matches(row, 2, "Statistics", 4)
+
+
 def test_course_table_matches_catalogue(name: str) -> None:
     lang = READMES[name]
     rows = [line for line in _text(name).splitlines() if line.startswith("|")]
     for module in MODULES:
-        expected = (module.name(lang), f"| {len(module.lessons)} |")
-        assert any(all(part in row for part in expected) for row in rows), (
-            f"{name}: no course row for {module.name(lang)!r} with {len(module.lessons)} lessons"
+        number, module_name, lessons = module.idx + 1, module.name(lang), len(module.lessons)
+        assert any(_row_matches(row, number, module_name, lessons) for row in rows), (
+            f"{name}: no course row {number} for {module_name!r} with {lessons} lessons"
         )
 
 
