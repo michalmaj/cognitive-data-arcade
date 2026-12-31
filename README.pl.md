@@ -34,12 +34,21 @@ Aplikacja to jeden plik. Nie potrzebujesz Pythona ani niczego więcej.
 
 - **Windows**: `CognitiveDataArcade-windows.exe`. Kliknij go dwukrotnie. Jeśli pojawi
   się okno Windows SmartScreen, kliknij **Więcej informacji → Uruchom mimo to**.
-- **macOS** (Apple Silicon, M1 lub nowszy): `CognitiveDataArcade-macos`. Otwórz Terminal
-  w folderze z pobranym plikiem, wpisz `chmod +x CognitiveDataArcade-macos`, a potem
-  `./CognitiveDataArcade-macos`. Jeśli macOS zablokuje pierwsze uruchomienie, otwórz
-  **Ustawienia systemowe → Prywatność i ochrona** i kliknij **Otwórz mimo to**.
-- **Linux**: `CognitiveDataArcade-linux`. Wpisz `chmod +x CognitiveDataArcade-linux`,
-  a potem `./CognitiveDataArcade-linux`.
+- **macOS** (Apple Silicon, M1 lub nowszy): `CognitiveDataArcade-macos`. Otwórz
+  aplikację Terminal i wpisz po kolei (`~/Downloads` to folder „Pobrane”):
+
+  ```bash
+  cd ~/Downloads
+  chmod +x CognitiveDataArcade-macos
+  ./CognitiveDataArcade-macos
+  ```
+
+  Jeśli macOS zablokuje pierwsze uruchomienie, otwórz
+  **Ustawienia systemowe → Prywatność i ochrona**, kliknij **Otwórz mimo to**, a potem
+  wpisz jeszcze raz `./CognitiveDataArcade-macos` i potwierdź, że chcesz go otworzyć.
+- **Linux**: `CognitiveDataArcade-linux`. W terminalu przejdź do folderu z pobranym
+  plikiem (zwykle `cd ~/Downloads`, w polskim systemie często `cd ~/Pobrane`), wpisz
+  `chmod +x CognitiveDataArcade-linux`, a potem `./CognitiveDataArcade-linux`.
 
 Coś nie działa? W [przewodniku instalacji](SETUP.pl.md) znajdziesz opis krok po kroku
 i rozwiązania częstych problemów.

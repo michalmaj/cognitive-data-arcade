@@ -34,12 +34,21 @@ The app is one file. You do not need Python or anything else.
 
 - **Windows**: `CognitiveDataArcade-windows.exe`. Double-click it. If Windows
   SmartScreen appears, click **More info → Run anyway**.
-- **macOS** (Apple Silicon, M1 or newer): `CognitiveDataArcade-macos`. Open Terminal
-  in the download folder, run `chmod +x CognitiveDataArcade-macos`, then
-  `./CognitiveDataArcade-macos`. If macOS blocks the first launch, open
-  **System Settings → Privacy & Security** and click **Open Anyway**.
-- **Linux**: `CognitiveDataArcade-linux`. Run `chmod +x CognitiveDataArcade-linux`,
-  then `./CognitiveDataArcade-linux`.
+- **macOS** (Apple Silicon, M1 or newer): `CognitiveDataArcade-macos`. Open the
+  Terminal app and type, one line at a time:
+
+  ```bash
+  cd ~/Downloads
+  chmod +x CognitiveDataArcade-macos
+  ./CognitiveDataArcade-macos
+  ```
+
+  If macOS blocks the first launch, open **System Settings → Privacy & Security**,
+  click **Open Anyway**, then run `./CognitiveDataArcade-macos` again and confirm
+  that you want to open it.
+- **Linux**: `CognitiveDataArcade-linux`. In a terminal, go to the download folder
+  (usually `cd ~/Downloads`), run `chmod +x CognitiveDataArcade-linux`, then
+  `./CognitiveDataArcade-linux`.
 
 Something not working? The [setup guide](SETUP.md) has step-by-step instructions and
 fixes for common problems.

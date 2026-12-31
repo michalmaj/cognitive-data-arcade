@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # README file name -> language of its text.
 READMES: dict[str, str] = {"README.md": "en", "README.pl.md": "pl"}
 
-_FENCE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
+_FENCE = re.compile(r"^[ \t]*```.*?^[ \t]*```", re.MULTILINE | re.DOTALL)
 _LINK = re.compile(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 _HEADING = re.compile(r"^(#{1,6})\s", re.MULTILINE)
 
@@ -129,3 +129,10 @@ def test_language_switch_links_both_ways() -> None:
 def test_polish_readme_is_gender_neutral() -> None:
     gendered = re.findall(r"\b\w+(?:łeś|łaś)\b", _strip_code(_text("README.pl.md")))
     assert gendered == []
+
+
+def test_unix_steps_say_where_to_run_and_to_run_again(name: str) -> None:
+    text = _text(name)
+    assert "cd ~/Downloads" in text
+    # Once to start, once more after "Open Anyway" in Privacy & Security.
+    assert text.count("./CognitiveDataArcade-macos") >= 2
