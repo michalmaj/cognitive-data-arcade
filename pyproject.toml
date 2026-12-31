@@ -52,6 +52,7 @@ files = [
     "src/cognitive_data_arcade/engine/storage.py",
     "src/cognitive_data_arcade/engine/lesson_registry.py",
     "src/cognitive_data_arcade/engine/app_paths.py",
+    "src/cognitive_data_arcade/engine/self_check.py",
     "src/cognitive_data_arcade/profile/manager.py",
     "src/cognitive_data_arcade/lessons/provenance.py",
 ]

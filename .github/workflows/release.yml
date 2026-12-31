@@ -4,10 +4,36 @@ on:
   push:
     tags:
       - "v*"
+  # Build and self-check (without publishing) when a PR changes what is bundled
+  # or where the app finds it. Later patterns override earlier ones: package data
+  # files trigger a build, content modules do not, packaging modules do again.
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "assets/**"
+      - "src/cognitive_data_arcade/**"
+      - "!src/cognitive_data_arcade/**/*.py"
+      - "src/cognitive_data_arcade/__init__.py"
+      - "src/cognitive_data_arcade/__main__.py"
+      - "src/cognitive_data_arcade/engine/assets.py"
+      - "src/cognitive_data_arcade/engine/fonts.py"
+      - "src/cognitive_data_arcade/engine/badges.py"
+      - "src/cognitive_data_arcade/engine/challenge_loader.py"
+      - "src/cognitive_data_arcade/engine/self_check.py"
+      - "pyproject.toml"
+      - "uv.lock"
+  workflow_dispatch:
+
+# A new push to a PR cancels its stale multi-hour build; tag builds are never cancelled.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     strategy:
+      # Every OS reports its own result; the release job still needs all three.
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
@@ -53,6 +79,7 @@ jobs:
             --include-package=scipy \
             --nofollow-import-to=tkinter \
             --include-data-dir=assets=assets \
+            --include-package-data=cognitive_data_arcade \
             --output-dir=dist \
             --output-filename=CognitiveDataArcade \
             src/cognitive_data_arcade/__main__.py
@@ -69,6 +96,29 @@ jobs:
         if: matrix.os != 'windows-latest'
         run: chmod +x "dist/${{ matrix.artifact }}"
 
+      - name: Self-check the binary
+        # If --self-check were not recognised the game loop would run forever.
+        timeout-minutes: 10
+        shell: bash
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: |
+          set +e
+          out=$("./dist/${{ matrix.artifact }}" --self-check 2>&1)
+          code=$?
+          set -e
+          echo "$out"
+          if [ "$code" -ne 0 ]; then
+            echo "::error::self-check exited with code $code"
+            exit 1
+          fi
+          # The sentinel guards against a onefile bootstrap that loses the exit code.
+          if ! grep -q "self-check: passed" <<<"$out"; then
+            echo "::error::self-check did not report 'self-check: passed'"
+            exit 1
+          fi
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -78,6 +128,7 @@ jobs:
 
   release:
     needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
 
     permissions:
