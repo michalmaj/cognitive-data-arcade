@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 import pygame
 
@@ -170,6 +171,15 @@ def module_complete(module_idx: int, completed: set[int]) -> bool:
 
 
 _icon_cache: dict[str, pygame.Surface] = {}
+
+
+def badge_icon_paths() -> list[Path]:
+    """Every badge PNG the app can show, derived from both badge registries.
+
+    Used by the self-check, so a badge added later without its PNG is caught.
+    """
+    names = set(BADGE_ICONS.values()) | {b.icon_file for b in ALL_MODULE_BADGES}
+    return [_ASSET_DIR / name for name in sorted(n for n in names if n)]
 
 
 def load_icon(icon_file: str, size: int = 32) -> pygame.Surface | None:
