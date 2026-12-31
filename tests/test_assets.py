@@ -4,6 +4,9 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
+import cognitive_data_arcade.engine.assets as assets_mod
 from cognitive_data_arcade.engine.assets import assets_dir
 
 
@@ -23,26 +26,46 @@ def test_assets_dir_resolves_to_project_root_in_dev():
     assert (result.parent / "pyproject.toml").exists()
 
 
-def test_assets_dir_frozen_mode_resolves_next_to_executable(tmp_path: Path) -> None:
-    """In frozen (Nuitka/PyInstaller) mode assets/ must be next to the executable.
+def test_assets_dir_under_nuitka_is_inside_extract_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nuitka onefile puts modules and --include-data-dir data in one extract dir.
 
-    The distribution model is: ship the exe + assets/ in the same directory.
-    Students run the exe from that directory; assets/ is at Path(exe).parent / "assets".
+    ``__file__`` is ``<extract>/cognitive_data_arcade/engine/assets.py`` and the
+    bundled assets are at ``<extract>/assets``.
     """
-    fake_exe = tmp_path / "CognitiveDataArcade"
-    fake_exe.touch()
+    extract = tmp_path / "onefile_123"
+    fake_file = extract / "cognitive_data_arcade" / "engine" / "assets.py"
+    monkeypatch.setattr(assets_mod, "__compiled__", object(), raising=False)
+    monkeypatch.setattr(assets_mod, "__file__", str(fake_file))
 
-    with (
-        patch.object(sys, "frozen", True, create=True),
-        patch.object(sys, "executable", str(fake_exe)),
-    ):
-        result = assets_dir()
+    assert assets_mod.assets_dir() == extract / "assets"
 
-    assert result == tmp_path / "assets"
+
+def test_compiled_by_nuitka_false_in_dev() -> None:
+    assert assets_mod.compiled_by_nuitka() is False
+
+
+def test_compiled_by_nuitka_true_when_compiled_global_set(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(assets_mod, "__compiled__", object(), raising=False)
+    assert assets_mod.compiled_by_nuitka() is True
+
+
+def test_assets_dir_ignores_sys_frozen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Nuitka never sets sys.frozen; another freezer's flag must not move assets."""
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "CognitiveDataArcade"))
+
+    result = assets_mod.assets_dir()
+
+    assert result != tmp_path / "assets"
+    assert (result.parent / "pyproject.toml").exists()
 
 
 def test_assets_dir_not_frozen_ignores_executable(tmp_path: Path) -> None:
-    """Without sys.frozen the executable path must not influence the result."""
+    """The executable path must not influence the result."""
     fake_exe = tmp_path / "some_other_exe"
     fake_exe.touch()
 

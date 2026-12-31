@@ -1,23 +1,30 @@
-"""Asset path resolver — returns the assets/ directory in dev and frozen (Nuitka/PyInstaller) modes."""
+"""Asset path resolver: returns the assets/ directory in dev mode and in Nuitka binaries."""
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
+
+
+def compiled_by_nuitka() -> bool:
+    """True when this module runs inside a Nuitka-compiled binary.
+
+    Nuitka does not set ``sys.frozen``; it puts a ``__compiled__`` global into every
+    compiled module. The name is looked up in ``globals()`` so linters do not flag it.
+    """
+    return "__compiled__" in globals()
 
 
 def assets_dir() -> Path:
     """Return the ``assets/`` root directory.
 
-    Works in three contexts:
-    - ``uv run`` / development: resolves relative to this file's location.
-    - Nuitka onefile standalone: ``sys.frozen`` is set; resolves relative to the executable.
-    - PyInstaller: same as Nuitka.
+    - Development (``uv run``): this file is ``<repo>/src/cognitive_data_arcade/engine/
+      assets.py``, so assets are at ``<repo>/assets``.
+    - Nuitka onefile: ``__file__`` is ``<extract>/cognitive_data_arcade/engine/assets.py``
+      and ``--include-data-dir=assets=assets`` places the data at ``<extract>/assets``.
     """
-    if getattr(sys, "frozen", False):
-        # Frozen binary (Nuitka --onefile or PyInstaller):
-        # assets/ is extracted next to the executable.
-        return Path(sys.executable).parent / "assets"
-    # Development: this file lives at src/cognitive_data_arcade/engine/assets.py
+    here = Path(__file__)
+    if compiled_by_nuitka():
+        # parents: [0]=engine/, [1]=cognitive_data_arcade/, [2]=onefile extract dir
+        return here.parents[2] / "assets"
     # parents: [0]=engine/, [1]=cognitive_data_arcade/, [2]=src/, [3]=project root
-    return Path(__file__).parents[3] / "assets"
+    return here.parents[3] / "assets"
