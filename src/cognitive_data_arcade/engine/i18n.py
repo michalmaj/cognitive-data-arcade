@@ -148,6 +148,9 @@ class Strings:
     howtoplay_start_key: str
     howtoplay_back: str
     howtoplay_back_to_menu: str
+    # Learning goals (menu panel, how-to-play, session summary)
+    goals_heading: str
+    goals_check_heading: str
     # N-Back Level Scene
     nback_level_title: str
     nback_level_1: str
@@ -398,6 +401,8 @@ EN = Strings(
     howtoplay_start_key="Space",
     howtoplay_back="Back",
     howtoplay_back_to_menu="back to menu",
+    goals_heading="What you'll learn",
+    goals_check_heading="Check that you can",
     nback_level_title="N-Back Memory Grid",
     nback_level_1="1-back",
     nback_level_2="2-back",
@@ -658,6 +663,8 @@ PL = Strings(
     howtoplay_start_key="Spacja",
     howtoplay_back="Wstecz",
     howtoplay_back_to_menu="wróć do menu",
+    goals_heading="Czego się nauczysz",
+    goals_check_heading="Sprawdź się",
     nback_level_title="N-Back Memory Grid",
     nback_level_1="1-back",
     nback_level_2="2-back",

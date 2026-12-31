@@ -365,6 +365,8 @@ def _reader_at(num: int, s: object, idx: int | None, *, section: str | None = No
 
 def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
     from cognitive_data_arcade.data.lesson_catalogue import LESSONS
+    from cognitive_data_arcade.games.bias_blind_spot.info import get_game_info as bias_info
+    from cognitive_data_arcade.games.data_cleaning.info import get_game_info as data_cleaning_info
     from cognitive_data_arcade.games.feature_hunter import config as fh_config
     from cognitive_data_arcade.games.feature_hunter.phase_b import PhaseBScene
     from cognitive_data_arcade.games.stroop.info import get_game_info as stroop_info
@@ -386,6 +388,20 @@ def _entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
             "howto-stroop-lesson",
             lambda pm, s: HowToPlayScene(
                 stroop_info(s), s, None, esc_scene=LessonMenuScene(pm, s), lesson=7
+            ),
+            (None,),
+        ),
+        (
+            "howto-data-cleaning-lesson",
+            lambda pm, s: HowToPlayScene(
+                data_cleaning_info(s), s, None, esc_scene=LessonMenuScene(pm, s), lesson=4
+            ),
+            (None,),
+        ),
+        (
+            "howto-bias-lesson",
+            lambda pm, s: HowToPlayScene(
+                bias_info(s), s, None, esc_scene=LessonMenuScene(pm, s), lesson=30
             ),
             (None,),
         ),
@@ -2297,6 +2313,24 @@ def _shared_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
             session, ["quick_reflex", longest], before, after, s, pm, csv_path=csv
         )
 
+    def summary_goals_worst(pm: Any, s: Any) -> object:
+        """Worst case for the goals self-check: two rows of badges and a level-up banner."""
+        session = SessionResult(
+            task_name="you_were_the_dataset",
+            participant_id="p1",
+            session_id="s1",
+            total_trials=20,
+            correct_trials=18,
+            avg_reaction_time_ms=280.0,
+            min_reaction_time_ms=200.0,
+            max_reaction_time_ms=400.0,
+            arcade_points_earned=70,
+            science_points_earned=0,
+        )
+        before = replace(pm.load(), arcade_points=400)
+        after = replace(before, arcade_points=600)
+        return SessionSummaryScene(session, list(s.badge_names) * 2, before, after, s, pm)
+
     def module_complete_home(pm: Any, s: Any) -> object:
         scene = ModuleCompleteScene(0, pm, s)
         scene._show_home_prompt = True
@@ -2343,6 +2377,7 @@ def _shared_entries() -> list[tuple[str, SceneFactory, tuple[int | None, ...]]]:
         ("session-summary", summary, (None,)),
         ("session-summary-plain", summary_plain, (None,)),
         ("session-summary-analysis", summary_analysis, (None,)),
+        ("session-summary-goals-worst", summary_goals_worst, (None,)),
         ("module-runner-last", lambda pm, s: ModuleRunnerScene(5, pm, s), (None,)),
         ("module-complete-home", module_complete_home, (None,)),
         ("module-complete-last", lambda pm, s: ModuleCompleteScene(5, pm, s), (None,)),

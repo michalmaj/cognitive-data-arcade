@@ -6,6 +6,10 @@ All notable changes to Cognitive Data Arcade are documented here.
 
 Visual refresh — engine-wide typography and a new main menu. Students said the app looked like a cheap 90s game; this pass replaces the font, makes small text readable, fixes fullscreen and rebuilds the main menu around the course modules.
 
+### Added
+
+- **What you'll learn** — students said the course had no clear goal. Every lesson now has three short learning goals in Polish and English, shown under "Czego się nauczysz" in the menu's lesson panel and on the how-to-play screen, and again after the game under "Sprawdź się" on the session summary, so the student can check what they took away. The goals are plain infinitive phrases written from each lesson's theory and game; the Markdown "Cele kształcenia" in `lessons/01–10` stay as the instructor-facing version.
+
 ### Changed
 
 - **Inter typography** — every screen and game now renders in Inter (Regular, Medium, SemiBold; static TTFs bundled with the SIL Open Font License in `assets/fonts/`). Polish diacritics and arrows render correctly.
@@ -32,6 +36,7 @@ Visual refresh — engine-wide typography and a new main menu. Students said the
 
 ### Fixed
 
+- **Go/No-Go and N-Back never counted as completed** — the session summary looked the two games up as "go_no_go" and "n_back", but they report "gono" and "nback", so lessons 9 and 10 never got their tick, Module 2 could not be completed, the Module 2 and "all lessons" badges could not be earned, and their summary showed no lesson name. Finishing either game now marks its lesson complete. Sessions played before this fix are not counted retroactively: playing the game once more marks it.
 - **Misinformation fact-checker** — the fact-checker act started with one infected node and a goal of "at most 20 % infected", so it ended on its first frame and the student never played it. It now starts from the spreader's head start (40–55 % of the network reached, the same on every run), lasts until no node is infected or the minute runs out, and scores the share of the healthy nodes that stay healthy, with a bonus at 50 %; a node cured by a click does not count as protected.
 - **Nested replays in module 6** — "Zagraj ponownie" built a new game inside the old one: a second Misinformation session earned 0 AP, and You Were the Dataset's replay trapped the session summary. Every module-6 game now starts the next session in the same scene, and it records and awards points like the first.
 - **Finishing a session in module 6** — the session results had "Menu" next to "Zagraj ponownie"; they now have "Zakończ" (also Enter), which opens the summary with points and badges outside the game, so Esc on it no longer opens the game's pause menu.

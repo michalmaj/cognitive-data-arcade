@@ -71,3 +71,59 @@ def test_descriptions_use_real_dashes() -> None:
             assert " - " not in text
             assert not any(line.rstrip().endswith(" -") for line in text.split("\n"))
         assert lesson.desc("pl") == lesson.desc_pl and lesson.desc("en") == lesson.desc_en
+
+
+# ── Learning goals ──────────────────────────────────────────────────────────
+
+
+def _goal_params():
+    import pytest
+
+    return pytest.mark.parametrize("lesson", LESSONS, ids=[lesson.name for lesson in LESSONS])
+
+
+def test_goals_cover_exactly_the_course() -> None:
+    from cognitive_data_arcade.data.lesson_catalogue import _GOALS
+
+    assert set(_GOALS) == {lesson.num for lesson in LESSONS}
+
+
+@_goal_params()
+def test_lesson_has_three_clean_goals(lesson) -> None:
+    for lang in ("pl", "en"):
+        goals = lesson.goals(lang)
+        assert len(goals) == 3 and len(set(goals)) == 3, (lang, goals)
+        for g in goals:
+            assert g == g.strip() and g and g[0].isupper() and not g.endswith("."), (lang, g)
+            assert "  " not in g and "\n" not in g, (lang, g)
+
+
+@_goal_params()
+def test_goal_fits_two_menu_lines(lesson) -> None:
+    import pygame
+
+    from cognitive_data_arcade.ui.learning_goals import goal_lines
+
+    pygame.init()
+    for lang in ("pl", "en"):
+        for g in lesson.goals(lang):
+            assert len(goal_lines(g, 560)) <= 2, (lang, g)
+
+
+@_goal_params()
+def test_polish_goals_are_not_gendered(lesson) -> None:
+    import re
+
+    for g in lesson.goals("pl"):
+        assert not re.search(r"\w(łeś|łaś)\b", g), g
+
+
+@_goal_params()
+def test_goals_read_under_both_headings(lesson) -> None:
+    """Each goal follows "Czego się nauczysz" / "What you'll learn" and still makes sense
+    under the summary's self-check: no perfective or stative verbs like "Zobaczyć",
+    "Zmierzyć", "Znać" or "Know"."""
+    awkward = {"pl": ("Znać", "Zobaczyć", "Zmierzyć"), "en": ("Know",)}
+    for lang, verbs in awkward.items():
+        for g in lesson.goals(lang):
+            assert g.split()[0].rstrip(",") not in verbs, (lang, g)

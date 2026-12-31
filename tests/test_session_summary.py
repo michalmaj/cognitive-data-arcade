@@ -326,3 +326,102 @@ def test_closing_the_analysis_returns_to_a_live_summary(tmp_path: Path) -> None:
     assert not scene.is_done()
     scene.handle_event(esc)
     assert isinstance(scene.next_scene(), LessonMenuScene)
+
+
+def test_go_no_go_and_n_back_mark_their_lessons(tmp_path: Path) -> None:
+    """The games send "gono" and "nback"; the summary must map those names to L09/L10."""
+    for task_name, expected_lesson in (("gono", 9), ("nback", 10)):
+        pm = ProfileManager(tmp_path / f"profile_{task_name}.json")
+        pygame.init()
+        SessionSummaryScene(
+            session=_make_session(task_name=task_name),
+            new_badge_ids=[],
+            profile_before=_make_profile(),
+            profile_after=_make_profile(),
+            strings=PL,
+            profile_manager=pm,
+        )
+        assert expected_lesson in pm.load().completed_lessons, (
+            f"{task_name} did not mark L{expected_lesson}"
+        )
+
+
+def test_every_task_name_a_game_sends_names_a_lesson() -> None:
+    """Each task_name literal in the game code must be known to the summary's maps."""
+    import re
+
+    from cognitive_data_arcade.ui.session_summary import _TASK_LESSON_MAP, _TITLE_ONLY_TASKS
+
+    src = Path(__file__).resolve().parents[1] / "src" / "cognitive_data_arcade"
+    pattern = re.compile(r'task_name\s*=\s*"([a-z_]+)"')
+    sent = {name for path in src.rglob("*.py") for name in pattern.findall(path.read_text())}
+    assert len(sent) == 31
+    unknown = sent - set(_TASK_LESSON_MAP) - set(_TITLE_ONLY_TASKS)
+    assert not unknown, f"task names with no lesson: {sorted(unknown)}"
+
+
+# ── Learning goals (self-check) ─────────────────────────────────────────────
+
+import pytest  # noqa: E402
+
+from cognitive_data_arcade.ui.session_summary import (  # noqa: E402
+    _TASK_LESSON_MAP,
+    _TITLE_ONLY_TASKS,
+)
+
+
+@pytest.mark.parametrize("task", sorted({**_TASK_LESSON_MAP, **_TITLE_ONLY_TASKS}))
+def test_goals_shown_for_every_lesson_task(task: str, tmp_path: Path) -> None:
+    scene = _make_scene(tmp_path, task_name=task)
+    scene.draw(pygame.Surface((1024, 768)))
+    assert scene._goals_rect is not None and scene._goals_rect.height > 0
+
+
+def test_no_goals_for_an_unknown_task(tmp_path: Path) -> None:
+    scene = _make_scene(tmp_path, task_name="unknown_task")
+    scene.draw(pygame.Surface((1024, 768)))
+    assert scene._goals_rect is None
+
+
+@pytest.mark.parametrize("lang", ["pl", "en"])
+def test_goals_fit_with_two_badge_rows_and_level_up(lang: str, tmp_path: Path) -> None:
+    from cognitive_data_arcade.engine.i18n import get_strings
+
+    pygame.init()
+    s = get_strings(lang)
+
+    def goals_with(badges: list[str]) -> pygame.Rect:
+        scene = SessionSummaryScene(
+            session=_make_session(task_name="you_were_the_dataset"),
+            new_badge_ids=badges,
+            profile_before=_make_profile(ap=400),
+            profile_after=_make_profile(ap=600),
+            strings=s,
+            profile_manager=ProfileManager(tmp_path / f"profile_{len(badges)}.json"),
+        )
+        scene.draw(pygame.Surface((1024, 768)))
+        assert scene._goals_rect is not None
+        return scene._goals_rect
+
+    one_row = goals_with(list(s.badge_names)[:1])
+    g = goals_with(list(s.badge_names) * 2)  # enough chips to wrap to a second row
+    assert g.top > one_row.top
+    assert g.bottom <= 740 - 24 and g.left == (1024 - 760) // 2 and g.width == 760
+
+
+def test_summary_uses_the_check_heading(monkeypatch, tmp_path: Path) -> None:
+    from cognitive_data_arcade.data.lesson_catalogue import lesson_by_num
+    from cognitive_data_arcade.ui import session_summary
+
+    seen: list[tuple[str, tuple[str, ...]]] = []
+    real = session_summary.draw_goals
+
+    def record(surface, pos, width, heading, goals):
+        seen.append((heading, tuple(goals)))
+        return real(surface, pos, width, heading, goals)
+
+    monkeypatch.setattr(session_summary, "draw_goals", record)
+    _make_scene(tmp_path).draw(pygame.Surface((1024, 768)))
+    lesson = lesson_by_num(2)
+    assert lesson is not None
+    assert seen == [(PL.goals_check_heading, lesson.goals("pl"))]
