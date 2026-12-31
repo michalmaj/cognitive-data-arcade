@@ -97,3 +97,9 @@ def test_matrix_does_not_fail_fast() -> None:
 
 def test_artifact_retention_stays_one_day() -> None:
     assert "retention-days: 1" in WORKFLOW
+
+
+def test_nuitka_version_is_pinned() -> None:
+    """An unpinned install picked up Nuitka 4.5 the day after its release, and it
+    crashed compiling numpy; a new Nuitka must arrive through a reviewed PR build."""
+    assert re.search(r'uv pip install "nuitka==\d+\.\d+(\.\d+)?"', WORKFLOW)

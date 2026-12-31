@@ -56,7 +56,9 @@ jobs:
         run: uv sync --frozen
 
       - name: Install Nuitka
-        run: uv pip install nuitka
+        # Pinned: Nuitka 4.5 (2026-12-30) crashes compiling numpy.testing
+        # (NuitkaOptimizationError). Bump only through a PR, which builds all three OSes.
+        run: uv pip install "nuitka==4.4.4"
 
       - name: Install Linux build deps
         if: matrix.os == 'ubuntu-latest'
