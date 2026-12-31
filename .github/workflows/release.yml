@@ -32,6 +32,8 @@ concurrency:
 jobs:
   build:
     strategy:
+      # Every OS reports its own result; the release job still needs all three.
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest

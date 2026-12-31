@@ -89,5 +89,11 @@ def test_pr_builds_cancel_stale_runs_only_for_prs() -> None:
     assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in WORKFLOW
 
 
+def test_matrix_does_not_fail_fast() -> None:
+    """One OS failing must not cancel the others: each build reports its own result."""
+    strategy = WORKFLOW.split("strategy:")[1].split("matrix:")[0]
+    assert "fail-fast: false" in strategy
+
+
 def test_artifact_retention_stays_one_day() -> None:
     assert "retention-days: 1" in WORKFLOW
