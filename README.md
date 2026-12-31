@@ -1,86 +1,124 @@
 # Cognitive Data Arcade
 
+**English** | [Polski](README.pl.md)
+
 [![CI](https://github.com/michalmaj/cognitive-data-arcade/actions/workflows/ci.yml/badge.svg)](https://github.com/michalmaj/cognitive-data-arcade/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/michalmaj/cognitive-data-arcade)](https://github.com/michalmaj/cognitive-data-arcade/releases/latest)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/code-MIT-yellow)](LICENSE)
 [![License: CC BY 4.0](https://img.shields.io/badge/content-CC%20BY%204.0-lightgrey)](LICENSE-CONTENT.md)
 
-Interactive mini-games that teach **Big Data, Data Science, and Machine Learning through Cognitive Science**. Students don't just analyse data — they generate it by playing behavioural tasks, then inspect, clean, model, and interpret their own results.
+**Learn data science by playing games, using data that you create yourself.**
+
+## Why this exists
+
+Cognitive Data Arcade is a course of 31 short games for people who have never analysed
+data or written code. The games are tasks from cognitive psychology: how fast you react,
+how well you ignore distractions, how much you can keep in memory. While you play, the
+game records your results. Then you use those results to learn data analysis,
+statistics, machine learning and language processing (NLP). You clean the data, look
+for patterns, test ideas and see where models get things wrong.
 
 ```
 game → data → analysis → interpretation → reflection
 ```
 
-## Download
+The course has 6 modules and the app works in Polish and English. Every lesson tells
+you what you will learn before you play, and asks you to check yourself afterwards.
 
-Pre-built binaries for Windows, macOS, and Linux — no Python required:
+## Download and run
 
-**[→ Latest release](https://github.com/michalmaj/cognitive-data-arcade/releases/latest)**
+Download the file for your system from the
+**[latest release](https://github.com/michalmaj/cognitive-data-arcade/releases/latest)**.
+The app is one file. You do not need Python or anything else.
 
-See [SETUP.md](SETUP.md) for installation instructions.
+- **Windows**: `CognitiveDataArcade-windows.exe`. Double-click it. If Windows
+  SmartScreen appears, click **More info → Run anyway**.
+- **macOS** (Apple Silicon, M1 or newer): `CognitiveDataArcade-macos`. Open the
+  Terminal app and type, one line at a time:
 
-## Quick start (from source)
+  ```bash
+  cd ~/Downloads
+  chmod +x CognitiveDataArcade-macos
+  ./CognitiveDataArcade-macos
+  ```
+
+  If macOS blocks the first launch, open **System Settings → Privacy & Security**,
+  click **Open Anyway**, then run `./CognitiveDataArcade-macos` again and confirm
+  that you want to open it.
+- **Linux**: `CognitiveDataArcade-linux`. In a terminal, go to the download folder
+  (usually `cd ~/Downloads`), run `chmod +x CognitiveDataArcade-linux`, then
+  `./CognitiveDataArcade-linux`.
+
+Something not working? The [setup guide](SETUP.md) has step-by-step instructions and
+fixes for common problems.
+
+## How to play
+
+1. On the first launch, type a nickname and choose a language. You can switch the
+   language later with **L** in the menu.
+2. In the menu, open a module and pick a lesson. Use the mouse or the arrow keys.
+3. Read **What you'll learn**: the three things this lesson teaches.
+4. Press **Enter** (**Play**) to start the game, or **T** (**Theory**) to read the
+   theory and tasks first.
+5. After the game you see your points and badges, and a short **Check that you can**
+   list. Check whether you can now do each thing on it.
+
+Go through the lessons in order, because each one builds on the lessons before it.
+
+The measurement games (reaction time and the Module 2 experiments) save your results as
+CSV files in `~/.cognitive_data_arcade/data/generated/`, one folder per game. `~` means
+your home folder (on Windows: `C:\Users\<your name>`). Your data stays on your computer
+and nothing is sent anywhere. The [student guide](STUDENT_GUIDE.md) explains how to
+open and read these files.
+
+## The course
+
+| # | Module | Lessons | What you learn |
+|--:|--------|:-------:|----------------|
+| 1 | Data basics | 5 | Where behavioural data comes from, how it is recorded, and how to clean and explore it |
+| 2 | Cognitive experiments | 6 | Classic attention and memory tasks (Stroop, Flanker, Go/No-Go, N-Back, visual search) and what your reaction times show |
+| 3 | Statistics | 4 | Distributions, correlation versus causation, hypothesis tests and simple predictions |
+| 4 | Machine learning | 4 | Features, classifiers, overfitting and finding anomalies |
+| 5 | Language & NLP | 6 | How computers read text: words as tokens, TF-IDF, emotions, word meanings and topics, and how a model compares with you |
+| 6 | Networks, ethics & finale | 6 | How information spreads, filter bubbles and bias. At the end you design your own study and look back at the data you created |
+
+## For instructors
+
+- Every lesson has its theory, notes and tasks inside the app (**Theory**, key **T**),
+  in Polish and English.
+- Markdown versions with instructor notes (timing, expected difficulties, suggested
+  answers) are in [`lessons/`](lessons/). For now they cover only the first lessons.
+- The course plan (syllabus) is in the app under **S**. Students can export their
+  progress from their profile (**P**, then **X**). The export is a JSON file saved in
+  their home folder.
+- The educational content is licensed under CC BY 4.0. You may reuse and adapt it if
+  you give credit.
+
+## For developers
+
+Run from source with Python 3.12+ and [uv](https://docs.astral.sh/uv/):
 
 ```bash
+git clone https://github.com/michalmaj/cognitive-data-arcade.git
+cd cognitive-data-arcade
 uv sync
 uv run cognitive-data-arcade
 ```
 
-Requires Python 3.12+, a display, and no other setup.
-
-## Game status
-
-31 games across 6 modules. Status as a course element — not just whether the code runs.
-
-| # | Game | Topic / concept | Gameplay | Data logging | Analysis | Student material | Tests | Notes |
-|--:|------|-----------------|:--------:|:------------:|:--------:|:----------------:|:-----:|-------|
-| 1 | Big Data in Cognitive Science | Big data, behaviour at scale | ✅ | ⚪ | ⚪ | ✅ | ✅ | Concept network |
-| 2 | Reaction Time Lab | RT measurement | ✅ | ✅ | ✅ | ✅ | ✅ | CSV + analysis scene |
-| 3 | Event Log Detective | Event logs, data formats | ✅ | ⚪ | ⚪ | ✅ | ✅ | Puzzle levels |
-| 4 | Data Quality Lab | Data cleaning, outliers | ✅ | ⚪ | ⚪ | ✅ | ✅ | Interactive table |
-| 5 | EDA Sandbox | Exploratory data analysis | ✅ | ⚪ | ⚪ | ✅ | ✅ | Parameter simulation |
-| 6 | Stroop Challenge | Cognitive interference | ✅ | ✅ | ✅ | ✅ | ✅ | CSV + analysis scene |
-| 7 | Flanker Arena | Attention control | ✅ | ✅ | ✅ | ✅ | ✅ | CSV + analysis scene |
-| 8 | Go/No-Go Guard | Response inhibition | ✅ | ✅ | ✅ | ✅ | ✅ | CSV + analysis scene |
-| 9 | N-Back Memory Grid | Working memory | ✅ | ✅ | ✅ | ✅ | ✅ | CSV + analysis scene |
-| 10 | Visual Search Lab | Visual attention | ✅ | ✅ | ✅ | ✅ | ✅ | CSV + analysis scene |
-| 11 | Cognitive Dashboard | Performance aggregation | ✅ | ⚪ | ✅ | ✅ | ✅ | Reads prior sessions |
-| 12 | Distribution Playground | Probability distributions | ✅ | ⚪ | ⚪ | ✅ | ✅ | 3-phase sandbox |
-| 13 | Correlation Trap | Correlation vs. causation | ✅ | ⚪ | ⚪ | ✅ | ✅ | 3-phase explorer |
-| 14 | Hypothesis Arena | Statistical testing | ✅ | ⚪ | ⚪ | ✅ | ✅ | 3-phase sandbox |
-| 15 | Prediction Slider | Regression, forecasting | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 16 | Feature Hunter | Feature selection | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 17 | Classifier Battle | Classification | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 18 | Overfitting Monster | Overfitting, validation | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 19 | Anomaly Alert | Anomaly detection | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 20 | Text Tokenizer | NLP tokenisation | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 21 | Word Weight Factory | TF-IDF | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 22 | Emotion Classifier | Sentiment analysis | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 23 | Semantic Space Explorer | Word embeddings | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 24 | Topic Detective | Topic modelling (LDA) | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 25 | Human vs Model | Human–AI comparison | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 26 | Social Network Simulator | Network dynamics, SIR | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 27 | Misinformation Spread | Information virality | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 28 | Recommendation Bubble | Filter bubbles | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 29 | Bias Blind Spot | Algorithmic bias | ✅ | ⚪ | ⚪ | ✅ | ✅ | |
-| 30 | The Architect's Trial | Research design, ethics | ✅ | ⚪ | ⚪ | ✅ | ✅ | Final narrative challenge |
-| 31 | You Were the Dataset | Personal data reflection | ✅ | ⚪ | ✅ | ✅ | ✅ | Reads all prior sessions |
-
-**Legend:** ✅ Ready · 🟡 Partial · ❌ Missing · ⚪ N/A (not applicable by design)
-
-## Development
-
 ```bash
-uv run pytest          # run all tests
+uv run pytest          # tests
 uv run ruff check .    # lint
 uv run ruff format .   # format
 ```
 
-CI runs on every push and pull request (GitHub Actions).
+[CONTRIBUTING.md](CONTRIBUTING.md) lists the quality gates, commit conventions and local
+checks.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for quality gates, commit conventions, and local verification commands.
+Stack: Python 3.12 · Pygame · Pandas · NumPy · Matplotlib · scikit-learn · uv · Ruff ·
+pytest
 
-## Stack
+## License
 
-Python 3.12 · Pygame · Pandas · NumPy · Matplotlib · scikit-learn · uv · Ruff · pytest
+The code is licensed under [MIT](LICENSE). The educational content (lessons, theory,
+tasks, notes) is licensed under [CC BY 4.0](LICENSE-CONTENT.md).
