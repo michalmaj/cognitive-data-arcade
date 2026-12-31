@@ -1,6 +1,6 @@
 # Cognitive Data Arcade
 
-**English** | Polski
+**English** | [Polski](README.pl.md)
 
 [![CI](https://github.com/michalmaj/cognitive-data-arcade/actions/workflows/ci.yml/badge.svg)](https://github.com/michalmaj/cognitive-data-arcade/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/michalmaj/cognitive-data-arcade)](https://github.com/michalmaj/cognitive-data-arcade/releases/latest)

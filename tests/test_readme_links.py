@@ -19,7 +19,7 @@ from cognitive_data_arcade.engine.i18n import get_strings
 ROOT = Path(__file__).resolve().parent.parent
 
 # README file name -> language of its text.
-READMES: dict[str, str] = {"README.md": "en"}
+READMES: dict[str, str] = {"README.md": "en", "README.pl.md": "pl"}
 
 _FENCE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
 _LINK = re.compile(r"\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -99,3 +99,20 @@ def test_no_separate_assets_folder(name: str) -> None:
 
 def test_mac_build_is_apple_silicon(name: str) -> None:
     assert "Apple Silicon" in _text(name)
+
+
+def test_readmes_have_the_same_sections() -> None:
+    english, polish = _headings(_text("README.md")), _headings(_text("README.pl.md"))
+    assert english == polish
+    assert len(english) >= 8
+
+
+def test_language_switch_links_both_ways() -> None:
+    for name, other in (("README.md", "README.pl.md"), ("README.pl.md", "README.md")):
+        top = "\n".join(_text(name).splitlines()[:5])
+        assert f"]({other})" in top, f"{name}: no link to {other} at the top"
+
+
+def test_polish_readme_is_gender_neutral() -> None:
+    gendered = re.findall(r"\b\w+(?:łeś|łaś)\b", _strip_code(_text("README.pl.md")))
+    assert gendered == []
