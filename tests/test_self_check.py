@@ -148,6 +148,7 @@ def test_error_report_check_passes_in_dev_tree() -> None:
     r = _error_report_result()
     assert r.ok, r.detail
     assert r.detail.startswith("temp ")
+    assert ", version " in r.detail
     assert r.path == Path("~") / ".cognitive_data_arcade" / crash_report.LAST_ERROR_FILE
     assert len(self_check.run_checks()) == 21
 
@@ -170,3 +171,15 @@ def test_error_report_check_writes_nothing(tmp_path: Path, monkeypatch: pytest.M
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
     self_check.run_checks()
     assert list(tmp_path.iterdir()) == []
+
+
+def test_error_report_check_builds_a_real_report(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The header, version and system lines must build inside the binary too."""
+
+    def broken(*_a: object, **_kw: object) -> str:
+        raise RuntimeError("report broke")
+
+    monkeypatch.setattr(crash_report, "build_report", broken)
+    r = _error_report_result()
+    assert r.ok is False
+    assert "report broke" in r.detail

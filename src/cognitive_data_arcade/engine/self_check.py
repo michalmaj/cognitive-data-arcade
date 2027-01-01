@@ -14,7 +14,6 @@ from __future__ import annotations
 import io
 import sys
 import tempfile
-import traceback
 from dataclasses import dataclass
 from pathlib import Path
 from typing import get_args
@@ -80,18 +79,18 @@ _SAMPLE_ERROR = "self-check sample error"
 
 
 def _check_error_report() -> CheckResult:
-    """Scrub a real traceback plus the real home and temp paths, in memory only."""
+    """Build a real report and scrub it with the real home and temp paths, in memory only."""
     name = "error report"
     path = Path("~") / ".cognitive_data_arcade" / crash_report.LAST_ERROR_FILE
     try:
         try:
             raise RuntimeError(_SAMPLE_ERROR)
         except RuntimeError as exc:
-            trace = "".join(traceback.format_exception(exc))
+            report = crash_report.build_report(exc, nickname=None)
         homes = crash_report.home_forms()
         temp = tempfile.gettempdir()
         login = crash_report.login_name()
-        raw = "\n".join([trace, *homes, temp, __file__])
+        raw = "\n".join([report, *homes, temp, __file__])
         cleaned = crash_report.scrub(raw, homes=homes, login=login, nickname=None)
         if f"RuntimeError: {_SAMPLE_ERROR}" not in cleaned:
             return CheckResult(name, path, False, "traceback missing")
@@ -99,9 +98,17 @@ def _check_error_report() -> CheckResult:
         if left:
             return CheckResult(name, path, False, f"user name left: {left[0]}")
         shown = crash_report.scrub(temp, homes=homes, login=login, nickname=None)
+        version = next(
+            (
+                line[len("version: ") :]
+                for line in cleaned.splitlines()
+                if line.startswith("version: ")
+            ),
+            "missing",
+        )
     except Exception as exc:
         return CheckResult(name, path, False, _error(exc))
-    return CheckResult(name, path, True, f"temp {shown}")
+    return CheckResult(name, path, True, f"temp {shown}, version {version}")
 
 
 def run_checks() -> list[CheckResult]:
