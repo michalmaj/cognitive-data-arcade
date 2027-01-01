@@ -35,13 +35,21 @@ jobs:
       # Every OS reports its own result; the release job still needs all three.
       fail-fast: false
       matrix:
+        # mode "app" makes a macOS app bundle (double-click, no Terminal window);
+        # "attach" keeps the Windows console closed unless launched from a terminal.
         include:
           - os: windows-latest
             artifact: CognitiveDataArcade-windows.exe
+            mode: onefile
+            flags: '--windows-console-mode=attach'
           - os: macos-latest
-            artifact: CognitiveDataArcade-macos
+            artifact: CognitiveDataArcade-macos.zip
+            mode: app
+            flags: '--output-folder-name=CognitiveDataArcade --macos-app-name="Cognitive Data Arcade" --macos-signed-app-name=io.github.michalmaj.cognitive-data-arcade'
           - os: ubuntu-latest
             artifact: CognitiveDataArcade-linux
+            mode: onefile
+            flags: ""
 
     runs-on: ${{ matrix.os }}
 
@@ -69,7 +77,7 @@ jobs:
       - name: Build standalone executable
         run: |
           uv run python -m nuitka \
-            --onefile \
+            --mode=${{ matrix.mode }} ${{ matrix.flags }} \
             --follow-imports \
             --assume-yes-for-downloads \
             --include-package=cognitive_data_arcade \
@@ -89,14 +97,46 @@ jobs:
 
       - name: Rename artifact
         # Use find -type f to avoid matching the .build/ directory Nuitka creates alongside the binary.
+        if: matrix.os != 'macos-latest'
         run: |
           src=$(find dist -maxdepth 1 -type f -name "CognitiveDataArcade*" | head -1)
           mv "$src" "dist/${{ matrix.artifact }}"
         shell: bash
 
-      - name: Set executable bit (macOS / Linux)
-        if: matrix.os != 'windows-latest'
+      - name: Set executable bit (Linux)
+        if: matrix.os == 'ubuntu-latest'
         run: chmod +x "dist/${{ matrix.artifact }}"
+
+      - name: Zip the app bundle (macOS)
+        # ditto keeps the execute bit, symlinks and the signatures' extended attributes;
+        # upload-artifact would drop permissions from a bare .app directory.
+        if: matrix.os == 'macos-latest'
+        run: ditto -c -k --keepParent dist/CognitiveDataArcade.app "dist/${{ matrix.artifact }}"
+
+      - name: Extract the zip like a student (macOS)
+        if: matrix.os == 'macos-latest'
+        run: |
+          rm -rf "$RUNNER_TEMP/extracted"
+          mkdir "$RUNNER_TEMP/extracted"
+          ditto -x -k "dist/${{ matrix.artifact }}" "$RUNNER_TEMP/extracted"
+
+      - name: Verify the app signature (macOS)
+        # A broken seal makes macOS call the app "damaged", with no Open Anyway button.
+        # dist/ is the control: it tells a Nuitka fault from a zip fault.
+        if: matrix.os == 'macos-latest'
+        run: |
+          codesign --verify --deep --strict --verbose=2 dist/CognitiveDataArcade.app
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/extracted/CognitiveDataArcade.app"
+
+      - name: Remove system SDL (Linux)
+        # Students have no SDL installed; the binary must bring its own.
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get remove -y libsdl2-dev libsdl2-2.0-0
+          if ldconfig -p | grep -q 'libSDL2-2.0.so.0'; then
+            echo "::error::system libSDL2-2.0.so.0 is still installed"
+            exit 1
+          fi
 
       - name: Self-check the binary
         # If --self-check were not recognised the game loop would run forever.
@@ -106,8 +146,15 @@ jobs:
           SDL_VIDEODRIVER: dummy
           SDL_AUDIODRIVER: dummy
         run: |
+          if [ "${{ matrix.os }}" = "macos-latest" ]; then
+            # Physical path: the report prints resolved paths (/var is a symlink on macOS).
+            dir=$(cd "$RUNNER_TEMP/extracted" && pwd -P)
+            bin="$dir/CognitiveDataArcade.app/Contents/MacOS/CognitiveDataArcade"
+          else
+            bin="./dist/${{ matrix.artifact }}"
+          fi
           set +e
-          out=$("./dist/${{ matrix.artifact }}" --self-check 2>&1)
+          out=$("$bin" --self-check 2>&1)
           code=$?
           set -e
           echo "$out"
@@ -118,6 +165,15 @@ jobs:
           # The sentinel guards against a onefile bootstrap that loses the exit code.
           if ! grep -q "self-check: passed" <<<"$out"; then
             echo "::error::self-check did not report 'self-check: passed'"
+            exit 1
+          fi
+          if ! grep -qF "(mode: nuitka)" <<<"$out"; then
+            echo "::error::self-check did not run in compiled (nuitka) mode"
+            exit 1
+          fi
+          if [ "${{ matrix.os }}" = "macos-latest" ] &&
+            ! grep -qF "assets: $dir/CognitiveDataArcade.app/Contents/MacOS/assets" <<<"$out"; then
+            echo "::error::assets were not loaded from inside the extracted app bundle"
             exit 1
           fi
 
@@ -151,32 +207,32 @@ jobs:
           body: |
             ## Pobieranie / Download
 
-            Pobierz plik odpowiedni dla swojego systemu — zawiera wszystko (nie wymaga instalacji Pythona).
+            Pobierz plik dla swojego systemu. Nie potrzebujesz Pythona ani niczego więcej.
 
-            | System | Plik | Uwagi |
+            | System | Plik | Pierwsze uruchomienie |
             |---|---|---|
-            | **Windows 10/11** | `CognitiveDataArcade-windows.exe` | Może pojawić się SmartScreen — kliknij „Więcej informacji → Uruchom mimo to" |
-            | **macOS 12+** | `CognitiveDataArcade-macos` | Po pobraniu: kliknij prawym → Otwórz (Gatekeeper nie przepuszcza niepodpisanych plików zwykłym dwuklikiem) |
-            | **Linux (Ubuntu 22.04+)** | `CognitiveDataArcade-linux` | Wymaga `libsdl2-2.0-0`: `sudo apt install libsdl2-2.0-0` |
+            | **Windows** | `CognitiveDataArcade-windows.exe` | Kliknij dwukrotnie. Jeśli pojawi się SmartScreen: **Więcej informacji → Uruchom mimo to**. |
+            | **macOS** (Apple Silicon) | `CognitiveDataArcade-macos.zip` | Otwórz plik zip i kliknij dwukrotnie `CognitiveDataArcade.app`. Za pierwszym razem zamknij komunikat przyciskiem **Gotowe** (w starszym macOS: **Anuluj** lub **OK**), nie **Przenieś do Kosza**. Potem otwórz **Ustawienia systemowe → Prywatność i ochrona**, kliknij **Otwórz mimo to** i potwierdź (macOS może poprosić o hasło). |
+            | **Linux** | `CognitiveDataArcade-linux` | W terminalu: `chmod +x CognitiveDataArcade-linux`, potem `./CognitiveDataArcade-linux`. |
 
-            **Uruchomienie:**
-
-            ```bash
-            # macOS / Linux — nadaj uprawnienia do wykonania (jednorazowo):
-            chmod +x CognitiveDataArcade-macos   # lub CognitiveDataArcade-linux
-            ./CognitiveDataArcade-macos
-            ```
-
-            Przy pierwszym uruchomieniu aplikacja tworzy katalog `~/.cognitive_data_arcade/` na Twoje dane.
-            Dane są przechowywane wyłącznie lokalnie — nic nie jest wysyłane poza Twój komputer.
+            Twoje dane zostają na Twoim komputerze (`~/.cognitive_data_arcade/`); nic nie jest nigdzie wysyłane.
+            Szczegóły: [README po polsku](https://github.com/michalmaj/cognitive-data-arcade/blob/main/README.pl.md#pobierz-i-uruchom).
 
             ---
 
-            *Download the file for your OS — includes everything, no Python required.*
+            Download the file for your system. You do not need Python or anything else.
 
-            **macOS:** right-click → Open to bypass Gatekeeper on first launch.
-            **Linux:** requires `sudo apt install libsdl2-2.0-0`.
+            | System | File | First launch |
+            |---|---|---|
+            | **Windows** | `CognitiveDataArcade-windows.exe` | Double-click it. If SmartScreen appears: **More info → Run anyway**. |
+            | **macOS** (Apple Silicon) | `CognitiveDataArcade-macos.zip` | Open the zip and double-click `CognitiveDataArcade.app`. The first time, close the message with **Done** (older macOS: **Cancel** or **OK**), not **Move to Trash**. Then open **System Settings → Privacy & Security**, click **Open Anyway** and confirm (macOS may ask for your password). |
+            | **Linux** | `CognitiveDataArcade-linux` | In a terminal: `chmod +x CognitiveDataArcade-linux`, then `./CognitiveDataArcade-linux`. |
+
+            Your data stays on your computer (`~/.cognitive_data_arcade/`); nothing is sent anywhere.
+            Details: [README](https://github.com/michalmaj/cognitive-data-arcade#download-and-run).
+          # A wrong path only shows at tag time: fail instead of silently skipping a file.
+          fail_on_unmatched_files: true
           files: |
             dist/CognitiveDataArcade-windows.exe/CognitiveDataArcade-windows.exe
-            dist/CognitiveDataArcade-macos/CognitiveDataArcade-macos
+            dist/CognitiveDataArcade-macos.zip/CognitiveDataArcade-macos.zip
             dist/CognitiveDataArcade-linux/CognitiveDataArcade-linux

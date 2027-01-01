@@ -6,22 +6,26 @@
 #   bash scripts/build.sh --output-dir dist # override output directory
 #
 # Prerequisites:
-#   uv add --dev nuitka        (one-time)
+#   uv (Nuitka 4.4.4 is fetched by `uv run --with`, the same version CI pins)
 #   A C compiler: gcc / clang / MSVC
 #
-# Output:
-#   dist/CognitiveDataArcade[.exe]   — the standalone executable
+# Output (the same per-OS packaging as .github/workflows/release.yml):
+#   macOS    dist/CognitiveDataArcade.app and dist/CognitiveDataArcade-macos.zip
+#            (an app bundle: double-click, no Terminal window)
+#   Windows  dist/CognitiveDataArcade.exe (no console window unless run from one)
+#   Linux    dist/CognitiveDataArcade
 #
 # Distribution:
-#   The executable is one self-contained file. Fonts, badges and the daily-challenge
-#   questions are bundled inside it (--include-data-dir and --include-package-data);
-#   nothing has to be copied next to it.
+#   Fonts, badges and the daily-challenge questions are bundled inside the build
+#   (--include-data-dir and --include-package-data); nothing has to be copied next
+#   to it. On macOS distribute the zip: ditto keeps the bundle's signature intact.
 #
 # Verify:
-#   dist/CognitiveDataArcade --self-check   # prints a report, exits 0 if every file loads
+#   run the built binary with --self-check (the script prints the exact command);
+#   it prints a report and exits 0 if every file loads.
 #
 # User data (profile.json, generated CSVs) is written to ~/.cognitive_data_arcade
-# and never inside the assets/ directory.
+# and never inside the build.
 
 set -euo pipefail
 
@@ -37,12 +41,27 @@ mkdir -p "$OUTPUT_DIR"
 echo "Building Cognitive Data Arcade → $OUTPUT_DIR"
 echo "Repository root: $REPO_ROOT"
 
-# Install nuitka into the project venv if not already present
-uv run --with nuitka python -c "import nuitka" 2>/dev/null \
-    || uv add --dev nuitka
+case "$(uname -s)" in
+    Darwin)
+        MODE_FLAGS=(--mode=app --output-folder-name=CognitiveDataArcade --macos-app-name="Cognitive Data Arcade"
+            --macos-signed-app-name=io.github.michalmaj.cognitive-data-arcade)
+        RESULT="$OUTPUT_DIR/CognitiveDataArcade.app"
+        CHECK="$RESULT/Contents/MacOS/CognitiveDataArcade"
+        ;;
+    MINGW* | MSYS* | CYGWIN*)
+        MODE_FLAGS=(--mode=onefile --windows-console-mode=attach)
+        RESULT="$OUTPUT_DIR/CognitiveDataArcade.exe"
+        CHECK="$RESULT"
+        ;;
+    *)
+        MODE_FLAGS=(--mode=onefile)
+        RESULT="$OUTPUT_DIR/CognitiveDataArcade"
+        CHECK="$RESULT"
+        ;;
+esac
 
-uv run python -m nuitka \
-    --onefile \
+uv run --with "nuitka==4.4.4" python -m nuitka \
+    "${MODE_FLAGS[@]}" \
     --output-dir="$OUTPUT_DIR" \
     --output-filename=CognitiveDataArcade \
     --follow-imports \
@@ -57,13 +76,16 @@ uv run python -m nuitka \
     --include-data-dir="$REPO_ROOT/assets=assets" \
     --include-package-data=cognitive_data_arcade \
     --assume-yes-for-downloads \
-    -o "$OUTPUT_DIR/CognitiveDataArcade" \
     src/cognitive_data_arcade/__main__.py
 
+if [[ "$(uname -s)" == "Darwin" ]]; then
+    rm -f "$OUTPUT_DIR/CognitiveDataArcade-macos.zip"
+    ditto -c -k --keepParent "$RESULT" "$OUTPUT_DIR/CognitiveDataArcade-macos.zip"
+    echo "Zipped for distribution: $OUTPUT_DIR/CognitiveDataArcade-macos.zip"
+fi
+
 echo ""
-echo "Build complete: $OUTPUT_DIR/CognitiveDataArcade"
-echo ""
-echo "The executable is self-contained; distribute just this one file."
+echo "Build complete: $RESULT"
 echo ""
 echo "Verify that it finds every bundled file:"
-echo "  \"$OUTPUT_DIR/CognitiveDataArcade\" --self-check"
+echo "  \"$CHECK\" --self-check"
