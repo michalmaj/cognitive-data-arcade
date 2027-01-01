@@ -87,8 +87,22 @@ def test_main_crash_with_unwritable_profile_dir_reraises_original(
 ) -> None:
     _use_loop(monkeypatch, _raise(AssertionError("loop must not run")))
     (home / ".cognitive_data_arcade").write_text("not a folder")
-    with pytest.raises(FileExistsError):
+    with pytest.raises(FileExistsError) as info:
         main([])
+    # A second error escaping from the handler would carry the original as context.
+    assert info.value.__context__ is None
+
+
+def test_main_crash_with_unreadable_profile_reports_without_nickname(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_loop(monkeypatch, _raise(AssertionError("loop must not run")))
+    (home / ".cognitive_data_arcade").mkdir()
+    (home / ".cognitive_data_arcade" / "profile.json").write_text("[]", encoding="utf-8")
+    with pytest.raises(AttributeError) as info:
+        main([])
+    assert info.value.__context__ is None
+    assert "AttributeError" in _report(home).read_text(encoding="utf-8")
 
 
 def test_main_crash_scrubs_current_nickname(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
