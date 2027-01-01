@@ -163,3 +163,52 @@ uv run ruff format .
 ```
 
 Uruchom to po każdej zmianie kodu. CI nie przejdzie, jeśli formatowanie się różni.
+
+---
+
+## Budowanie samodzielnej aplikacji
+
+Studenci pobierają aplikacje, które buduje `.github/workflows/release.yml`. Ten workflow
+buduje je i sprawdza (self-check) przy każdym pull requeście, który zmienia zawartość
+paczki, a publikuje je po wypchnięciu tagu `v*`. Buduj lokalnie tylko wtedy, gdy musisz
+sprawdzić pakowanie przed otwarciem PR.
+
+### Wymagania
+
+- uv (skrypt pobiera Nuitkę przez `uv run --with "nuitka==4.4.4"`, tę samą wersję, którą
+  przypina workflow; obie trzeba zmieniać razem)
+- kompilator C:
+  - **macOS**: Xcode Command Line Tools (`xcode-select --install`)
+  - **Windows**: Visual Studio Build Tools; skrypt uruchamiaj w Git Bash
+  - **Linux**: `gcc` i `patchelf` (`sudo apt install gcc patchelf`)
+
+Nuitka trzyma pobrane pliki i pamięć podręczną kompilacji w folderze cache użytkownika
+(na przykład `~/Library/Caches/Nuitka` w macOS).
+
+### Budowanie
+
+```bash
+bash scripts/build.sh
+```
+
+| System | Wynik |
+|--------|-------|
+| macOS | `dist/CognitiveDataArcade.app` i `dist/CognitiveDataArcade-macos.zip` (udostępniaj plik zip; `ditto` zachowuje podpis) |
+| Windows | `dist/CognitiveDataArcade.exe` (bez okna konsoli, chyba że uruchomiony z konsoli) |
+| Linux | `dist/CognitiveDataArcade` |
+
+Fonty, odznaki i pytania dziennego wyzwania są wbudowane w aplikację; nic nie trzeba
+kopiować obok niej.
+
+### Sprawdzenie
+
+Uruchom zbudowaną aplikację z `--self-check` (skrypt wypisuje dokładne polecenie).
+W macOS:
+
+```bash
+dist/CognitiveDataArcade.app/Contents/MacOS/CognitiveDataArcade --self-check
+```
+
+Sprawdza każdy wbudowany plik oraz to, że raport o awarii ukryłby nazwę użytkownika,
+i kończy się wierszem `self-check: passed (N/N)` oraz kodem wyjścia 0. Każdy inny wynik
+oznacza, że build nie nadaje się do udostępnienia.

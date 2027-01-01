@@ -209,3 +209,40 @@ def test_never_advises_turning_off_the_antivirus(name: str) -> None:
 def test_polish_guide_is_gender_neutral() -> None:
     gendered = re.findall(r"\b\w+(?:łeś|łaś)\b", _prose(_text("SETUP.pl.md")))
     assert gendered == []
+
+
+CONTRIBUTING = {"CONTRIBUTING.md": "README.md", "CONTRIBUTING.pl.md": "README.pl.md"}
+
+
+@pytest.mark.parametrize("guide", sorted(CONTRIBUTING))
+def test_contributing_explains_the_build(guide: str) -> None:
+    text = _text(guide)
+    match = re.search(r"nuitka==([\d.]+)", WORKFLOW)
+    assert match is not None
+    for needle in (
+        "bash scripts/build.sh",
+        "--self-check",
+        f"nuitka=={match.group(1)}",
+        "dist/CognitiveDataArcade.app",
+        "dist/CognitiveDataArcade-macos.zip",
+        ".github/workflows/release.yml",
+    ):
+        assert needle in text, needle
+
+
+def test_contributing_guides_have_the_same_sections() -> None:
+    english = [level for level, _ in _headings(_text("CONTRIBUTING.md"))]
+    polish = [level for level, _ in _headings(_text("CONTRIBUTING.pl.md"))]
+    assert english == polish
+
+
+@pytest.mark.parametrize("guide", sorted(CONTRIBUTING))
+def test_readme_developers_link_the_build_section(guide: str) -> None:
+    readme = CONTRIBUTING[guide]
+    anchors = {_slug(h) for _, h in _headings(_text(guide))}
+    targets = [t for t in _LINK.findall(_prose(_text(readme))) if t.startswith(f"{guide}#")]
+    assert targets, f"{readme}: no link into {guide}"
+    for target in targets:
+        anchor = target.partition("#")[2]
+        assert anchor in anchors, target
+        assert "build" in anchor or "budowanie" in anchor, target
