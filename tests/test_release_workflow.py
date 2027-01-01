@@ -274,3 +274,22 @@ def test_release_body_links_setup() -> None:
     body = _body()
     assert "blob/main/SETUP.pl.md" in body
     assert "blob/main/SETUP.md" in body
+
+
+def test_pr_build_runs_when_a_self_checked_module_changes() -> None:
+    """Every engine module --self-check goes through must retrigger the binary build."""
+    import ast
+
+    source = (ROOT / "src" / "cognitive_data_arcade" / "engine" / "self_check.py").read_text(
+        encoding="utf-8"
+    )
+    used = {
+        alias.name
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.ImportFrom) and node.module == "cognitive_data_arcade.engine"
+        for alias in node.names
+    }
+    assert "crash_report" in used
+    paths = _pr_paths()
+    for module in sorted(used):
+        assert f"src/cognitive_data_arcade/engine/{module}.py" in paths, module

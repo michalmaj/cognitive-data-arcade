@@ -20,6 +20,7 @@ on:
       - "src/cognitive_data_arcade/engine/badges.py"
       - "src/cognitive_data_arcade/engine/challenge_loader.py"
       - "src/cognitive_data_arcade/engine/self_check.py"
+      - "src/cognitive_data_arcade/engine/crash_report.py"
       - "pyproject.toml"
       - "uv.lock"
   workflow_dispatch:
