@@ -208,3 +208,21 @@ def test_release_uploads_every_artifact_or_fails() -> None:
     artifacts = [entry["artifact"] for entry in _matrix().values()]
     assert files == [f"dist/{a}/{a}" for a in artifacts]
     assert "fail_on_unmatched_files: true" in release
+
+
+def test_build_script_uses_the_workflow_nuitka_version() -> None:
+    ci = re.search(r'"nuitka==([\d.]+)"', WORKFLOW)
+    assert ci is not None
+    assert f'"nuitka=={ci.group(1)}"' in BUILD_SH
+    # uv add would rewrite pyproject.toml and uv.lock on every contributor's machine.
+    assert "uv add" not in BUILD_SH
+
+
+def test_build_script_matches_workflow_modes_and_flags() -> None:
+    assert "--onefile" not in BUILD_SH
+    assert "--mode=app" in BUILD_SH and "--mode=onefile" in BUILD_SH
+    for entry in _matrix().values():
+        for flag in entry["flags"].split(" --"):
+            if flag.strip():
+                assert flag.strip().lstrip("-") in BUILD_SH, flag
+    assert "ditto -c -k --keepParent" in BUILD_SH
