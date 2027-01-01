@@ -4,12 +4,20 @@ from __future__ import annotations
 
 import io
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
 
 from cognitive_data_arcade import main
-from cognitive_data_arcade.engine import assets, badges, challenge_loader, fonts, self_check
+from cognitive_data_arcade.engine import (
+    assets,
+    badges,
+    challenge_loader,
+    crash_report,
+    fonts,
+    self_check,
+)
 
 
 def test_badge_icon_paths_cover_both_registries() -> None:
@@ -129,3 +137,36 @@ def test_main_self_check_exits_one_on_missing_file(
     with pytest.raises(SystemExit) as exc:
         main(["--self-check"])
     assert exc.value.code == 1
+
+
+def _error_report_result() -> self_check.CheckResult:
+    [r] = [r for r in self_check.run_checks() if r.name == "error report"]
+    return r
+
+
+def test_error_report_check_passes_in_dev_tree() -> None:
+    r = _error_report_result()
+    assert r.ok, r.detail
+    assert r.detail.startswith("temp ")
+    assert r.path == Path("~") / ".cognitive_data_arcade" / crash_report.LAST_ERROR_FILE
+    assert len(self_check.run_checks()) == 21
+
+
+def test_error_report_check_fails_without_scrubbing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(crash_report, "scrub", lambda text, **_: text)
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: r"C:\Users\ABCDEF~1\AppData\Local\Temp")
+    r = _error_report_result()
+    assert r.ok is False
+    assert "ABCDEF~1" in r.detail
+
+
+def test_error_report_check_fails_without_traceback(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(crash_report, "scrub", lambda text, **_: "")
+    assert _error_report_result().ok is False
+
+
+def test_error_report_check_writes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    self_check.run_checks()
+    assert list(tmp_path.iterdir()) == []
