@@ -268,3 +268,9 @@ def test_release_body_macos_steps_match_readme() -> None:
     # A UI label after "w" reads as broken Polish; README uses "otwórz …".
     assert "w **Ustawienia systemowe" not in body
     assert "otwórz **Ustawienia systemowe → Prywatność i ochrona**" in body
+
+
+def test_release_body_links_setup() -> None:
+    body = _body()
+    assert "blob/main/SETUP.pl.md" in body
+    assert "blob/main/SETUP.md" in body

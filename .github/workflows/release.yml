@@ -217,6 +217,7 @@ jobs:
 
             Twoje dane zostają na Twoim komputerze (`~/.cognitive_data_arcade/`); nic nie jest nigdzie wysyłane.
             Szczegóły: [README po polsku](https://github.com/michalmaj/cognitive-data-arcade/blob/main/README.pl.md#pobierz-i-uruchom).
+            Problemy? [Przewodnik instalacji](https://github.com/michalmaj/cognitive-data-arcade/blob/main/SETUP.pl.md).
 
             ---
 
@@ -230,6 +231,7 @@ jobs:
 
             Your data stays on your computer (`~/.cognitive_data_arcade/`); nothing is sent anywhere.
             Details: [README](https://github.com/michalmaj/cognitive-data-arcade#download-and-run).
+            Problems? [Setup guide](https://github.com/michalmaj/cognitive-data-arcade/blob/main/SETUP.md).
           # A wrong path only shows at tag time: fail instead of silently skipping a file.
           fail_on_unmatched_files: true
           files: |
