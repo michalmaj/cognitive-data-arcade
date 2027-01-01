@@ -45,7 +45,7 @@ jobs:
           - os: macos-latest
             artifact: CognitiveDataArcade-macos.zip
             mode: app
-            flags: '--output-folder-name=CognitiveDataArcade --macos-app-name="Cognitive Data Arcade"'
+            flags: '--output-folder-name=CognitiveDataArcade --macos-app-name="Cognitive Data Arcade" --macos-signed-app-name=io.github.michalmaj.cognitive-data-arcade'
           - os: ubuntu-latest
             artifact: CognitiveDataArcade-linux
             mode: onefile

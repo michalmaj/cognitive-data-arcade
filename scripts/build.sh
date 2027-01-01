@@ -43,7 +43,8 @@ echo "Repository root: $REPO_ROOT"
 
 case "$(uname -s)" in
     Darwin)
-        MODE_FLAGS=(--mode=app --output-folder-name=CognitiveDataArcade --macos-app-name="Cognitive Data Arcade")
+        MODE_FLAGS=(--mode=app --output-folder-name=CognitiveDataArcade --macos-app-name="Cognitive Data Arcade"
+            --macos-signed-app-name=io.github.michalmaj.cognitive-data-arcade)
         RESULT="$OUTPUT_DIR/CognitiveDataArcade.app"
         CHECK="$RESULT/Contents/MacOS/CognitiveDataArcade"
         ;;

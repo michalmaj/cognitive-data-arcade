@@ -250,3 +250,12 @@ def test_release_body_matches_readme() -> None:
         "chmod +x CognitiveDataArcade-macos",
     ):
         assert claim not in body, claim
+
+
+def test_macos_bundle_id_is_reverse_dns() -> None:
+    """Without it Nuitka uses the display name, spaces included, as CFBundleIdentifier;
+    the first shipped bundle fixes the app's identity."""
+    mac = _matrix()["macos-latest"]["flags"]
+    m = re.search(r"--macos-signed-app-name=(\S+)", mac)
+    assert m is not None
+    assert re.fullmatch(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+){2,}", m.group(1))
