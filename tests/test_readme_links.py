@@ -131,8 +131,38 @@ def test_polish_readme_is_gender_neutral() -> None:
     assert gendered == []
 
 
-def test_unix_steps_say_where_to_run_and_to_run_again(name: str) -> None:
-    text = _text(name)
-    assert "cd ~/Downloads" in text
-    # Once to start, once more after "Open Anyway" in Privacy & Security.
-    assert text.count("./CognitiveDataArcade-macos") >= 2
+def _bullet(text: str, label: str) -> str:
+    """The download list item that starts with ``- **<label>**``, with its sub-lines."""
+    lines = text.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith(f"- **{label}**"))
+    item = [lines[start]]
+    for line in lines[start + 1 :]:
+        if line.startswith("- **") or (line.strip() and not line[0].isspace()):
+            break
+        item.append(line)
+    return "\n".join(item)
+
+
+OPEN_ANYWAY = {"README.md": "Open Anyway", "README.pl.md": "Otwórz mimo to"}
+ONE_FILE = {"README.md": "The app is one file", "README.pl.md": "Aplikacja to jeden plik"}
+
+
+def test_macos_steps_need_no_terminal(name: str) -> None:
+    """The students struggled with the terminal: on a Mac the app opens by double-click."""
+    mac = _bullet(_text(name), "macOS")
+    assert "CognitiveDataArcade-macos.zip" in mac and "CognitiveDataArcade.app" in mac
+    assert OPEN_ANYWAY[name] in mac
+    for forbidden in ("chmod", "./", "```", "Terminal"):
+        assert forbidden not in mac, forbidden
+
+
+def test_linux_steps_say_where_to_run(name: str) -> None:
+    linux = _bullet(_text(name), "Linux")
+    assert "cd ~/Downloads" in linux
+    assert "chmod +x CognitiveDataArcade-linux" in linux
+    assert "./CognitiveDataArcade-linux" in linux
+
+
+def test_download_is_not_called_one_file(name: str) -> None:
+    """On macOS the download is a zip holding an app bundle, not one file."""
+    assert ONE_FILE[name] not in _text(name)

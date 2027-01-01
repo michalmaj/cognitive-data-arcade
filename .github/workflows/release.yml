@@ -207,31 +207,29 @@ jobs:
           body: |
             ## Pobieranie / Download
 
-            Pobierz plik odpowiedni dla swojego systemu — zawiera wszystko (nie wymaga instalacji Pythona).
+            Pobierz plik dla swojego systemu. Nie potrzebujesz Pythona ani niczego więcej.
 
-            | System | Plik | Uwagi |
+            | System | Plik | Pierwsze uruchomienie |
             |---|---|---|
-            | **Windows 10/11** | `CognitiveDataArcade-windows.exe` | Może pojawić się SmartScreen — kliknij „Więcej informacji → Uruchom mimo to" |
-            | **macOS 12+** | `CognitiveDataArcade-macos` | Po pobraniu: kliknij prawym → Otwórz (Gatekeeper nie przepuszcza niepodpisanych plików zwykłym dwuklikiem) |
-            | **Linux (Ubuntu 22.04+)** | `CognitiveDataArcade-linux` | Wymaga `libsdl2-2.0-0`: `sudo apt install libsdl2-2.0-0` |
+            | **Windows** | `CognitiveDataArcade-windows.exe` | Kliknij dwukrotnie. Jeśli pojawi się SmartScreen: **Więcej informacji → Uruchom mimo to**. |
+            | **macOS** (Apple Silicon) | `CognitiveDataArcade-macos.zip` | Otwórz zip i kliknij dwukrotnie `CognitiveDataArcade.app`. Za pierwszym razem kliknij **Gotowe**, potem w **Ustawienia systemowe → Prywatność i ochrona** kliknij **Otwórz mimo to** i potwierdź. |
+            | **Linux** | `CognitiveDataArcade-linux` | W terminalu: `chmod +x CognitiveDataArcade-linux`, potem `./CognitiveDataArcade-linux`. |
 
-            **Uruchomienie:**
-
-            ```bash
-            # macOS / Linux — nadaj uprawnienia do wykonania (jednorazowo):
-            chmod +x CognitiveDataArcade-macos   # lub CognitiveDataArcade-linux
-            ./CognitiveDataArcade-macos
-            ```
-
-            Przy pierwszym uruchomieniu aplikacja tworzy katalog `~/.cognitive_data_arcade/` na Twoje dane.
-            Dane są przechowywane wyłącznie lokalnie — nic nie jest wysyłane poza Twój komputer.
+            Twoje dane zostają na Twoim komputerze (`~/.cognitive_data_arcade/`); nic nie jest nigdzie wysyłane.
+            Szczegóły: [README po polsku](https://github.com/michalmaj/cognitive-data-arcade/blob/main/README.pl.md#pobierz-i-uruchom).
 
             ---
 
-            *Download the file for your OS — includes everything, no Python required.*
+            Download the file for your system. You do not need Python or anything else.
 
-            **macOS:** right-click → Open to bypass Gatekeeper on first launch.
-            **Linux:** requires `sudo apt install libsdl2-2.0-0`.
+            | System | File | First launch |
+            |---|---|---|
+            | **Windows** | `CognitiveDataArcade-windows.exe` | Double-click it. If SmartScreen appears: **More info → Run anyway**. |
+            | **macOS** (Apple Silicon) | `CognitiveDataArcade-macos.zip` | Open the zip and double-click `CognitiveDataArcade.app`. The first time, click **Done**, then in **System Settings → Privacy & Security** click **Open Anyway** and confirm. |
+            | **Linux** | `CognitiveDataArcade-linux` | In a terminal: `chmod +x CognitiveDataArcade-linux`, then `./CognitiveDataArcade-linux`. |
+
+            Your data stays on your computer (`~/.cognitive_data_arcade/`); nothing is sent anywhere.
+            Details: [README](https://github.com/michalmaj/cognitive-data-arcade#download-and-run).
           # A wrong path only shows at tag time: fail instead of silently skipping a file.
           fail_on_unmatched_files: true
           files: |

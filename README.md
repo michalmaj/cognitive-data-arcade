@@ -30,22 +30,19 @@ you what you will learn before you play, and asks you to check yourself afterwar
 
 Download the file for your system from the
 **[latest release](https://github.com/michalmaj/cognitive-data-arcade/releases/latest)**.
-The app is one file. You do not need Python or anything else.
+You download a single file. You do not need Python or anything else.
 
 - **Windows**: `CognitiveDataArcade-windows.exe`. Double-click it. If Windows
   SmartScreen appears, click **More info → Run anyway**.
-- **macOS** (Apple Silicon, M1 or newer): `CognitiveDataArcade-macos`. Open the
-  Terminal app and type, one line at a time:
+- **macOS** (Apple Silicon, M1 or newer): `CognitiveDataArcade-macos.zip`.
+  1. Open the downloaded zip (Safari opens it for you). You get
+     `CognitiveDataArcade.app`, which you may drag to **Applications**.
+  2. Double-click `CognitiveDataArcade.app`. The first time, macOS says it cannot
+     verify the app: click **Done**.
+  3. Open **System Settings → Privacy & Security**, scroll down, click **Open Anyway**
+     and confirm that you want to open it.
 
-  ```bash
-  cd ~/Downloads
-  chmod +x CognitiveDataArcade-macos
-  ./CognitiveDataArcade-macos
-  ```
-
-  If macOS blocks the first launch, open **System Settings → Privacy & Security**,
-  click **Open Anyway**, then run `./CognitiveDataArcade-macos` again and confirm
-  that you want to open it.
+  From then on, a double-click is enough.
 - **Linux**: `CognitiveDataArcade-linux`. In a terminal, go to the download folder
   (usually `cd ~/Downloads`), run `chmod +x CognitiveDataArcade-linux`, then
   `./CognitiveDataArcade-linux`.

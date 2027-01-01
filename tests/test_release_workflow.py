@@ -226,3 +226,27 @@ def test_build_script_matches_workflow_modes_and_flags() -> None:
             if flag.strip():
                 assert flag.strip().lstrip("-") in BUILD_SH, flag
     assert "ditto -c -k --keepParent" in BUILD_SH
+
+
+def _body() -> str:
+    """The release notes text (the ``body:`` block of the release step)."""
+    return WORKFLOW.split("body: |")[1].split("files: |")[0]
+
+
+def test_release_body_matches_readme() -> None:
+    body = _body()
+    for artifact in (entry["artifact"] for entry in _matrix().values()):
+        assert artifact in body, artifact
+    assert "CognitiveDataArcade.app" in body
+    assert "Open Anyway" in body and "Otwórz mimo to" in body
+    assert "README.pl.md" in body and "github.com/michalmaj/cognitive-data-arcade" in body
+    # Claims CI does not verify, or that the app bundle made wrong.
+    for claim in (
+        "macOS 12",
+        "22.04",
+        "right-click",
+        "prawym",
+        "libsdl2",
+        "chmod +x CognitiveDataArcade-macos",
+    ):
+        assert claim not in body, claim
