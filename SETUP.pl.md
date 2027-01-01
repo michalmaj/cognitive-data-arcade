@@ -2,7 +2,7 @@
 
 [English](SETUP.md) | **Polski**
 
-Ten przewodnik jest dla studentów, którzy korzystają z pobranej aplikacji. Krótką wersję
+Ten przewodnik jest dla osób, które korzystają z pobranej aplikacji. Krótką wersję
 znajdziesz w [README](README.pl.md#pobierz-i-uruchom). Nie musisz instalować Pythona ani
 niczego innego, a wszystko, co zapisuje aplikacja, zostaje na Twoim komputerze.
 
@@ -22,8 +22,8 @@ o tym prowadzącemu.
 
 Przeglądarka może ostrzec, że plik jest rzadko pobierany albo może być szkodliwy. To
 normalne: aplikacja jest nowa i nie ma płatnego certyfikatu wydawcy. Jeśli plik pochodzi
-ze strony wydania podanej wyżej, otwórz w przeglądarce listę pobranych plików i wybierz
-zachowanie pliku. Nie pobieraj aplikacji z żadnego innego miejsca.
+ze strony wydania podanej wyżej, otwórz w przeglądarce listę pobranych plików i zdecyduj,
+że chcesz zachować plik. Nie pobieraj aplikacji z żadnego innego miejsca.
 
 ## 2. Pierwsze uruchomienie
 
@@ -51,7 +51,7 @@ antywirusowego.
    **Otwórz mimo to**. Potem potwierdź przyciskiem **Otwórz** (macOS może poprosić
    o hasło).
 
-Od tej pory wystarczy dwuklik. Po każdej aktualizacji wykonaj krok 3 jeszcze raz.
+Od tej pory wystarczy dwuklik. Po każdej aktualizacji wykonaj jeszcze raz kroki 2 i 3.
 
 ### Linux
 
@@ -113,16 +113,17 @@ klawiszem Enter (Esc anuluje).
 | 3 | **Pełny reset** | cały postęp; przy następnym uruchomieniu znów pojawi się ekran startowy |
 | 4 | **Usuń pliki CSV** | wszystkie pliki CSV gier pomiarowych; profil zostaje |
 
-**Wyloguj i zresetuj dane** (na dole po lewej w profilu) usuwa Twój profil i wszystkie
-pliki CSV. Przy następnym uruchomieniu aplikacja znów zapyta o pseudonim.
+**Wyloguj i zresetuj dane** (na dole po lewej w profilu): kliknij i potwierdź klawiszem
+Enter. Aplikacja usunie Twój profil i wszystkie pliki CSV, a potem znów zapyta
+o pseudonim.
 
 ## 4. Aktualizacja
 
 1. Pobierz nową wersję z
    [najnowszego wydania](https://github.com/michalmaj/cognitive-data-arcade/releases/latest).
 2. Zastąp stary plik nowym. W macOS przeciągnij nowy `CognitiveDataArcade.app` do
-   folderu **Aplikacje**, wybierz zastąpienie starej wersji i jeszcze raz wykonaj krok
-   z **Otwórz mimo to**.
+   folderu **Aplikacje** i wybierz zastąpienie starej wersji. Potem jeszcze raz wykonaj
+   kroki 2 i 3 z części [macOS](#macos).
 
 Twój postęp i dane zostają, bo są zapisane w `~/.cognitive_data_arcade`, a nie
 w aplikacji.
@@ -157,10 +158,10 @@ prowadzącemu, ale nie musisz.
 
 Usuń aplikację, pobierz plik zip ponownie i otwórz go dwuklikiem w Finderze.
 
-### macOS nie pokazuje Otwórz mimo to
+### macOS nie pokazuje przycisku Otwórz mimo to
 
 Kliknij aplikację dwukrotnie jeszcze raz i zamknij komunikat przyciskiem **Gotowe**.
-Potem wróć do **Ustawienia systemowe → Prywatność i ochrona** i przewiń w dół.
+Potem znów otwórz **Ustawienia systemowe → Prywatność i ochrona** i przewiń w dół.
 
 ### Windows: nic się nie dzieje albo plik zniknął
 

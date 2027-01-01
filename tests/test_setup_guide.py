@@ -246,3 +246,42 @@ def test_readme_developers_link_the_build_section(guide: str) -> None:
         anchor = target.partition("#")[2]
         assert anchor in anchors, target
         assert "build" in anchor or "budowanie" in anchor, target
+
+
+UPDATE_STEPS = {"en": ("steps 2 and 3", "step 3 once more"), "pl": ("kroki 2 i 3", "krok 3")}
+
+
+def test_macos_update_repeats_the_blocked_open(name: str) -> None:
+    """Open Anyway only appears after a blocked attempt, so step 2 comes back too."""
+    wanted, stale = UPDATE_STEPS[GUIDES[name]]
+    text = _flat(_text(name))
+    assert text.count(wanted) == 2  # in the macOS section and in Updating
+    assert stale not in text
+
+
+def _paragraph(text: str, start: str) -> str:
+    begin = text.index(start)
+    end = text.find("\n\n", begin)
+    return _flat(text[begin : end if end != -1 else len(text)])
+
+
+def test_logout_is_confirmed_and_asks_at_once(name: str) -> None:
+    label = "Log out & reset data" if GUIDES[name] == "en" else "Wyloguj i zresetuj dane"
+    paragraph = _paragraph(_text(name), f"**{label}**")
+    assert "Enter" in paragraph
+    assert "next start" not in paragraph
+    assert "następnym uruchomieniu" not in paragraph
+
+
+@pytest.mark.parametrize("guide", ["SETUP.pl.md", "CONTRIBUTING.pl.md"])
+def test_polish_wording(guide: str) -> None:
+    text = _flat(_text(guide))
+    for wrong in (
+        "do **Ustawienia systemowe",
+        "w **Ustawienia systemowe",
+        "wybierz zachowanie pliku",
+        "chyba że uruchomiony",
+        "dla studentów, którzy",
+        "nie pokazuje Otwórz mimo to",
+    ):
+        assert wrong not in text, wrong

@@ -48,7 +48,7 @@ If it is still blocked, tell your instructor. Do not turn off your antivirus.
 3. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
    Then click **Open** to confirm (macOS may ask for your password).
 
-From then on, a double-click is enough. After each update you do step 3 once more.
+From then on, a double-click is enough. After each update, do steps 2 and 3 once more.
 
 ### Linux
 
@@ -108,16 +108,16 @@ confirm with Enter (Esc cancels).
 | 3 | **Full reset** | all progress; the next start shows the first-launch screen again |
 | 4 | **Delete CSV files** | all CSV files of the measurement games; the profile stays |
 
-**Log out & reset data** (bottom left of the profile) deletes your profile and all CSV
-files. The next start asks for a nickname again.
+**Log out & reset data** (bottom left of the profile): click it and confirm with Enter.
+The app deletes your profile and all CSV files, then asks for a nickname again.
 
 ## 4. Updating
 
 1. Download the new version from the
    [latest release](https://github.com/michalmaj/cognitive-data-arcade/releases/latest).
 2. Replace the old file with the new one. On macOS, drag the new
-   `CognitiveDataArcade.app` to **Applications**, choose to replace the old one, and do
-   the **Open Anyway** step once more.
+   `CognitiveDataArcade.app` to **Applications** and choose to replace the old one. Then
+   do steps 2 and 3 of [macOS](#macos) once more.
 
 Your progress and data stay, because they are kept in `~/.cognitive_data_arcade`, not
 in the app.

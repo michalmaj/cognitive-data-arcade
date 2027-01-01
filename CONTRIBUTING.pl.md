@@ -194,7 +194,7 @@ bash scripts/build.sh
 | System | Wynik |
 |--------|-------|
 | macOS | `dist/CognitiveDataArcade.app` i `dist/CognitiveDataArcade-macos.zip` (udostępniaj plik zip; `ditto` zachowuje podpis) |
-| Windows | `dist/CognitiveDataArcade.exe` (bez okna konsoli, chyba że uruchomiony z konsoli) |
+| Windows | `dist/CognitiveDataArcade.exe` (bez okna konsoli, chyba że zostanie uruchomiony z konsoli) |
 | Linux | `dist/CognitiveDataArcade` |
 
 Fonty, odznaki i pytania dziennego wyzwania są wbudowane w aplikację; nic nie trzeba
