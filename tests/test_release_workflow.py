@@ -259,3 +259,12 @@ def test_macos_bundle_id_is_reverse_dns() -> None:
     m = re.search(r"--macos-signed-app-name=(\S+)", mac)
     assert m is not None
     assert re.fullmatch(r"[A-Za-z0-9-]+(\.[A-Za-z0-9-]+){2,}", m.group(1))
+
+
+def test_release_body_macos_steps_match_readme() -> None:
+    body = _body()
+    assert "not **Move to Trash**" in body and "nie **Przenieś do Kosza**" in body
+    assert "password" in body and "hasło" in body
+    # A UI label after "w" reads as broken Polish; README uses "otwórz …".
+    assert "w **Ustawienia systemowe" not in body
+    assert "otwórz **Ustawienia systemowe → Prywatność i ochrona**" in body

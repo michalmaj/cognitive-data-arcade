@@ -212,7 +212,7 @@ jobs:
             | System | Plik | Pierwsze uruchomienie |
             |---|---|---|
             | **Windows** | `CognitiveDataArcade-windows.exe` | Kliknij dwukrotnie. Jeśli pojawi się SmartScreen: **Więcej informacji → Uruchom mimo to**. |
-            | **macOS** (Apple Silicon) | `CognitiveDataArcade-macos.zip` | Otwórz zip i kliknij dwukrotnie `CognitiveDataArcade.app`. Za pierwszym razem kliknij **Gotowe**, potem w **Ustawienia systemowe → Prywatność i ochrona** kliknij **Otwórz mimo to** i potwierdź. |
+            | **macOS** (Apple Silicon) | `CognitiveDataArcade-macos.zip` | Otwórz plik zip i kliknij dwukrotnie `CognitiveDataArcade.app`. Za pierwszym razem zamknij komunikat przyciskiem **Gotowe** (w starszym macOS: **Anuluj** lub **OK**), nie **Przenieś do Kosza**. Potem otwórz **Ustawienia systemowe → Prywatność i ochrona**, kliknij **Otwórz mimo to** i potwierdź (macOS może poprosić o hasło). |
             | **Linux** | `CognitiveDataArcade-linux` | W terminalu: `chmod +x CognitiveDataArcade-linux`, potem `./CognitiveDataArcade-linux`. |
 
             Twoje dane zostają na Twoim komputerze (`~/.cognitive_data_arcade/`); nic nie jest nigdzie wysyłane.
@@ -225,7 +225,7 @@ jobs:
             | System | File | First launch |
             |---|---|---|
             | **Windows** | `CognitiveDataArcade-windows.exe` | Double-click it. If SmartScreen appears: **More info → Run anyway**. |
-            | **macOS** (Apple Silicon) | `CognitiveDataArcade-macos.zip` | Open the zip and double-click `CognitiveDataArcade.app`. The first time, click **Done**, then in **System Settings → Privacy & Security** click **Open Anyway** and confirm. |
+            | **macOS** (Apple Silicon) | `CognitiveDataArcade-macos.zip` | Open the zip and double-click `CognitiveDataArcade.app`. The first time, close the message with **Done** (older macOS: **Cancel** or **OK**), not **Move to Trash**. Then open **System Settings → Privacy & Security**, click **Open Anyway** and confirm (macOS may ask for your password). |
             | **Linux** | `CognitiveDataArcade-linux` | In a terminal: `chmod +x CognitiveDataArcade-linux`, then `./CognitiveDataArcade-linux`. |
 
             Your data stays on your computer (`~/.cognitive_data_arcade/`); nothing is sent anywhere.

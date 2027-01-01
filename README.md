@@ -38,9 +38,10 @@ You download a single file. You do not need Python or anything else.
   1. Open the downloaded zip (Safari opens it for you). You get
      `CognitiveDataArcade.app`, which you may drag to **Applications**.
   2. Double-click `CognitiveDataArcade.app`. The first time, macOS says it cannot
-     verify the app: click **Done**.
+     verify the app. Close the message with **Done** (older macOS: **Cancel** or
+     **OK**), not **Move to Trash**.
   3. Open **System Settings → Privacy & Security**, scroll down, click **Open Anyway**
-     and confirm that you want to open it.
+     and confirm that you want to open it (macOS may ask for your password).
 
   From then on, a double-click is enough.
 - **Linux**: `CognitiveDataArcade-linux`. In a terminal, go to the download folder

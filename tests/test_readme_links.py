@@ -156,6 +156,17 @@ def test_macos_steps_need_no_terminal(name: str) -> None:
         assert forbidden not in mac, forbidden
 
 
+TRASH = {"README.md": "Move to Trash", "README.pl.md": "Przenieś do Kosza"}
+PASSWORD = {"README.md": "password", "README.pl.md": "hasło"}
+
+
+def test_macos_steps_cover_older_dialogs_and_the_password(name: str) -> None:
+    """macOS 13/14 show no Done button; a student must not pick Move to Trash instead."""
+    mac = _bullet(_text(name), "macOS")
+    assert f"not **{TRASH[name]}**" in mac or f"nie **{TRASH[name]}**" in mac
+    assert PASSWORD[name] in mac
+
+
 def test_linux_steps_say_where_to_run(name: str) -> None:
     linux = _bullet(_text(name), "Linux")
     assert "cd ~/Downloads" in linux

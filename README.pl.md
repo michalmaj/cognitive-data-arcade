@@ -38,9 +38,11 @@ Pobierasz jeden plik. Nie potrzebujesz Pythona ani niczego więcej.
   1. Otwórz pobrany plik zip (Safari zrobi to sam). Pojawi się
      `CognitiveDataArcade.app`, który możesz przeciągnąć do folderu **Aplikacje**.
   2. Kliknij dwukrotnie `CognitiveDataArcade.app`. Za pierwszym razem macOS napisze,
-     że nie może zweryfikować aplikacji: kliknij **Gotowe**.
+     że nie może zweryfikować aplikacji. Zamknij komunikat przyciskiem **Gotowe**
+     (w starszym macOS: **Anuluj** lub **OK**), nie **Przenieś do Kosza**.
   3. Otwórz **Ustawienia systemowe → Prywatność i ochrona**, przewiń w dół, kliknij
-     **Otwórz mimo to** i potwierdź, że chcesz otworzyć aplikację.
+     **Otwórz mimo to** i potwierdź, że chcesz otworzyć aplikację (macOS może poprosić
+     o hasło).
 
   Od tej pory wystarczy dwuklik.
 - **Linux**: `CognitiveDataArcade-linux`. W terminalu przejdź do folderu z pobranym
