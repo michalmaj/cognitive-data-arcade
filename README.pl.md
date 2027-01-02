@@ -112,7 +112,8 @@ uv run ruff format .   # formatowanie
 ```
 
 W [CONTRIBUTING.pl.md](CONTRIBUTING.pl.md) znajdziesz bramki jakości, konwencje commitów
-i sposób sprawdzania zmian lokalnie.
+i sposób sprawdzania zmian lokalnie. Jak samodzielnie zbudować aplikację do pobrania,
+opisuje [Budowanie samodzielnej aplikacji](CONTRIBUTING.pl.md#budowanie-samodzielnej-aplikacji).
 
 Stos technologiczny: Python 3.12 · Pygame · Pandas · NumPy · Matplotlib · scikit-learn ·
 uv · Ruff · pytest

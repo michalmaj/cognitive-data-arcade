@@ -111,7 +111,8 @@ uv run ruff format .   # format
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) lists the quality gates, commit conventions and local
-checks.
+checks. To build the downloadable app yourself, see
+[Building the standalone app](CONTRIBUTING.md#building-the-standalone-app).
 
 Stack: Python 3.12 · Pygame · Pandas · NumPy · Matplotlib · scikit-learn · uv · Ruff ·
 pytest

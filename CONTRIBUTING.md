@@ -163,3 +163,51 @@ uv run ruff format .
 ```
 
 Run this after any code change. CI fails on formatting differences.
+
+---
+
+## Building the standalone app
+
+Students download the apps that `.github/workflows/release.yml` builds. That workflow
+builds and self-checks them on every pull request that changes what is bundled, and
+publishes them when a `v*` tag is pushed. Build locally only when you need to test
+packaging before opening a PR.
+
+### Requirements
+
+- uv (the script fetches Nuitka with `uv run --with "nuitka==4.4.4"`, the same version
+  the workflow pins; keep the two in step)
+- a C compiler:
+  - **macOS**: Xcode Command Line Tools (`xcode-select --install`)
+  - **Windows**: Visual Studio Build Tools; run the script in Git Bash
+  - **Linux**: `gcc` and `patchelf` (`sudo apt install gcc patchelf`)
+
+Nuitka keeps its download and compile caches in your user cache folder (for example
+`~/Library/Caches/Nuitka` on macOS).
+
+### Build
+
+```bash
+bash scripts/build.sh
+```
+
+| System | Result |
+|--------|--------|
+| macOS | `dist/CognitiveDataArcade.app` and `dist/CognitiveDataArcade-macos.zip` (distribute the zip; `ditto` keeps the signature intact) |
+| Windows | `dist/CognitiveDataArcade.exe` (no console window unless started from one) |
+| Linux | `dist/CognitiveDataArcade` |
+
+Fonts, badges and the daily-challenge questions are bundled inside the build; nothing
+has to be copied next to it.
+
+### Verify
+
+Run the built app with `--self-check` (the script prints the exact command). On macOS:
+
+```bash
+dist/CognitiveDataArcade.app/Contents/MacOS/CognitiveDataArcade --self-check
+```
+
+It checks every bundled file and that a crash report would hide the user's name, and
+ends with `self-check: passed (N/N)` and exit code 0. Anything else means the build is
+not ready to share.

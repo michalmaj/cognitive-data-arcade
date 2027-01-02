@@ -4,6 +4,8 @@ The release workflow runs ``CognitiveDataArcade --self-check`` after building ea
 binary. The checks go through the same functions the app uses to find its files
 (``fonts.font_file``, ``badges.badge_icon_paths``, ``challenge_loader.load_questions``),
 so a pass means the running app finds them too, not just that they exist somewhere.
+The last item proves that a crash report (``last-error.txt``) built inside this
+binary hides the user's name, including the short Windows path form.
 Nothing is written to the user's home, no audio starts and no window opens.
 """
 
@@ -11,13 +13,14 @@ from __future__ import annotations
 
 import io
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import get_args
 
 import pygame
 
-from cognitive_data_arcade.engine import badges, challenge_loader, fonts
+from cognitive_data_arcade.engine import badges, challenge_loader, crash_report, fonts
 from cognitive_data_arcade.engine.assets import assets_dir, compiled_by_nuitka
 
 _FONT_TEST_PX = 16
@@ -72,12 +75,49 @@ def _check_questions() -> CheckResult:
     return CheckResult(name, path, True, f"{len(questions)} questions")
 
 
+_SAMPLE_ERROR = "self-check sample error"
+
+
+def _check_error_report() -> CheckResult:
+    """Build a real report and scrub it with the real home and temp paths, in memory only."""
+    name = "error report"
+    path = Path("~") / ".cognitive_data_arcade" / crash_report.LAST_ERROR_FILE
+    try:
+        try:
+            raise RuntimeError(_SAMPLE_ERROR)
+        except RuntimeError as exc:
+            report = crash_report.build_report(exc, nickname=None)
+        homes = crash_report.home_forms()
+        temp = tempfile.gettempdir()
+        login = crash_report.login_name()
+        raw = "\n".join([report, *homes, temp, __file__])
+        cleaned = crash_report.scrub(raw, homes=homes, login=login, nickname=None)
+        if f"RuntimeError: {_SAMPLE_ERROR}" not in cleaned:
+            return CheckResult(name, path, False, "traceback missing")
+        left = crash_report.find_unscrubbed(cleaned, login=login)
+        if left:
+            return CheckResult(name, path, False, f"user name left: {left[0]}")
+        shown = crash_report.scrub(temp, homes=homes, login=login, nickname=None)
+        version = next(
+            (
+                line[len("version: ") :]
+                for line in cleaned.splitlines()
+                if line.startswith("version: ")
+            ),
+            "missing",
+        )
+    except Exception as exc:
+        return CheckResult(name, path, False, _error(exc))
+    return CheckResult(name, path, True, f"temp {shown}, version {version}")
+
+
 def run_checks() -> list[CheckResult]:
     """Check every bundled file; one failure never hides the others."""
     pygame.font.init()
     results = [_check_font(weight) for weight in get_args(fonts.FontWeight)]
     results += [_check_badge(path) for path in badges.badge_icon_paths()]
     results.append(_check_questions())
+    results.append(_check_error_report())
     return results
 
 
